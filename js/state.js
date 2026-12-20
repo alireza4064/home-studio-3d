@@ -19,16 +19,21 @@ export function createDefaultPlan(name = 'پذیرایی و آشپزخانه (۵
     room: { w: 5.0, h: 11.3, ceilingH: 2.95 },
     snap: true,
     showDims: true,
-    // Freeform custom wall segments drawn point-to-point!
+    // ALL walls (including main hall perimeter walls!) are freely editable & resizable!
     walls: [
+      // Main 5.0m x 11.3m Hall Perimeter Walls
+      { id: 'w-hall-top',   name: 'دیوار بالای ناهارخوری', x1: 0, y1: 0,    x2: 5.0, y2: 0,    thickness: 0.18, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-hall-right', name: 'دیوار پنجره‌ها (راست)',  x1: 5.0, y1: 0,  x2: 5.0, y2: 11.3, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-hall-tv',    name: 'دیوار تلویزیون (پایین)', x1: 0, y1: 11.3, x2: 5.0, y2: 11.3, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-hall-left',  name: 'دیوار چپ ناهارخوری',     x1: 0, y1: 0,    x2: 0,   y2: 4.7,  thickness: 0.18, height: 2.95, color: '#f3f1ec' },
       // Kitchen perimeter walls (left recess: x from -3.3 to 0, y from 6.0 to 11.3)
-      { id: 'w-kit-top', x1: -3.3, y1: 6.0, x2: 0, y2: 6.0, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
-      { id: 'w-kit-left', x1: -3.3, y1: 6.0, x2: -3.3, y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
-      { id: 'w-kit-bot', x1: -3.3, y1: 11.3, x2: 0, y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-kit-top',    name: 'دیوار بالای آشپزخانه',   x1: -3.3, y1: 6.0,  x2: 0,    y2: 6.0,  thickness: 0.16, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-kit-left',   name: 'دیوار چپ آشپزخانه',      x1: -3.3, y1: 6.0,  x2: -3.3, y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-kit-bot',    name: 'دیوار گاز و سینک',       x1: -3.3, y1: 11.3, x2: 0,    y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
       // Dirty kitchen walls behind kitchen
-      { id: 'w-dirty-top', x1: -4.6, y1: 8.3, x2: -3.3, y2: 8.3, thickness: 0.14, height: 2.95, color: '#e5e2dc' },
-      { id: 'w-dirty-left', x1: -4.6, y1: 8.3, x2: -4.6, y2: 11.3, thickness: 0.14, height: 2.95, color: '#e5e2dc' },
-      { id: 'w-dirty-bot', x1: -4.6, y1: 11.3, x2: -3.3, y2: 11.3, thickness: 0.14, height: 2.95, color: '#e5e2dc' }
+      { id: 'w-dirty-top',  name: 'دیوار بالای مطبخ',       x1: -4.6, y1: 8.3,  x2: -3.3, y2: 8.3,  thickness: 0.14, height: 2.95, color: '#e5e2dc' },
+      { id: 'w-dirty-left', name: 'دیوار چپ مطبخ',          x1: -4.6, y1: 8.3,  x2: -4.6, y2: 11.3, thickness: 0.14, height: 2.95, color: '#e5e2dc' },
+      { id: 'w-dirty-bot',  name: 'دیوار پایین مطبخ',       x1: -4.6, y1: 11.3, x2: -3.3, y2: 11.3, thickness: 0.14, height: 2.95, color: '#e5e2dc' }
     ],
     items: [
       // Background Zones (z = -2)
@@ -73,11 +78,32 @@ export function createBlankPlan(name = 'نقشه جدید') {
     room: { w: 5.0, h: 8.0, ceilingH: 2.9 },
     snap: true,
     showDims: true,
-    walls: [],
+    walls: [
+      { id: 'w-top',   name: 'دیوار بالا',  x1: 0, y1: 0,   x2: 5.0, y2: 0,   thickness: 0.18, height: 2.9, color: '#f3f1ec' },
+      { id: 'w-right', name: 'دیوار راست',  x1: 5.0, y1: 0, x2: 5.0, y2: 8.0, thickness: 0.18, height: 2.9, color: '#f3f1ec' },
+      { id: 'w-bot',   name: 'دیوار پایین', x1: 0, y1: 8.0, x2: 5.0, y2: 8.0, thickness: 0.18, height: 2.9, color: '#f3f1ec' },
+      { id: 'w-left',  name: 'دیوار چپ',    x1: 0, y1: 0,   x2: 0,   y2: 8.0, thickness: 0.18, height: 2.9, color: '#f3f1ec' }
+    ],
     items: [
       { id: 'rug-main', type: 'rug', name: 'فرش نشیمن', x: 2.5, y: 4.0, w: 2.5, h: 3.5, angle: 0, color: '#ebe4d4', stroke: '#9b8d70', rugStyle: 'vintage-sage', visible: true, locked: false, z: 0 }
     ]
   };
+}
+
+// Auto-upgrade any older saved plan so its 4 main hall walls become freely editable too
+export function ensureEditableWalls(plan) {
+  if (!plan.walls) plan.walls = [];
+  const hasHallWall = plan.walls.some(w => w.id === 'w-hall-tv' || w.id === 'w-hall-top' || w.id === 'w-top');
+  if (!hasHallWall && plan.room) {
+    const rw = plan.room.w || 5.0, rh = plan.room.h || 11.3, ch = plan.room.ceilingH || 2.95;
+    plan.walls.unshift(
+      { id: 'w-hall-top',   name: 'دیوار بالای ناهارخوری', x1: 0,  y1: 0,  x2: rw, y2: 0,  thickness: 0.18, height: ch, color: '#f3f1ec' },
+      { id: 'w-hall-right', name: 'دیوار پنجره‌ها (راست)',  x1: rw, y1: 0,  x2: rw, y2: rh, thickness: 0.18, height: ch, color: '#f3f1ec' },
+      { id: 'w-hall-tv',    name: 'دیوار تلویزیون (پایین)', x1: 0,  y1: rh, x2: rw, y2: rh, thickness: 0.18, height: ch, color: '#f3f1ec' },
+      { id: 'w-hall-left',  name: 'دیوار چپ ناهارخوری',     x1: 0,  y1: 0,  x2: 0,  y2: Math.min(4.7, rh), thickness: 0.18, height: ch, color: '#f3f1ec' }
+    );
+  }
+  return plan;
 }
 
 export const TEMPLATES = {

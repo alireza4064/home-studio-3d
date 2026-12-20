@@ -1,6 +1,6 @@
 // Main App Controller — Connects 2D Editor, 3D Viewer, Cloud/Local Profiles, Sharing & Real AI Render
 
-import { createDefaultPlan, createBlankPlan, TEMPLATES, DEFAULT_REFS } from './state.js';
+import { createDefaultPlan, createBlankPlan, ensureEditableWalls, TEMPLATES, DEFAULT_REFS } from './state.js';
 import { Editor2D } from './editor2d.js';
 import { Viewer3D } from './viewer3d.js';
 import { CloudService } from './cloud.js';
@@ -61,8 +61,7 @@ function updateUndoBtns() {
 }
 
 function loadPlanIntoWorkspace(newPlan) {
-  plan = newPlan;
-  if (!plan.walls) plan.walls = [];
+  plan = ensureEditableWalls(newPlan);
   history = [JSON.stringify(plan)];
   historyIdx = 0;
   editor2D.setSelected(plan.items[0] ? { kind: 'item', id: plan.items.find(i => i.type === 'rug')?.id || plan.items[0].id } : null);
@@ -247,19 +246,33 @@ function syncEditorPanel() {
   }
 
   emptyH.style.display = 'none';
+  const wMinus = document.getElementById('qWallMinus');
+  const wPlus = document.getElementById('qWallPlus');
+  const qLock = document.getElementById('qLock');
+  const qRot15 = document.getElementById('qRot15');
+
   if (sel.kind === 'wall') {
     const wl = (plan.walls || []).find(w => w.id === sel.id);
     if (!wl) return;
     const len = Math.hypot(wl.x2 - wl.x1, wl.y2 - wl.y1);
     bar.classList.remove('hidden');
-    document.getElementById('selBarName').textContent = `🧱 دیوار (${len.toFixed(2)}m)`;
+    wMinus.style.display = 'inline-flex';
+    wPlus.style.display = 'inline-flex';
+    qLock.style.display = 'none';
+    qRot15.style.display = 'none';
+    document.getElementById('selBarName').textContent = `🧱 ${wl.name || 'دیوار'} (${len.toFixed(2)}m)`;
     wallC.style.display = 'flex';
-    document.getElementById('edTitle').textContent = 'ویرایش دیوار';
+    document.getElementById('edTitle').textContent = wl.name || 'ویرایش دیوار';
     document.getElementById('edWallLen').value = len.toFixed(2);
     document.getElementById('edWallThick').value = (wl.thickness || 0.16).toFixed(2);
     document.getElementById('edWallH').value = (wl.height || plan.room.ceilingH || 2.95).toFixed(2);
     return;
   }
+
+  wMinus.style.display = 'none';
+  wPlus.style.display = 'none';
+  qLock.style.display = 'inline-flex';
+  qRot15.style.display = 'inline-flex';
 
   const it = plan.items.find(i => i.id === sel.id);
   if (!it) return;
@@ -289,7 +302,7 @@ function syncItemList() {
     const len = Math.hypot(wl.x2 - wl.x1, wl.y2 - wl.y1);
     const row = document.createElement('div');
     row.className = 'item-row' + (editor2D.selected?.kind === 'wall' && editor2D.selected.id === wl.id ? ' selected' : '');
-    row.innerHTML = `<div style="display:flex;align-items:center;gap:8px;"><span class="swatch" style="background:#334155"></span><span style="font-weight:600;">🧱 دیوار</span></div><span style="font-size:11px;color:var(--muted);direction:ltr;">${len.toFixed(2)}m</span>`;
+    row.innerHTML = `<div style="display:flex;align-items:center;gap:8px;"><span class="swatch" style="background:#334155"></span><span style="font-weight:600;">🧱 ${wl.name || 'دیوار'}</span></div><span style="font-size:11px;color:var(--muted);direction:ltr;">${len.toFixed(2)}m</span>`;
     row.onclick = () => { editor2D.setSelected({ kind: 'wall', id: wl.id }); syncUI(); };
     list.appendChild(row);
   }
@@ -385,7 +398,33 @@ function deleteSelected() {
   editor2D.setSelected(null);
   commitChange(); syncUI(); editor2D.draw();
 }
+function adjustWallLen(deltaM) {
+  if (editor2D.selected?.kind !== 'wall') return;
+  const wl = (plan.walls || []).find(w => w.id === editor2D.selected.id);
+  if (!wl) return;
+  const curLen = Math.hypot(wl.x2 - wl.x1, wl.y2 - wl.y1);
+  const newLen = Math.max(0.2, +(curLen + deltaM).toFixed(2));
+  const ang = Math.atan2(wl.y2 - wl.y1, wl.x2 - wl.x1);
+  wl.x2 = +(wl.x1 + Math.cos(ang) * newLen).toFixed(2);
+  wl.y2 = +(wl.y1 + Math.sin(ang) * newLen).toFixed(2);
+  commitChange(); syncUI(); editor2D.draw();
+}
+
 function rotateSelected(deg) {
+  if (editor2D.selected?.kind === 'wall') {
+    const wl = (plan.walls || []).find(w => w.id === editor2D.selected.id);
+    if (!wl) return;
+    const cx = (wl.x1 + wl.x2) / 2, cy = (wl.y1 + wl.y2) / 2;
+    const rad = deg * Math.PI / 180;
+    const rot = (x, y) => ({
+      x: +(cx + (x - cx) * Math.cos(rad) - (y - cy) * Math.sin(rad)).toFixed(2),
+      y: +(cy + (x - cx) * Math.sin(rad) + (y - cy) * Math.cos(rad)).toFixed(2)
+    });
+    const p1 = rot(wl.x1, wl.y1), p2 = rot(wl.x2, wl.y2);
+    wl.x1 = p1.x; wl.y1 = p1.y; wl.x2 = p2.x; wl.y2 = p2.y;
+    commitChange(); syncUI(); editor2D.draw();
+    return;
+  }
   if (editor2D.selected?.kind !== 'item') return;
   const it = plan.items.find(i => i.id === editor2D.selected.id);
   if (!it || it.locked) return;
@@ -401,6 +440,15 @@ function toggleLock() {
   commitChange(); syncUI(); editor2D.draw();
 }
 function dupSelected() {
+  if (editor2D.selected?.kind === 'wall') {
+    const wl = (plan.walls || []).find(w => w.id === editor2D.selected.id);
+    if (!wl) return;
+    const cp = { ...wl, id: 'wall-' + Date.now(), name: (wl.name || 'دیوار') + ' ۲', x1: +(wl.x1 + 0.4).toFixed(2), y1: +(wl.y1 + 0.4).toFixed(2), x2: +(wl.x2 + 0.4).toFixed(2), y2: +(wl.y2 + 0.4).toFixed(2) };
+    plan.walls.push(cp);
+    editor2D.setSelected({ kind: 'wall', id: cp.id });
+    commitChange(); syncUI(); editor2D.draw();
+    return;
+  }
   if (editor2D.selected?.kind !== 'item') return;
   const it = plan.items.find(i => i.id === editor2D.selected.id);
   if (!it) return;
@@ -409,6 +457,9 @@ function dupSelected() {
   editor2D.setSelected({ kind: 'item', id: cp.id });
   commitChange(); syncUI(); editor2D.draw();
 }
+
+document.getElementById('qWallMinus').onclick = () => adjustWallLen(-0.1);
+document.getElementById('qWallPlus').onclick = () => adjustWallLen(0.1);
 
 document.getElementById('qEdit').onclick = () => openTab('edit', true);
 document.getElementById('qRot90').onclick = () => rotateSelected(90);

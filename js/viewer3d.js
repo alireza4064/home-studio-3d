@@ -243,40 +243,29 @@ export class Viewer3D {
       this.sceneGroup.add(ledL, ledR);
     }
 
-    // 2. Main Hall Perimeter Walls (with low cutaway or full height)
-    const addBoxWall = (cx, cz, w, d, h = ch) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), matWall);
-      m.position.set(cx, h / 2, cz);
-      m.castShadow = true; m.receiveShadow = true;
-      this.sceneGroup.add(m);
-    };
-    const wt = 0.14;
-    // Bottom wall (TV wall at z = rh)
-    addBoxWall(rw / 2, rh + wt / 2, rw + wt * 2, wt, ch);
-    // Top wall (dining end at z = 0)
-    addBoxWall(rw / 2, -wt / 2, rw + wt * 2, wt, ch);
-    // Left wall (upper portion above kitchen, z from 0 to 4.7)
-    const kitZone = state.items.find(i => i.id === 'zone-kitchen' && i.visible !== false);
-    const leftSolidEnd = kitZone ? Math.max(0.5, kitZone.y - kitZone.h / 2 - 1.3) : rh;
-    addBoxWall(-wt / 2, leftSolidEnd / 2, wt, leftSolidEnd, ch);
-    // Right wall (window wall with translucent glass openings)
-    addBoxWall(rw + wt / 2, rh / 2, wt, rh, 0.35); // low sill strip
-    addBoxWall(rw + wt / 2, rh / 2, wt, rh, 0.25);
-    const rightHeader = new THREE.Mesh(new THREE.BoxGeometry(wt, 0.35, rh), matWall);
-    rightHeader.position.set(rw + wt / 2, ch - 0.175, rh / 2);
-    this.sceneGroup.add(rightHeader);
-
-    // 3. Custom Freeform Wall Segments
+    // 2. ALL Walls rendered directly from state.walls[] (100% synced with 2D editable walls!)
     for (const wl of (state.walls || [])) {
       const len = Math.hypot(wl.x2 - wl.x1, wl.y2 - wl.y1);
       if (len < 0.05) continue;
+      // If a wall sits on the right window wall, render a low sill + top header so windows shine through!
+      const isRightWindowWall = wl.id === 'w-hall-right';
       const wh = wl.height || ch;
-      const geo = new THREE.BoxGeometry(len, wh, wl.thickness || 0.16);
-      const mesh = new THREE.Mesh(geo, matWall);
-      mesh.position.set((wl.x1 + wl.x2) / 2, wh / 2, (wl.y1 + wl.y2) / 2);
-      mesh.rotation.y = -Math.atan2(wl.y2 - wl.y1, wl.x2 - wl.x1);
-      mesh.castShadow = true; mesh.receiveShadow = true;
-      this.sceneGroup.add(mesh);
+      if (isRightWindowWall) {
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(len, 0.28, wl.thickness || 0.18), matWall);
+        sill.position.set((wl.x1 + wl.x2) / 2, 0.14, (wl.y1 + wl.y2) / 2);
+        sill.rotation.y = -Math.atan2(wl.y2 - wl.y1, wl.x2 - wl.x1);
+        const hdr = new THREE.Mesh(new THREE.BoxGeometry(len, 0.32, wl.thickness || 0.18), matWall);
+        hdr.position.set((wl.x1 + wl.x2) / 2, wh - 0.16, (wl.y1 + wl.y2) / 2);
+        hdr.rotation.y = sill.rotation.y;
+        this.sceneGroup.add(sill, hdr);
+      } else {
+        const geo = new THREE.BoxGeometry(len, wh, wl.thickness || 0.16);
+        const mesh = new THREE.Mesh(geo, matWall);
+        mesh.position.set((wl.x1 + wl.x2) / 2, wh / 2, (wl.y1 + wl.y2) / 2);
+        mesh.rotation.y = -Math.atan2(wl.y2 - wl.y1, wl.x2 - wl.x1);
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        this.sceneGroup.add(mesh);
+      }
     }
 
     // 4. All Items in True 3D

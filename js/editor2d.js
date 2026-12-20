@@ -138,32 +138,10 @@ export class Editor2D {
       ctx.restore();
     }
 
-    // 2. Main Hall Marble Floor
+    // 2. Main Hall Marble Floor (no hardcoded fixed walls — ALL walls are editable in st.walls!)
     this._drawMarbleFloor(rx, ry, rw, rh, s, isDark);
 
-    // Main Hall Perimeter Walls
-    ctx.strokeStyle = isDark ? '#dce2ea' : '#252a30';
-    ctx.lineWidth = Math.max(3, s * 0.11);
-    ctx.strokeRect(rx, ry, rw, rh);
-
-    // Open kitchen opening along left wall if kitchen zone exists
-    const kitZone = st.items.find(i => i.id === 'zone-kitchen' && i.visible !== false);
-    if (kitZone) {
-      const kTopY = lay.originY + (kitZone.y - kitZone.h / 2) * s;
-      const kBotY = lay.originY + (kitZone.y + kitZone.h / 2) * s;
-      ctx.strokeStyle = isDark ? '#232830' : '#eceef1';
-      ctx.lineWidth = Math.max(4, s * 0.14);
-      ctx.beginPath(); ctx.moveTo(rx, kTopY + 3); ctx.lineTo(rx, kBotY - 3); ctx.stroke();
-    }
-
-    // Main Hall Dimension Labels
-    ctx.fillStyle = isDark ? '#98a2b0' : '#5b636b';
-    ctx.font = `bold ${Math.max(10, Math.min(12.5, s * 0.25))}px Tahoma, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText(`عرض پذیرایی: ${st.room.w.toFixed(2)}m`, rx + rw / 2, ry - 12);
-    ctx.fillText(`دیوار تلویزیون (${st.room.w.toFixed(2)}m)`, rx + rw / 2, ry + rh + 20);
-
-    // 3. Custom Freeform Wall Segments
+    // 3. ALL Walls (perimeter + interior + custom drawn — every single one is clickable & resizable!)
     for (const wl of (st.walls || [])) {
       const isSel = this.selected?.kind === 'wall' && this.selected.id === wl.id && !exportWhite;
       this._drawWallSegment(wl, lay, isSel, isDark);
@@ -237,23 +215,33 @@ export class Editor2D {
     ctx.setLineDash([]);
 
     if (isSel || isDraft) {
-      // Draggable endpoint handles P1 & P2
+      // Big touch-friendly draggable endpoint handles P1 & P2
       for (const pt of [p1, p2]) {
+        ctx.fillStyle = 'rgba(200, 90, 50, 0.22)';
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 15, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.strokeStyle = '#c85a32';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
       // Length badge
       const midX = (p1.x + p2.x) / 2, midY = (p1.y + p2.y) / 2;
       const txt = `${lenM.toFixed(2)}m`;
-      ctx.font = 'bold 11px Tahoma, sans-serif';
-      const tw = ctx.measureText(txt).width + 12;
+      ctx.font = 'bold 11.5px Tahoma, sans-serif';
+      const tw = ctx.measureText(txt).width + 14;
       ctx.fillStyle = '#c85a32';
-      ctx.beginPath(); ctx.roundRect(midX - tw / 2, midY - 22, tw, 18, 999); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(midX - tw / 2, midY - 24, tw, 20, 999); ctx.fill();
       ctx.fillStyle = '#fff';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(txt, midX, midY - 13);
+      ctx.fillText(txt, midX, midY - 14);
+    } else if (lenM >= 1.2) {
+      // Subtle always-visible wall length indicator so user sees every wall's dimension!
+      const midX = (p1.x + p2.x) / 2, midY = (p1.y + p2.y) / 2;
+      ctx.fillStyle = isDark ? 'rgba(203,213,225,0.65)' : 'rgba(71,85,105,0.75)';
+      ctx.font = 'bold 9.5px Tahoma, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const isVert = Math.abs(p2.y - p1.y) > Math.abs(p2.x - p1.x);
+      ctx.fillText(`${lenM.toFixed(1)}m`, isVert ? midX + 18 : midX, isVert ? midY : midY - 10);
     }
     ctx.restore();
   }
@@ -594,8 +582,8 @@ export class Editor2D {
     const wl = (this.cb.getState().walls || []).find(w => w.id === this.selected.id);
     if (!wl) return null;
     const p1 = this.m2px(wl.x1, wl.y1, lay), p2 = this.m2px(wl.x2, wl.y2, lay);
-    if (Math.hypot(px - p1.x, py - p1.y) <= 18) return { wall: wl, end: 'p1' };
-    if (Math.hypot(px - p2.x, py - p2.y) <= 18) return { wall: wl, end: 'p2' };
+    if (Math.hypot(px - p1.x, py - p1.y) <= 26) return { wall: wl, end: 'p1' };
+    if (Math.hypot(px - p2.x, py - p2.y) <= 26) return { wall: wl, end: 'p2' };
     return null;
   }
 
@@ -607,7 +595,7 @@ export class Editor2D {
       const lenSq = dx * dx + dy * dy || 0.0001;
       const t = Math.max(0, Math.min(1, ((mx - w.x1) * dx + (my - w.y1) * dy) / lenSq));
       const px = w.x1 + t * dx, py = w.y1 + t * dy;
-      if (Math.hypot(mx - px, my - py) <= Math.max(0.2, (w.thickness || 0.16) / 2 + 0.12)) return w;
+      if (Math.hypot(mx - px, my - py) <= Math.max(0.28, (w.thickness || 0.16) / 2 + 0.18)) return w;
     }
     return null;
   }
@@ -768,6 +756,11 @@ export class Editor2D {
         const wl = (st.walls || []).find(w => w.id === this.selected?.id);
         if (!wl) return;
         const sp = this.snapPointToAnchors(m.x, m.y);
+        // Orthogonal assist so stretching walls stays perfectly straight!
+        const ox = this.gesture === 'drag-wall-p1' ? wl.x2 : wl.x1;
+        const oy = this.gesture === 'drag-wall-p1' ? wl.y2 : wl.y1;
+        if (Math.abs(sp.x - ox) < 0.18) sp.x = ox;
+        if (Math.abs(sp.y - oy) < 0.18) sp.y = oy;
         if (this.gesture === 'drag-wall-p1') { wl.x1 = sp.x; wl.y1 = sp.y; }
         else { wl.x2 = sp.x; wl.y2 = sp.y; }
         this.cb.onChange?.(); this.draw();
