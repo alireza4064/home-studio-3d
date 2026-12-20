@@ -145,28 +145,70 @@ export function createPlanFromOnboarding(opts = {}) {
     }
 
     const items = [];
-    const cx = +(w / 2).toFixed(2);
-    const cy = +(h / 2).toFixed(2);
     const extras = opts.gardenExtras || {};
-    if (extras.villa) {
-      const vw = Math.min(9, Math.max(4, +(w * 0.34).toFixed(1)));
-      const vh = Math.min(7, Math.max(3.5, +(h * 0.24).toFixed(1)));
-      items.push({ id: 'villa-1', type: 'villa', name: 'بنای ویلا', x: cx, y: +(h * 0.24).toFixed(2), w: vw, h: vh, angle: 0, color: '#efe9df', stroke: '#7c6f60', visible: true, locked: false, z: 2 });
+
+    // 1) Add AI-detected real buildings, pools, gazebos, trees, and paths from the satellite photo!
+    const detected = Array.isArray(opts.detectedItems) ? opts.detectedItems : [];
+    const styleMap = {
+      villa:  { color: '#efe9df', stroke: '#7c6f60', z: 2, defName: 'بنای ویلا' },
+      pool:   { color: '#38bdf8', stroke: '#0284c7', z: 1, defName: 'استخر' },
+      gazebo: { color: '#b47b4e', stroke: '#6b4423', z: 2, defName: 'آلاچیق' },
+      tree:   { color: '#2f6f44', stroke: '#1b4328', z: 3, defName: 'درخت' },
+      path:   { color: '#d6cfc2', stroke: '#948b7c', z: 0, defName: 'مسیر سنگفرش' }
+    };
+    detected.forEach((d, idx) => {
+      const st = styleMap[d.type];
+      if (!st) return;
+      items.push({
+        id: `ai-${d.type}-${idx + 1}`,
+        type: d.type,
+        name: d.name || `${st.defName} ${idx + 1}`,
+        x: +d.x.toFixed(2),
+        y: +d.y.toFixed(2),
+        w: +Math.max(1.0, d.w).toFixed(2),
+        h: +Math.max(1.0, d.h).toFixed(2),
+        angle: Math.round(d.angle || 0),
+        color: st.color,
+        stroke: st.stroke,
+        visible: true,
+        locked: false,
+        z: st.z
+      });
+    });
+
+    // Add AI-detected internal walls
+    const detWalls = Array.isArray(opts.detectedWalls) ? opts.detectedWalls : [];
+    detWalls.forEach((dw, idx) => {
+      walls.push({
+        id: `w-land-int-${idx + 1}`,
+        name: dw.name || `دیوار داخلی ${idx + 1}`,
+        x1: +dw.x1.toFixed(2), y1: +dw.y1.toFixed(2),
+        x2: +dw.x2.toFixed(2), y2: +dw.y2.toFixed(2),
+        thickness: 0.20, height: fenceH * 0.85, color: '#dfd8cc'
+      });
+    });
+
+    // 2) Optional manual starter items (placed cleanly around polygon centroid)
+    const cx = +(poly.reduce((s, p) => s + p.x, 0) / poly.length).toFixed(2);
+    const cy = +(poly.reduce((s, p) => s + p.y, 0) / poly.length).toFixed(2);
+    if (extras.villa && !items.some(i => i.type === 'villa')) {
+      const vw = Math.min(9, Math.max(4, +(w * 0.28).toFixed(1)));
+      const vh = Math.min(7, Math.max(3.5, +(h * 0.20).toFixed(1)));
+      items.push({ id: 'villa-1', type: 'villa', name: 'بنای ویلا', x: cx, y: +(cy - h * 0.14).toFixed(2), w: vw, h: vh, angle: 0, color: '#efe9df', stroke: '#7c6f60', visible: true, locked: false, z: 2 });
     }
-    if (extras.pool) {
-      const pw = Math.min(4.5, Math.max(2.5, +(w * 0.18).toFixed(1)));
-      const ph = Math.min(8.5, Math.max(4, +(h * 0.24).toFixed(1)));
-      items.push({ id: 'pool-1', type: 'pool', name: 'استخر', x: +(w * 0.34).toFixed(2), y: +(h * 0.58).toFixed(2), w: pw, h: ph, angle: 0, color: '#38bdf8', stroke: '#0284c7', visible: true, locked: false, z: 1 });
+    if (extras.pool && !items.some(i => i.type === 'pool')) {
+      const pw = Math.min(4.5, Math.max(2.5, +(w * 0.16).toFixed(1)));
+      const ph = Math.min(8.0, Math.max(4, +(h * 0.22).toFixed(1)));
+      items.push({ id: 'pool-1', type: 'pool', name: 'استخر', x: +(cx - w * 0.12).toFixed(2), y: +(cy + h * 0.10).toFixed(2), w: pw, h: ph, angle: 0, color: '#38bdf8', stroke: '#0284c7', visible: true, locked: false, z: 1 });
     }
-    if (extras.gazebo) {
-      items.push({ id: 'gazebo-1', type: 'gazebo', name: 'آلاچیق', x: +(w * 0.72).toFixed(2), y: +(h * 0.62).toFixed(2), w: 3.4, h: 3.4, angle: 0, color: '#b47b4e', stroke: '#6b4423', visible: true, locked: false, z: 2 });
+    if (extras.gazebo && !items.some(i => i.type === 'gazebo')) {
+      items.push({ id: 'gazebo-1', type: 'gazebo', name: 'آلاچیق', x: +(cx + w * 0.14).toFixed(2), y: +(cy + h * 0.12).toFixed(2), w: 3.4, h: 3.4, angle: 0, color: '#b47b4e', stroke: '#6b4423', visible: true, locked: false, z: 2 });
     }
-    if (extras.trees) {
-      const pts = [
-        [w * 0.14, h * 0.18], [w * 0.86, h * 0.20],
-        [w * 0.14, h * 0.80], [w * 0.84, h * 0.82]
-      ];
-      pts.forEach(([tx, ty], idx) => {
+    if (extras.trees && !items.some(i => i.type === 'tree')) {
+      poly.slice(0, 4).forEach((p, idx) => {
+        // Pull tree 22% inward toward centroid so it ALWAYS sits cleanly inside the garden walls!
+        const tx = p.x + (cx - p.x) * 0.22;
+        const ty = p.y + (cy - p.y) * 0.22;
         items.push({ id: `tree-${idx + 1}`, type: 'tree', name: `درخت ${idx + 1}`, x: +tx.toFixed(2), y: +ty.toFixed(2), w: 2.4, h: 2.4, angle: 0, color: '#2f6f44', stroke: '#1b4328', visible: true, locked: false, z: 3 });
       });
     }
@@ -175,6 +217,9 @@ export function createPlanFromOnboarding(opts = {}) {
       id: 'proj-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
       name,
       spaceType: 'garden',
+      groundType: opts.groundType || 'grass',
+      landPolygon: poly,
+      showSatelliteIn3D: false,
       updatedAt: new Date().toISOString(),
       room: { w, h, ceilingH: fenceH },
       groundImage: opts.groundImage || null,

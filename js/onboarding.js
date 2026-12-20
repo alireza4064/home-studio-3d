@@ -37,11 +37,86 @@ function latLngToTileFloat(lat, lng, z) {
   return { x, y };
 }
 
-function getTileProxyBase() {
+function getApiOrigin() {
   if (typeof window !== 'undefined' && !window.location.hostname.endsWith('github.io') && window.location.protocol !== 'file:') {
-    return '/api/map-tile';
+    return '';
   }
-  return 'https://home-studio-3d.vercel.app/api/map-tile';
+  return 'https://home-studio-3d.vercel.app';
+}
+
+function getTileProxyBase() {
+  return `${getApiOrigin()}/api/map-tile`;
+}
+
+function isPointInPoly(px, py, poly) {
+  if (!poly || poly.length < 3) return true;
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].x, yi = poly[i].y;
+    const xj = poly[j].x, yj = poly[j].y;
+    const intersect = ((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+async function analyzeAerialWithAI(groundDataUrl, polygonMeters, w, h) {
+  if (!groundDataUrl) return null;
+  try {
+    // Draw the bright orange property boundary onto an 800px copy so Gemini Vision sees the exact land limits!
+    const img = await loadImg(groundDataUrl);
+    const maxDim = 800;
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * scale);
+    c.height = Math.round(img.height * scale);
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0, c.width, c.height);
+
+    if (polygonMeters && polygonMeters.length >= 3) {
+      g.strokeStyle = '#ff6b00';
+      g.lineWidth = 4;
+      g.beginPath();
+      polygonMeters.forEach((pt, idx) => {
+        const px = (pt.x / w) * c.width;
+        const py = (pt.y / h) * c.height;
+        if (idx === 0) g.moveTo(px, py); else g.lineTo(px, py);
+      });
+      g.closePath();
+      g.stroke();
+    }
+
+    const b64 = c.toDataURL('image/jpeg', 0.84).split(',')[1];
+    const r = await fetch(`${getApiOrigin()}/api/analyze-land`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageBase64: b64, widthM: w, heightM: h })
+    });
+    const json = await r.json().catch(() => null);
+    if (!json || !json.ok) return null;
+
+    const detectedItems = (json.items || [])
+      .map(it => ({
+        type: it.type,
+        name: it.name,
+        x: it.nx * w,
+        y: it.ny * h,
+        w: it.nw * w,
+        h: it.nh * h,
+        angle: it.angle || 0
+      }))
+      .filter(it => isPointInPoly(it.x, it.y, polygonMeters));
+
+    const detectedWalls = (json.walls || []).map(wl => ({
+      name: wl.name,
+      x1: wl.nx1 * w, y1: wl.ny1 * h,
+      x2: wl.nx2 * w, y2: wl.ny2 * h
+    }));
+
+    return { groundType: json.groundType || 'grass', detectedItems, detectedWalls };
+  } catch {
+    return null;
+  }
 }
 
 function computePolygonMeters(latLngs) {
@@ -448,6 +523,15 @@ export function initOnboarding({ onCreatePlan, onClose, showToast }) {
             groundImage = await stitchSatelliteGround(m.bounds, m.w, m.h, mapSource);
           } catch {}
         }
+
+        // Auto-detect real buildings, pools, trees, paths & internal walls from the satellite image via Gemini Vision!
+        let aiAnalysis = null;
+        const autoDetect = document.getElementById('obAutoDetectLand')?.checked !== false;
+        if (autoDetect && groundImage && m) {
+          btnFinish.textContent = '🤖 در حال تشخیص درختان، ویلا و استخر و ساخت محیط ۳بعدی...';
+          aiAnalysis = await analyzeAerialWithAI(groundImage, m.polygonMeters, m.w, m.h);
+        }
+
         const plan = createPlanFromOnboarding({
           spaceType: 'garden',
           name: name || 'باغ و زمین جدید',
@@ -456,6 +540,9 @@ export function initOnboarding({ onCreatePlan, onClose, showToast }) {
           ceilingH: 2.4,
           polygonMeters: m ? m.polygonMeters : null,
           groundImage,
+          groundType: aiAnalysis?.groundType || 'grass',
+          detectedItems: aiAnalysis?.detectedItems || [],
+          detectedWalls: aiAnalysis?.detectedWalls || [],
           geoMeta: m ? { centerLat: m.centerLat, centerLng: m.centerLng, areaSqm: Math.round(m.areaSqm) } : null,
           gardenExtras: {
             villa: document.getElementById('obExVilla').checked,
@@ -465,6 +552,9 @@ export function initOnboarding({ onCreatePlan, onClose, showToast }) {
           }
         });
         onCreatePlan(plan);
+        if (showToast && aiAnalysis && aiAnalysis.detectedItems.length > 0) {
+          showToast(`🤖 ${aiAnalysis.detectedItems.length} المان واقعی از روی نقشه تشخیص داده و سه‌بعدی شد!`);
+        }
         onClose();
       } else {
         const plan = createPlanFromOnboarding({

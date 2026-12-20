@@ -141,6 +141,13 @@ document.querySelectorAll('[data-cam]').forEach(btn => {
   };
 });
 document.getElementById('btnToggleCeiling').onclick = e => {
+  if (plan.spaceType === 'garden' && plan.groundImage) {
+    plan.showSatelliteIn3D = !plan.showSatelliteIn3D;
+    viewer3D.rebuild(plan);
+    e.currentTarget.classList.toggle('active', plan.showSatelliteIn3D);
+    showToast(plan.showSatelliteIn3D ? '🛰️ نمایش عکس هوایی زیر زمین ۳بعدی' : '🌿 نمایش زمین چمن/سنگفرش شارپ ۳بعدی');
+    return;
+  }
   const next = !viewer3D.showCeiling;
   viewer3D.setCeilingVisible(next, plan);
   e.currentTarget.classList.toggle('active', next);

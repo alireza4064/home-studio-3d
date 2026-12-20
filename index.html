@@ -611,7 +611,11 @@
           </div>
 
           <div id="obGardenExtras" style="display:none;flex-direction:column;gap:8px;">
-            <div class="hint">اگر دوست دارید این عناصر اولیه را روی عکس هوایی زمین قرار دهیم (بعداً قابل جابجایی یا حذف هستند):</div>
+            <label class="ob-check" style="background:var(--primary-soft);border-color:rgba(217,93,57,0.35);">
+              <input type="checkbox" id="obAutoDetectLand" checked />
+              <span><b>🤖 تشخیص هوشمند ویلا، استخر، درختان و مسیرها از روی نقشه</b> و تبدیل به محیط ۳بعدی واقعی (پیشنهادی)</span>
+            </label>
+            <div class="hint">در صورت تمایل می‌توانید این عناصر اضافه را هم قرار دهید (اگر روی نقشه نباشند):</div>
             <label class="ob-check"><input type="checkbox" id="obExVilla" /> <span>🏡 بنای ویلا</span></label>
             <label class="ob-check"><input type="checkbox" id="obExPool" /> <span>🏊 استخر</span></label>
             <label class="ob-check"><input type="checkbox" id="obExGazebo" /> <span>⛺ آلاچیق</span></label>

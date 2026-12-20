@@ -270,6 +270,37 @@ export class Viewer3D {
     return tex;
   }
 
+  _makeGrassTexture(kind = 'grass') {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const g = c.getContext('2d');
+    if (kind === 'courtyard') {
+      g.fillStyle = '#dcd6ca'; g.fillRect(0, 0, 512, 512);
+      g.strokeStyle = 'rgba(110,102,90,0.28)'; g.lineWidth = 2;
+      for (let i = 0; i <= 512; i += 64) {
+        g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke();
+        g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke();
+      }
+      for (let i = 0; i < 600; i++) {
+        g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(90,82,70,0.08)';
+        g.fillRect((i * 73) % 512, (i * 137) % 512, 4, 4);
+      }
+    } else {
+      g.fillStyle = kind === 'orchard' ? '#8ea06e' : '#7ba65b';
+      g.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 2400; i++) {
+        const x = (i * 97) % 512, y = (i * 173) % 512;
+        g.fillStyle = i % 3 === 0 ? 'rgba(65,110,45,0.22)' : (i % 3 === 1 ? 'rgba(155,195,105,0.18)' : 'rgba(95,135,62,0.16)');
+        g.fillRect(x, y, 6 + (i % 7), 4 + (i % 5));
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(8, 8);
+    tex.anisotropy = this.renderer ? Math.min(16, this.renderer.capabilities.getMaxAnisotropy()) : 8;
+    return tex;
+  }
+
   _makeMarbleTexture() {
     const c = document.createElement('canvas'); c.width = 512; c.height = 512;
     const g = c.getContext('2d');
@@ -350,25 +381,53 @@ export class Viewer3D {
     const matMarble = new THREE.MeshStandardMaterial({ map: this._makeMarbleTexture(), roughness: 0.18, metalness: 0.06 });
     const matSteel = new THREE.MeshStandardMaterial({ color: 0x8b95a2, roughness: 0.28, metalness: 0.72 });
 
-    // 1. Main Ground: Ultra-HD Google Earth Aerial Texture (16x Anisotropy + sRGB!) OR Glossy Marble Floor
+    // 1. Main Ground: Crisp Procedural Architectural 3D Garden (OR optional Satellite Overlay) OR Marble Floor
     const isGarden = state.spaceType === 'garden' || Boolean(state.groundImage);
-    let floorMat = matMarble;
-    if (state.groundImage) {
-      const satTex = new THREE.TextureLoader().load(state.groundImage, () => {
-        if (this.renderer && this.scene && this.camera) this.renderer.render(this.scene, this.camera);
-      });
-      satTex.colorSpace = THREE.SRGBColorSpace;
-      satTex.anisotropy = this.renderer ? Math.min(16, this.renderer.capabilities.getMaxAnisotropy()) : 8;
-      satTex.minFilter = THREE.LinearMipmapLinearFilter;
-      satTex.magFilter = THREE.LinearFilter;
-      satTex.generateMipmaps = true;
-      floorMat = new THREE.MeshStandardMaterial({ map: satTex, roughness: 0.94, metalness: 0.0 });
-    } else if (isGarden) {
-      floorMat = new THREE.MeshStandardMaterial({ color: 0x5c8748, roughness: 0.95 });
+    if (isGarden) {
+      // Soft architectural surrounding site base
+      const sitePad = Math.max(rw, rh) * 0.45;
+      const siteMat = new THREE.MeshStandardMaterial({ color: 0xe6e3dc, roughness: 0.96 });
+      const siteBase = new THREE.Mesh(new THREE.BoxGeometry(rw + sitePad * 2, 0.12, rh + sitePad * 2), siteMat);
+      siteBase.position.set(rw / 2, -0.10, rh / 2);
+      siteBase.receiveShadow = true;
+      this.sceneGroup.add(siteBase);
+
+      if (state.showSatelliteIn3D && state.groundImage) {
+        const satTex = new THREE.TextureLoader().load(state.groundImage, () => {
+          if (this.renderer && this.scene && this.camera) this.renderer.render(this.scene, this.camera);
+        });
+        satTex.colorSpace = THREE.SRGBColorSpace;
+        satTex.anisotropy = this.renderer ? Math.min(16, this.renderer.capabilities.getMaxAnisotropy()) : 8;
+        const satFloor = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.08, rh), new THREE.MeshStandardMaterial({ map: satTex, roughness: 0.94 }));
+        satFloor.position.set(rw / 2, -0.04, rh / 2); satFloor.receiveShadow = true;
+        this.sceneGroup.add(satFloor);
+      } else if (Array.isArray(state.landPolygon) && state.landPolygon.length >= 3) {
+        // Exact polygon-shaped razor-sharp procedural lawn / courtyard inside the user's real land walls!
+        const shape = new THREE.Shape();
+        state.landPolygon.forEach((pt, idx) => {
+          if (idx === 0) shape.moveTo(pt.x, -pt.y);
+          else shape.lineTo(pt.x, -pt.y);
+        });
+        shape.closePath();
+        const geo = new THREE.ShapeGeometry(shape);
+        const grassTex = this._makeGrassTexture(state.groundType || 'grass');
+        grassTex.repeat.set(0.28, 0.28);
+        const yard = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.92, side: THREE.DoubleSide }));
+        yard.rotation.x = -Math.PI / 2;
+        yard.position.y = 0.004;
+        yard.receiveShadow = true;
+        this.sceneGroup.add(yard);
+      } else {
+        const grassTex = this._makeGrassTexture(state.groundType || 'grass');
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.08, rh), new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.92 }));
+        floor.position.set(rw / 2, -0.04, rh / 2); floor.receiveShadow = true;
+        this.sceneGroup.add(floor);
+      }
+    } else {
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.1, rh), matMarble);
+      floor.position.set(rw / 2, -0.05, rh / 2); floor.receiveShadow = true;
+      this.sceneGroup.add(floor);
     }
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.1, rh), floorMat);
-    floor.position.set(rw / 2, -0.05, rh / 2); floor.receiveShadow = true;
-    this.sceneGroup.add(floor);
 
     if (this.showCeiling && !isGarden) {
       const ceil = new THREE.Mesh(new THREE.BoxGeometry(rw + 0.2, 0.08, rh + 0.2), matWall);
@@ -401,10 +460,15 @@ export class Viewer3D {
         const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, wh, thick), matWall);
         mesh.position.set(cx, wh / 2, cz); mesh.rotation.y = ang;
         mesh.castShadow = true; mesh.receiveShadow = true;
-        // Crisp baseboard trim at floor level
+        // Crisp baseboard trim at floor level (or stone coping cap on top for garden walls!)
         const bb = new THREE.Mesh(new THREE.BoxGeometry(len, 0.09, thick + 0.025), matBaseboard);
         bb.position.set(cx, 0.045, cz); bb.rotation.y = ang;
         this.sceneGroup.add(mesh, bb);
+        if (isGarden) {
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(len + 0.04, 0.08, thick + 0.08), matCreamCab);
+          cap.position.set(cx, wh + 0.04, cz); cap.rotation.y = ang; cap.castShadow = true;
+          this.sceneGroup.add(cap);
+        }
       }
     }
 
