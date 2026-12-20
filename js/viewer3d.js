@@ -1,9 +1,28 @@
-// Real-Time 3D WebGL Architectural Viewer (Three.js)
+// Real-Time 3D WebGL Architectural Viewer (Three.js — lazy-loaded so 2D never blocks)
 // Syncs live with the 2D floor plan state (walls, rooms, windows, furniture, rugs)
 // Supports Orbit/Touch controls, Eye-Level Walkthrough presets, and 3D Snapshot capture for AI Real Render.
 
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+let THREE = null;
+let OrbitControls = null;
+
+async function loadThree() {
+  if (THREE && OrbitControls) return true;
+  const cdns = [
+    ['three', 'three/addons/controls/OrbitControls.js'],
+    ['https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js', 'https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/controls/OrbitControls.js']
+  ];
+  for (const [tUrl, oUrl] of cdns) {
+    try {
+      const [tMod, oMod] = await Promise.all([import(tUrl), import(oUrl)]);
+      THREE = tMod;
+      OrbitControls = oMod.OrbitControls;
+      return true;
+    } catch (e) {
+      console.warn('Three.js load attempt failed:', tUrl, e);
+    }
+  }
+  return false;
+}
 
 export class Viewer3D {
   constructor(container) {
@@ -14,8 +33,10 @@ export class Viewer3D {
     this.animId = null;
   }
 
-  init() {
-    if (this.initialized) return;
+  async init() {
+    if (this.initialized) return true;
+    const loaded = await loadThree();
+    if (!loaded) return false;
     this.initialized = true;
 
     this.scene = new THREE.Scene();
@@ -71,6 +92,7 @@ export class Viewer3D {
       this.renderer.render(this.scene, this.camera);
     };
     animate();
+    return true;
   }
 
   resize() {

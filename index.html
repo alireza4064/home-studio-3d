@@ -8,57 +8,53 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
       }
     }
   </script>
 </head>
 <body>
   <div class="app">
-    <!-- Top Bar -->
+    <!-- Top Bar (Desktop single-row, Mobile clean 2-row with zero overlap!) -->
     <header class="topbar">
-      <div class="brand">
-        <div class="brand-dot">🏠</div>
-        <span class="brand-title">Home Studio</span>
-        <button id="btnOpenProjects" class="proj-name-btn" title="مدیریت نقشه‌ها">📂 <span id="projNameText">پذیرایی</span> ▾</button>
+      <div class="topbar-row-1">
+        <div class="brand">
+          <div class="brand-dot">🏠</div>
+          <span class="brand-title">Home Studio</span>
+          <button id="btnOpenProjects" class="proj-name-btn" title="مدیریت نقشه‌ها">📂 <span id="projNameText">پذیرایی</span> ▾</button>
+        </div>
+
+        <div class="top-actions">
+          <button id="btnUndo" class="icon-btn" title="بازگشت" disabled>↶</button>
+          <button id="btnRedo" class="icon-btn" title="جلو" disabled>↷</button>
+          <button id="btnShare" class="icon-btn" title="اشتراک‌گذاری">🔗</button>
+          <button id="btnAuth" class="primary auth-btn">👤 <span id="authLabel">ورود</span></button>
+          <button id="btnTheme" class="icon-btn" title="شب/روز">🌙</button>
+        </div>
       </div>
 
       <div class="mode-switch">
-        <button id="mode2D" class="mode-btn active">2D</button>
-        <button id="mode3D" class="mode-btn">3D</button>
-        <button id="modeReal" class="mode-btn ai-btn">✨ Real</button>
-      </div>
-
-      <div class="top-actions">
-        <button id="btnUndo" class="icon-btn" title="بازگشت" disabled>↶</button>
-        <button id="btnRedo" class="icon-btn" title="جلو" disabled>↷</button>
-        <button id="btnShare" class="icon-btn" title="اشتراک‌گذاری">🔗</button>
-        <button id="btnAuth" class="primary" style="padding:6px 10px;">👤 <span id="authLabel">ورود</span></button>
-        <button id="btnTheme" class="icon-btn" title="شب/روز">🌙</button>
+        <button id="mode2D" class="mode-btn active">🗺️ نقشه 2D</button>
+        <button id="mode3D" class="mode-btn">🧊 نمای 3D</button>
+        <button id="modeReal" class="mode-btn ai-btn">✨ خروجی Real</button>
       </div>
     </header>
 
     <div class="workspace">
-      <!-- Viewport Stage (2D Canvas + 3D WebGL) -->
+      <!-- Viewport Stage (Docked 2D Toolbar + Clean Canvas + 3D WebGL) -->
       <div class="stage-wrap">
-        <!-- 2D HUD -->
-        <div class="stage-hud" id="hud2D">
-          <div class="hud-group">
-            <button id="btnWallTool" class="hud-btn" title="رسم دیوار جدید روی نقشه">🧱 رسم دیوار</button>
-            <button id="btnMeasure" class="hud-btn" title="اندازه‌گیری فاصله">📏 خط‌کش</button>
-            <div class="hud-chip">
-              <label><input type="checkbox" id="chkSnap" checked /> ۵cm</label>
-              <label><input type="checkbox" id="chkDims" checked /> فواصل</label>
-            </div>
-          </div>
-          <div class="hud-group">
-            <div class="hud-chip" style="gap:3px;padding:3px 6px;">
-              <button id="btnZoomOut" style="border:none;background:none;padding:0 5px;min-height:24px;font-size:15px;">−</button>
-              <span id="zoomLabel" style="min-width:34px;text-align:center;font-weight:600;">100%</span>
-              <button id="btnZoomIn" style="border:none;background:none;padding:0 5px;min-height:24px;font-size:15px;">+</button>
-              <button id="btnZoomFit" style="border:none;background:none;padding:0 5px;min-height:24px;" title="نمای کامل">⛶</button>
-            </div>
+        <!-- Docked 2D Toolbar (never overlaps the canvas!) -->
+        <div class="stage-toolbar" id="hud2D">
+          <button id="btnWallTool" class="tb-btn" title="رسم دیوار جدید روی نقشه">🧱 رسم دیوار</button>
+          <button id="btnMeasure" class="tb-btn" title="اندازه‌گیری فاصله">📏 خط‌کش</button>
+          <label class="tb-check"><input type="checkbox" id="chkSnap" checked /> ۵cm</label>
+          <label class="tb-check"><input type="checkbox" id="chkDims" checked /> فواصل</label>
+          <div class="tb-zoom">
+            <button id="btnZoomOut">−</button>
+            <span id="zoomLabel">100%</span>
+            <button id="btnZoomIn">+</button>
+            <button id="btnZoomFit" title="نمای کامل">⛶</button>
           </div>
         </div>
 

@@ -1,10 +1,10 @@
 // Main App Controller — Connects 2D Editor, 3D Viewer, Cloud/Local Profiles, Sharing & Real AI Render
 
-import { createDefaultPlan, createBlankPlan, TEMPLATES, DEFAULT_REFS } from './js/state.js';
-import { Editor2D } from './js/editor2d.js';
-import { Viewer3D } from './js/viewer3d.js';
-import { CloudService } from './js/cloud.js';
-import { getAISettings, saveAISettings, generateRealRender } from './js/ai-render.js';
+import { createDefaultPlan, createBlankPlan, TEMPLATES, DEFAULT_REFS } from './state.js';
+import { Editor2D } from './editor2d.js';
+import { Viewer3D } from './viewer3d.js';
+import { CloudService } from './cloud.js';
+import { getAISettings, saveAISettings, generateRealRender } from './ai-render.js';
 
 const cloud = new CloudService();
 let projects = [];
@@ -75,7 +75,7 @@ function loadPlanIntoWorkspace(newPlan) {
 }
 
 // === VIEW MODE SWITCHER (2D / 3D / Real AI) ===
-function setViewMode(m) {
+async function setViewMode(m) {
   viewMode = m;
   document.getElementById('mode2D').classList.toggle('active', m === '2d');
   document.getElementById('mode3D').classList.toggle('active', m === '3d');
@@ -86,7 +86,12 @@ function setViewMode(m) {
   canvas2D.style.display = m === '2d' ? 'block' : 'none';
 
   if (m === '3d') {
-    viewer3D.init();
+    showToast('در حال بارگذاری نمای سه‌بعدی...');
+    const ok = await viewer3D.init();
+    if (!ok) {
+      showToast('خطا در بارگذاری موتور 3D — اینترنت یا فیلترشکن را چک کنید');
+      return;
+    }
     viewer3D.setDark(document.body.classList.contains('dark'));
     viewer3D.resize();
     viewer3D.rebuild(plan);
@@ -596,8 +601,13 @@ document.getElementById('btnExportPng').onclick = () => {
   a.href = editor2D.captureDataURL();
   a.click();
 };
-document.getElementById('btnExport3dPng').onclick = () => {
-  if (!viewer3D.initialized) { viewer3D.init(); viewer3D.rebuild(plan); viewer3D.setCameraPreset('eye-dining', plan); }
+document.getElementById('btnExport3dPng').onclick = async () => {
+  if (!viewer3D.initialized) {
+    const ok = await viewer3D.init();
+    if (!ok) { showToast('موتور 3D بارگذاری نشد'); return; }
+    viewer3D.rebuild(plan);
+    viewer3D.setCameraPreset('eye-dining', plan);
+  }
   const a = document.createElement('a');
   a.download = `${plan.name || 'plan'}-3D.png`;
   a.href = viewer3D.captureSnapshot();
@@ -645,15 +655,18 @@ function renderRefGrid() {
   }
 }
 
-function captureCurrentForAI() {
+async function captureCurrentForAI() {
   if (viewMode === '3d' && viewer3D.initialized) {
     currentSnapUrl = viewer3D.captureSnapshot();
   } else {
-    // Auto-init 3D eye-level shot for the best photorealistic result!
-    viewer3D.init();
-    viewer3D.rebuild(plan);
-    viewer3D.setCameraPreset('eye-dining', plan);
-    currentSnapUrl = viewer3D.captureSnapshot() || editor2D.captureDataURL();
+    const ok = await viewer3D.init();
+    if (ok) {
+      viewer3D.rebuild(plan);
+      viewer3D.setCameraPreset('eye-dining', plan);
+      currentSnapUrl = viewer3D.captureSnapshot() || editor2D.captureDataURL();
+    } else {
+      currentSnapUrl = editor2D.captureDataURL();
+    }
   }
   document.getElementById('aiSnapPreview').src = currentSnapUrl;
 }
