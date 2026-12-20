@@ -58,27 +58,36 @@ Rules:
 - Do NOT include the outer orange boundary itself in "walls" (we already have it); only include internal dividing walls if clearly visible.
 - Keep coordinates super accurate to the pixel positions in the image.`;
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const upstream = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{
-          parts: [
-            { text: prompt },
-            { inline_data: { mime_type: 'image/jpeg', data: imageBase64 } }
-          ]
-        }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature: 0.15
-        }
-      })
-    });
+    const VISION_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest'];
+    let upstream = null;
+    let json = {};
+    let lastReason = '';
 
-    const json = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) {
-      return res.status(200).json({ ok: false, reason: json?.error?.message || `HTTP ${upstream.status}`, items: [], walls: [], groundType: 'grass' });
+    for (const model of VISION_MODELS) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      upstream = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: 'image/jpeg', data: imageBase64 } }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.15
+          }
+        })
+      });
+      json = await upstream.json().catch(() => ({}));
+      if (upstream.ok) break;
+      lastReason = json?.error?.message || `HTTP ${upstream.status} (${model})`;
+    }
+
+    if (!upstream || !upstream.ok) {
+      return res.status(200).json({ ok: false, reason: lastReason || 'Vision failed', items: [], walls: [], groundType: 'grass' });
     }
 
     const rawText = json?.candidates?.[0]?.content?.parts?.find(p => p.text)?.text || '{}';

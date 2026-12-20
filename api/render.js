@@ -46,16 +46,19 @@ Write ONE concise English architectural interior photography prompt (max 70 word
 Output ONLY the English prompt, no markdown.`;
 
   const visionParts = [{ text: visionPrompt }, ...parts.slice(1)];
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const r = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ contents: [{ parts: visionParts }] })
-  });
-  if (!r.ok) return null;
-  const json = await r.json().catch(() => ({}));
-  const text = json?.candidates?.[0]?.content?.parts?.find(p => p.text)?.text;
-  return text ? text.trim().replace(/\s+/g, ' ') : null;
+  for (const vModel of ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest']) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${vModel}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const r = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: visionParts }] })
+    });
+    if (!r.ok) continue;
+    const json = await r.json().catch(() => ({}));
+    const text = json?.candidates?.[0]?.content?.parts?.find(p => p.text)?.text;
+    if (text) return text.trim().replace(/\s+/g, ' ');
+  }
+  return null;
 }
 
 async function handleJobPoll(jobId, res) {

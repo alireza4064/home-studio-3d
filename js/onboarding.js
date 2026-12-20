@@ -192,8 +192,8 @@ function loadImg(url) {
 }
 
 async function stitchSatelliteGround(bounds, targetW, targetH, src = 'google') {
-  // Use Ultra-HD zoom (up to z=20!) with 512x512 Google Earth Retina tiles (scale=2) for crystal-clear aerial detail!
-  let z = 20;
+  // Use Ultra-HD Google Earth zoom (up to z=21!) with 512x512 Retina tiles (scale=2) for maximum aerial detail!
+  let z = 21;
   while (z > 15) {
     const nw = latLngToTileFloat(bounds.north, bounds.west, z);
     const se = latLngToTileFloat(bounds.south, bounds.east, z);
