@@ -23,20 +23,27 @@ export function saveAISettings(cfg) {
   localStorage.setItem(AI_SETTINGS_KEY, JSON.stringify(cfg));
 }
 
-export async function urlToBase64(url) {
-  const res = await fetch(url);
-  const blob = await res.blob();
+// Compress/resize any image (dataURL or URL) to lightweight JPEG (max 768px) for fast mobile uploads
+export async function compressImageToBase64(src, maxDim = 768, quality = 0.8) {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const dataUrl = reader.result;
-      const mime = dataUrl.split(';')[0].split(':')[1] || 'image/jpeg';
-      const base64 = dataUrl.split(',')[1];
-      resolve({ mime, base64, dataUrl, blob });
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const ratio = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * ratio));
+      c.height = Math.max(1, Math.round(img.height * ratio));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const dataUrl = c.toDataURL('image/jpeg', quality);
+      resolve({ mime: 'image/jpeg', base64: dataUrl.split(',')[1], dataUrl });
     };
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
+    img.onerror = reject;
+    img.src = src;
   });
+}
+
+export async function urlToBase64(url) {
+  return compressImageToBase64(url, 768, 0.78);
 }
 
 export function dataUrlToParts(dataUrl) {
@@ -67,19 +74,25 @@ export async function generateRealRender({ mode, provider, apiKey, proxyUrl, sna
   // MODE 1: Managed Cloudflare Worker Proxy (1-click Gemini for all users, key hidden on server!)
   if (mode === 'auto' && effectiveProxy) {
     const images = [];
-    if (snapshotDataUrl) images.push(dataUrlToParts(snapshotDataUrl));
-    for (const u of (refUrls || []).slice(0, 3)) {
-      try {
-        images.push(u.startsWith('data:') ? dataUrlToParts(u) : await urlToBase64(u));
-      } catch {}
+    if (snapshotDataUrl) {
+      try { images.push(await compressImageToBase64(snapshotDataUrl, 896, 0.82)); }
+      catch { images.push(dataUrlToParts(snapshotDataUrl)); }
     }
-    const res = await fetch(effectiveProxy, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt, images })
-    });
-    const json = await res.json();
-    if (!res.ok) throw new Error(json.error || 'خطا در سرور رندر ابری');
+    for (const u of (refUrls || []).slice(0, 3)) {
+      try { images.push(await compressImageToBase64(u, 640, 0.75)); } catch {}
+    }
+    let res;
+    try {
+      res = await fetch(effectiveProxy, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, images })
+      });
+    } catch {
+      throw new Error('اتصال به سرور Cloudflare برقرار نشد (احتمالاً کد Worker هنوز Deploy نشده یا دامنه workers.dev نیاز به فیلترشکن دارد).');
+    }
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || `خطای سرور رندر (${res.status})`);
     if (!json.imageDataUrl) throw new Error('تصویری از سرور دریافت نشد.');
     return json.imageDataUrl;
   }
