@@ -73,24 +73,33 @@ export async function generateRealRender({ mode, provider, apiKey, proxyUrl, sna
 
   // MODE 1: Managed Cloudflare Worker Proxy (1-click Gemini for all users, key hidden on server!)
   if (mode === 'auto' && effectiveProxy) {
+    // 1. Quick lightweight GET ping to separate network/VPN blocks from POST/Gemini errors
+    try {
+      const ping = await fetch(effectiveProxy, { method: 'GET' });
+      if (!ping.ok) throw new Error(`HTTP ${ping.status}`);
+    } catch (pingErr) {
+      throw new Error(`سرور Cloudflare از اینترنت شما در دسترس نیست (${pingErr.message}). فیلترشکن را روشن/عوض کنید و دوباره بزنید.`);
+    }
+
+    // 2. Keep payload super light (<120KB total) so Cloudflare Free Worker stays well under 10ms CPU!
     const images = [];
     if (snapshotDataUrl) {
-      try { images.push(await compressImageToBase64(snapshotDataUrl, 896, 0.82)); }
+      try { images.push(await compressImageToBase64(snapshotDataUrl, 576, 0.72)); }
       catch { images.push(dataUrlToParts(snapshotDataUrl)); }
     }
-    for (const u of (refUrls || []).slice(0, 3)) {
-      try { images.push(await compressImageToBase64(u, 640, 0.75)); } catch {}
+    for (const u of (refUrls || []).slice(0, 2)) {
+      try { images.push(await compressImageToBase64(u, 448, 0.68)); } catch {}
     }
+
     let res;
     try {
-      // Use text/plain to avoid CORS OPTIONS preflight issues on mobile/proxies; Worker still parses JSON via request.json()!
       res = await fetch(effectiveProxy, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
         body: JSON.stringify({ prompt, images })
       });
-    } catch (netErr) {
-      throw new Error(`اتصال به سرور Cloudflare برقرار نشد (${netErr.message || 'Network/VPN'}). روی گوشی یا کامپیوتر فیلترشکن رو چک کنید.`);
+    } catch (postErr) {
+      throw new Error(`درخواست POST به سرور رندر قطع شد (${postErr.message}). احتمالاً پاسخ Gemini زمان‌بر شده یا خطای Worker رخ داده است.`);
     }
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.error || `خطای سرور رندر (${res.status})`);
