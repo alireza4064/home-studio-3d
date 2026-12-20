@@ -16,45 +16,58 @@
 </head>
 <body>
   <div class="app">
-    <!-- Top Bar (Desktop single-row, Mobile clean 2-row with zero overlap!) -->
+    <!-- 1. Ultra-Clean Header (Prioritized Information Architecture) -->
     <header class="topbar">
       <div class="topbar-row-1">
         <div class="brand">
           <div class="brand-dot">🏠</div>
-          <span class="brand-title">Home Studio</span>
-          <button id="btnOpenProjects" class="proj-name-btn" title="مدیریت نقشه‌ها">📂 <span id="projNameText">پذیرایی</span> ▾</button>
+          <button id="btnOpenProjects" class="proj-name-btn" title="نقشه‌های من"><span id="projNameText">پذیرایی</span> ▾</button>
         </div>
 
         <div class="top-actions">
-          <button id="btnUndo" class="icon-btn" title="بازگشت" disabled>↶</button>
-          <button id="btnRedo" class="icon-btn" title="جلو" disabled>↷</button>
+          <div class="undo-pill">
+            <button id="btnUndo" title="بازگشت" disabled>↶</button>
+            <button id="btnRedo" title="جلو" disabled>↷</button>
+          </div>
           <button id="btnShare" class="icon-btn" title="اشتراک‌گذاری">🔗</button>
-          <button id="btnAuth" class="primary auth-btn">👤 <span id="authLabel">ورود</span></button>
-          <button id="btnTheme" class="icon-btn" title="شب/روز">🌙</button>
+          <button id="btnAuth" class="primary auth-btn"><span id="authLabel">ورود</span></button>
         </div>
       </div>
 
       <div class="mode-switch">
-        <button id="mode2D" class="mode-btn active">🗺️ نقشه 2D</button>
-        <button id="mode3D" class="mode-btn">🧊 نمای 3D</button>
-        <button id="modeReal" class="mode-btn ai-btn">✨ خروجی Real</button>
+        <button id="mode2D" class="mode-btn active">نقشه 2D</button>
+        <button id="mode3D" class="mode-btn">نمای 3D</button>
+        <button id="modeReal" class="mode-btn ai-btn">✨ رندر Real</button>
       </div>
     </header>
 
     <div class="workspace">
-      <!-- Viewport Stage (Docked 2D Toolbar + Clean Canvas + 3D WebGL) -->
+      <!-- Viewport Stage -->
       <div class="stage-wrap">
-        <!-- Docked 2D Toolbar (never overlaps the canvas!) -->
+        <!-- Minimalist Figma-style 2D Tool Strip (Zero clutter!) -->
         <div class="stage-toolbar" id="hud2D">
-          <button id="btnWallTool" class="tb-btn" title="رسم دیوار جدید روی نقشه">🧱 رسم دیوار</button>
-          <button id="btnMeasure" class="tb-btn" title="اندازه‌گیری فاصله">📏 خط‌کش</button>
-          <label class="tb-check"><input type="checkbox" id="chkSnap" checked /> ۵cm</label>
-          <label class="tb-check"><input type="checkbox" id="chkDims" checked /> فواصل</label>
-          <div class="tb-zoom">
-            <button id="btnZoomOut">−</button>
-            <span id="zoomLabel">100%</span>
-            <button id="btnZoomIn">+</button>
-            <button id="btnZoomFit" title="نمای کامل">⛶</button>
+          <div class="tool-group">
+            <button id="btnSelectTool" class="tb-btn active">👆 انتخاب</button>
+            <button id="btnWallTool" class="tb-btn">🧱 دیوار</button>
+            <button id="btnMeasure" class="tb-btn">📏 خط‌کش</button>
+          </div>
+
+          <div class="tool-group">
+            <div class="tb-zoom">
+              <button id="btnZoomOut">−</button>
+              <span id="zoomLabel">100%</span>
+              <button id="btnZoomIn">+</button>
+              <button id="btnZoomFit" title="نمای کامل">⛶</button>
+            </div>
+            <div class="view-opts-wrap">
+              <button id="btnViewOpts" class="icon-btn" style="min-width:30px;min-height:30px;" title="تنظیمات نمایش">⚙️</button>
+              <div class="view-popover" id="viewPopover">
+                <label class="pop-row"><span>شبکه ۵ سانتی</span><input type="checkbox" id="chkSnap" checked /></label>
+                <label class="pop-row"><span>نمایش فواصل</span><input type="checkbox" id="chkDims" checked /></label>
+                <div class="pop-row" id="btnZoomFitPop"><span>تنظیم نمای کامل</span><span>⛶</span></div>
+                <div class="pop-row" id="btnTheme"><span>حالت شب / روز</span><span id="themeIcon">🌙</span></div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -63,27 +76,27 @@
           <div id="viewer3dContainer"></div>
         </div>
 
-        <!-- 2D Floating Selected Bar (works for BOTH furniture AND walls!) -->
+        <!-- Contextual Selection Bar (Short, crisp labels) -->
         <div class="selected-bar hidden" id="selectedBar">
           <span class="sel-name" id="selBarName">—</span>
-          <button id="qWallMinus" style="display:none;">−۱۰cm</button>
-          <button id="qWallPlus" style="display:none;">+۱۰cm</button>
-          <button id="qEdit">✏️ ابعاد</button>
-          <button id="qRot90">↻ ۹۰°</button>
-          <button id="qRot15">↻ ۱۵°</button>
-          <button id="qLock">🔓 قفل</button>
-          <button id="qDup">📄 کپی</button>
-          <button id="qDel" class="danger">🗑️</button>
+          <button id="qWallMinus" style="display:none;">−۱۰</button>
+          <button id="qWallPlus" style="display:none;">+۱۰</button>
+          <button id="qEdit">ابعاد</button>
+          <button id="qRot90">۹۰°</button>
+          <button id="qRot15">۱۵°</button>
+          <button id="qLock">قفل</button>
+          <button id="qDup">کپی</button>
+          <button id="qDel" class="danger">حذف</button>
         </div>
 
         <!-- 3D Camera Preset Bar -->
         <div class="cam3d-bar" id="cam3dBar">
-          <button data-cam="orbit">🌐 نمای آزاد</button>
-          <button data-cam="eye-dining">👁️ از ناهارخوری به TV</button>
-          <button data-cam="eye-tv">👁️ از TV به تراس</button>
-          <button data-cam="top">⬇️ نمای بالا</button>
-          <button id="btnToggleCeiling">سقف: خاموش</button>
-          <button id="btnSnapToReal" class="accent">✨ خروجی Real این زاویه</button>
+          <button data-cam="orbit">آزاد</button>
+          <button data-cam="eye-dining">سمت TV</button>
+          <button data-cam="eye-tv">سمت تراس</button>
+          <button data-cam="top">بالا</button>
+          <button id="btnToggleCeiling">سقف</button>
+          <button id="btnSnapToReal" class="accent">✨ رندر Real</button>
         </div>
       </div>
 
@@ -288,16 +301,28 @@
           <button id="btnSignOut" class="danger">خروج از حساب کاربری</button>
         </div>
 
-        <!-- Login / Register Form -->
+        <!-- Login / Register Form (with prominent Google Sign-In!) -->
         <div id="authFormWrap" style="display:flex;flex-direction:column;gap:10px;">
+          <button id="btnGoogleAuth" class="google-btn">
+            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+            </svg>
+            <span>ادامه با حساب گوگل (Google)</span>
+          </button>
+
+          <div class="divider-text">یا با ایمیل</div>
+
           <div class="pill-row-2">
             <button id="authTabLogin" class="active">ورود</button>
-            <button id="authTabSignup">ثبت‌نام جدید</button>
+            <button id="authTabSignup">ثبت‌نام</button>
           </div>
-          <div class="field" id="authNameField" style="display:none;"><label>نام شما</label><input type="text" id="authName" placeholder="مثلاً علیرضا" /></div>
+          <div class="field" id="authNameField" style="display:none;"><label>نام</label><input type="text" id="authName" placeholder="مثلاً علیرضا" /></div>
           <div class="field"><label>ایمیل</label><input type="email" id="authEmail" placeholder="name@example.com" dir="ltr" /></div>
           <div class="field"><label>رمز عبور</label><input type="password" id="authPass" placeholder="حداقل ۶ کاراکتر" dir="ltr" /></div>
-          <button id="btnAuthSubmit" class="primary">ورود به پروفایل</button>
+          <button id="btnAuthSubmit" class="primary">ورود به حساب</button>
           <div class="hint" id="authMsg" style="color:var(--danger);"></div>
         </div>
 

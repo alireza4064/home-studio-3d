@@ -121,6 +121,18 @@ export class CloudService {
     return this.user;
   }
 
+  async signInWithGoogle() {
+    if (this.mode === 'cloud' && this.sb) {
+      const { error } = await this.sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin + window.location.pathname }
+      });
+      if (error) throw error;
+      return { redirecting: true };
+    }
+    throw new Error('برای فعال‌سازی ورود واقعی با گوگل، کافیه اتصال رایگان Supabase را از دکمه «تنظیمات ابری» وصل کنید (یا همین الان با ایمیل و رمز وارد شوید).');
+  }
+
   async signOut() {
     if (this.mode === 'cloud' && this.sb) {
       await this.sb.auth.signOut();

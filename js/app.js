@@ -117,20 +117,33 @@ document.getElementById('btnToggleCeiling').onclick = e => {
 
 // === 2D TOOLS ===
 function setTool2D(t) {
-  const next = editor2D.tool === t ? 'select' : t;
+  const next = (t !== 'select' && editor2D.tool === t) ? 'select' : t;
   editor2D.setTool(next);
+  document.getElementById('btnSelectTool').classList.toggle('active', next === 'select');
   document.getElementById('btnWallTool').classList.toggle('active', next === 'wall');
-  document.getElementById('btnMeasure').classList.toggle('active', next === 'measure');
+  document.getElementById('btnMeasure').classList.toggle('measure-active', next === 'measure');
   if (next === 'wall') {
-    showToast('برای رسم دیوار، انگشت یا ماوس رو از نقطه شروع تا پایان بکشید 🧱');
+    showToast('برای رسم دیوار، از نقطه شروع تا پایان بکشید 🧱');
     if (window.innerWidth <= 880) document.getElementById('sidebar').classList.remove('open');
   } else if (next === 'measure') {
-    showToast('بین دو نقطه بکشید تا فاصله دقیق نمایش داده بشه 📏');
+    showToast('بین دو نقطه بکشید تا فاصله اندازه گرفته بشه 📏');
   }
 }
+document.getElementById('btnSelectTool').onclick = () => setTool2D('select');
 document.getElementById('btnWallTool').onclick = () => setTool2D('wall');
 document.getElementById('btnWallToolPanel').onclick = () => { if (viewMode !== '2d') setViewMode('2d'); setTool2D('wall'); };
 document.getElementById('btnMeasure').onclick = () => setTool2D('measure');
+
+// View options popover (keeps secondary controls tucked away cleanly)
+const viewPop = document.getElementById('viewPopover');
+document.getElementById('btnViewOpts').onclick = e => {
+  e.stopPropagation();
+  viewPop.classList.toggle('open');
+};
+document.addEventListener('click', e => {
+  if (!viewPop.contains(e.target) && e.target.id !== 'btnViewOpts') viewPop.classList.remove('open');
+});
+document.getElementById('btnZoomFitPop').onclick = () => { editor2D.fitView(); viewPop.classList.remove('open'); };
 
 document.getElementById('btnZoomIn').onclick = () => editor2D.setZoom(editor2D.zoom + 0.15);
 document.getElementById('btnZoomOut').onclick = () => editor2D.setZoom(editor2D.zoom - 0.15);
@@ -160,7 +173,7 @@ document.getElementById('btnRedo').onclick = () => {
 document.getElementById('btnTheme').onclick = () => {
   document.body.classList.toggle('dark');
   const isDark = document.body.classList.contains('dark');
-  document.getElementById('btnTheme').textContent = isDark ? '☀️' : '🌙';
+  document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
   editor2D.draw();
   viewer3D.setDark(isDark);
 };
@@ -547,6 +560,16 @@ document.getElementById('authTabSignup').onclick = () => {
   document.getElementById('authNameField').style.display = 'flex';
   document.getElementById('btnAuthSubmit').textContent = 'ساخت پروفایل جدید';
 };
+document.getElementById('btnGoogleAuth').onclick = async () => {
+  const msg = document.getElementById('authMsg');
+  msg.textContent = '';
+  try {
+    await cloud.signInWithGoogle();
+  } catch (err) {
+    msg.textContent = err.message;
+  }
+};
+
 document.getElementById('btnAuthSubmit').onclick = async () => {
   const msg = document.getElementById('authMsg');
   msg.textContent = '';
