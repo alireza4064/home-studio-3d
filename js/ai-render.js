@@ -83,13 +83,14 @@ export async function generateRealRender({ mode, provider, apiKey, proxyUrl, sna
     }
     let res;
     try {
+      // Use text/plain to avoid CORS OPTIONS preflight issues on mobile/proxies; Worker still parses JSON via request.json()!
       res = await fetch(effectiveProxy, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
         body: JSON.stringify({ prompt, images })
       });
-    } catch {
-      throw new Error('اتصال به سرور Cloudflare برقرار نشد (احتمالاً کد Worker هنوز Deploy نشده یا دامنه workers.dev نیاز به فیلترشکن دارد).');
+    } catch (netErr) {
+      throw new Error(`اتصال به سرور Cloudflare برقرار نشد (${netErr.message || 'Network/VPN'}). روی گوشی یا کامپیوتر فیلترشکن رو چک کنید.`);
     }
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.error || `خطای سرور رندر (${res.status})`);
