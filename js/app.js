@@ -6,6 +6,7 @@ import { Viewer3D } from './viewer3d.js';
 import { CloudService } from './cloud.js';
 import { getAISettings, saveAISettings, generateRealRender, buildArchitecturalPrompt, MANAGED_RENDER_PROXY_URL } from './ai-render.js';
 import { initOnboarding } from './onboarding.js';
+import { GUIDE_CATEGORIES, getTipForSelection, auditPlan } from './design-guide.js';
 
 const cloud = new CloudService();
 let projects = [];
@@ -273,10 +274,12 @@ function syncEditorPanel() {
   const wallC = document.getElementById('edWallControls');
   const emptyH = document.getElementById('edEmptyHint');
   const lockBtn = document.getElementById('edLockBtn');
+  const tipEl = document.getElementById('edContextTip');
 
   itemC.style.display = 'none';
   wallC.style.display = 'none';
   lockBtn.style.display = 'none';
+  if (tipEl) tipEl.style.display = 'none';
 
   if (!sel) {
     bar.classList.add('hidden');
@@ -286,6 +289,11 @@ function syncEditorPanel() {
   }
 
   emptyH.style.display = 'none';
+  const tipText = getTipForSelection(sel, plan);
+  if (tipEl && tipText) {
+    tipEl.textContent = tipText;
+    tipEl.style.display = 'block';
+  }
   const wMinus = document.getElementById('qWallMinus');
   const wPlus = document.getElementById('qWallPlus');
   const qLock = document.getElementById('qLock');
@@ -896,6 +904,55 @@ window.addEventListener('resize', () => {
   editor2D.resize();
   viewer3D.resize();
 });
+
+// === ERGONOMIC DESIGN GUIDE & LIVE AUDIT MODAL ===
+let activeGuideCat = 'living';
+function renderDesignGuide(cat = activeGuideCat) {
+  activeGuideCat = cat;
+  document.querySelectorAll('[data-guide-cat]').forEach(b => b.classList.toggle('active', b.dataset.guideCat === cat));
+
+  const auditEl = document.getElementById('guideAuditList');
+  if (auditEl) {
+    const checks = auditPlan(plan);
+    auditEl.innerHTML = checks.map(c =>
+      `<div class="audit-row ${c.ok ? 'ok' : 'warn'}"><span>${c.ok ? '✅' : '💡'}</span><span>${c.text}</span></div>`
+    ).join('');
+  }
+
+  const rulesEl = document.getElementById('guideRulesList');
+  const data = GUIDE_CATEGORIES[cat] || GUIDE_CATEGORIES.living;
+  if (rulesEl && data) {
+    rulesEl.innerHTML = data.rules.map(r => `
+      <div class="guide-rule-card">
+        <div class="guide-rule-ico">${r.icon}</div>
+        <div style="flex:1;min-width:0;">
+          <div class="guide-rule-head"><b>${r.title}</b><span class="guide-rule-val">${r.value}</span></div>
+          <div class="guide-rule-desc">${r.desc}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+function openDesignGuide(cat) {
+  const defaultCat = cat || (plan.spaceType === 'garden' ? 'garden' : 'living');
+  renderDesignGuide(defaultCat);
+  openModal('modalGuide');
+}
+
+document.querySelectorAll('[data-guide-cat]').forEach(b => {
+  b.onclick = () => renderDesignGuide(b.dataset.guideCat);
+});
+document.querySelectorAll('[data-open-guide]').forEach(b => {
+  b.onclick = () => openDesignGuide(b.dataset.openGuide);
+});
+const btnOpenGuidePop = document.getElementById('btnOpenGuidePop');
+if (btnOpenGuidePop) {
+  btnOpenGuidePop.onclick = () => {
+    document.getElementById('viewPopover')?.classList.remove('open');
+    openDesignGuide();
+  };
+}
 
 // === FIRST-VISIT WELCOME SHEET (LOGIN + ONBOARDING) ===
 function markWelcomed() {

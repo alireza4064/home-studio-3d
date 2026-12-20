@@ -752,6 +752,59 @@ button.active { background: var(--primary); border-color: var(--primary); color:
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
+
+/* === ERGONOMIC DESIGN COACH & RULES GUIDE === */
+.guide-banner-btn {
+  width: 100%;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--primary-soft);
+  border: 1px solid rgba(217, 93, 57, 0.28);
+  color: var(--primary);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.guide-banner-btn:hover { background: rgba(217, 93, 57, 0.22); }
+.guide-mini-card { gap: 8px; }
+.context-tip {
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  border: 1px solid rgba(217, 93, 57, 0.22);
+  color: var(--text);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+.audit-list { display: flex; flex-direction: column; gap: 6px; }
+.audit-row {
+  display: flex; align-items: flex-start; gap: 7px;
+  padding: 8px 10px; border-radius: 11px; font-size: 12px; line-height: 1.5;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.audit-row.ok { border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.08); }
+.audit-row.warn { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.09); }
+.guide-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.guide-tab {
+  padding: 8px 4px; border-radius: 12px; font-size: 11.5px; font-weight: 700;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+}
+.guide-tab.active { background: var(--obsidian); color: #fff; border-color: var(--obsidian); }
+body.dark .guide-tab.active { background: #fff; color: #0d0f12; border-color: #fff; }
+.guide-rules-list { display: flex; flex-direction: column; gap: 8px; }
+.guide-rule-card {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 11px 12px; border-radius: 14px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.guide-rule-ico { font-size: 20px; line-height: 1.1; flex-shrink: 0; }
+.guide-rule-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 3px; }
+.guide-rule-head b { font-size: 12.5px; color: var(--text); }
+.guide-rule-val {
+  font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+  background: var(--primary-soft); color: var(--primary);
+}
+.guide-rule-desc { font-size: 11.5px; color: var(--muted); line-height: 1.55; }
 .badge-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
 
 /* Toast */

@@ -62,6 +62,7 @@
       <div class="view-popover" id="viewPopover">
         <label class="pop-row"><span>شبکه ۵ سانتی</span><input type="checkbox" id="chkSnap" checked /></label>
         <label class="pop-row"><span>نمایش فواصل</span><input type="checkbox" id="chkDims" checked /></label>
+        <div class="pop-row" id="btnOpenGuidePop"><span>💡 اصول و بررسی چیدمان</span><span>←</span></div>
         <div class="pop-row" id="btnZoomFitPop"><span>تنظیم نمای کامل</span><span>⛶</span></div>
         <div class="pop-row" id="btnTheme"><span>حالت شب / روز</span><span id="themeIcon">🌙</span></div>
       </div>
@@ -170,6 +171,10 @@
               <div class="hint" id="rugAdvice"></div>
             </div>
             <button id="btnAddSecondRug" class="accent">+ افزودن فرش دوم (زیر ناهارخوری)</button>
+            <button type="button" class="guide-banner-btn" data-open-guide="rug">
+              <span>💡 قوانین طلایی انتخاب سایز و جایگذاری فرش</span>
+              <span>←</span>
+            </button>
           </section>
 
           <!-- TAB 2: FURNITURE -->
@@ -197,6 +202,14 @@
                 <button id="btnLayoutParallel">چیدمان ۱: روبروی هم</button>
                 <button id="btnLayoutL">چیدمان ۲: ال‌شکل باز</button>
               </div>
+            </div>
+            <div class="card guide-mini-card">
+              <div class="card-title">💡 اعداد طلایی چیدمان مبلمان</div>
+              <div class="hint">• فاصله مبل تا میز وسط: <b>۴۰ تا ۵۰ سانت</b><br/>• فاصله نشیمن تا TV: <b>۲.۵ تا ۳.۵ متر</b><br/>• مسیر رفت‌وآمد آزاد: <b>حداقل ۸۰ سانت</b></div>
+              <button type="button" class="guide-banner-btn" data-open-guide="living">
+                <span>🔍 بررسی خودکار نقشه و الگوهای کامل چیدمان</span>
+                <span>←</span>
+              </button>
             </div>
           </section>
 
@@ -239,6 +252,10 @@
                 <button data-add="tree">+ درخت باغی 🌳</button>
                 <button data-add="path">+ مسیر سنگفرش 🪨</button>
               </div>
+              <button type="button" class="guide-banner-btn" data-open-guide="garden">
+                <span>🌳 اصول طراحی باغ، استخر و ویلا</span>
+                <span>←</span>
+              </button>
             </div>
           </section>
 
@@ -279,7 +296,8 @@
                 <button id="edWallDel" class="danger">🗑️ حذف این دیوار</button>
               </div>
 
-              <div id="edEmptyHint" class="hint">روی هر مبل، فرش یا دیوار کلیک/لمس کنید تا مشخصاتش اینجا قابل ویرایش بشه.</div>
+              <div id="edContextTip" class="context-tip" style="display:none;"></div>
+              <div id="edEmptyHint" class="hint">روی هر مبل، فرش یا دیوار کلیک/لمس کنید تا مشخصات و نکات استانداردش اینجا نمایش داده بشه.</div>
             </div>
 
             <div class="card">
@@ -655,6 +673,33 @@
         </div>
 
         <button id="btnWelcomeGuest" class="welcome-skip-btn">فعلاً نمونه آماده رو ببینم ←</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 7: INTERACTIVE DESIGN GUIDE & LIVE PLAN AUDIT -->
+  <div class="modal-backdrop" id="modalGuide">
+    <div class="modal modal-wide">
+      <div class="modal-head">
+        <span>💡 راهنمای اصول چیدمان و استانداردهای فضا</span>
+        <button data-close="modalGuide">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Live Automatic Audit of User's Current Plan -->
+        <div class="card">
+          <div class="card-title">🔍 بررسی خودکار نقشه فعلی شما</div>
+          <div id="guideAuditList" class="audit-list"></div>
+        </div>
+
+        <!-- Category Tabs -->
+        <div class="guide-tabs" id="guideTabs">
+          <button type="button" class="guide-tab active" data-guide-cat="living">🛋️ مبلمان</button>
+          <button type="button" class="guide-tab" data-guide-cat="rug">🧶 فرش</button>
+          <button type="button" class="guide-tab" data-guide-cat="kitchen">🍳 آشپزخانه</button>
+          <button type="button" class="guide-tab" data-guide-cat="garden">🌳 باغ و ویلا</button>
+        </div>
+
+        <div id="guideRulesList" class="guide-rules-list"></div>
       </div>
     </div>
   </div>
