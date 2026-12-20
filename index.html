@@ -16,105 +16,100 @@
 </head>
 <body>
   <div class="app">
-    <!-- 1. Ultra-Clean Header (Prioritized Information Architecture) -->
-    <header class="topbar">
-      <div class="topbar-row-1">
-        <div class="brand">
-          <div class="brand-dot">🏠</div>
-          <button id="btnOpenProjects" class="proj-name-btn" title="نقشه‌های من"><span id="projNameText">پذیرایی</span> ▾</button>
+    <!-- FULL-BLEED CANVAS STAGE (WILD OS Style — Zero bulky headers!) -->
+    <div class="stage-wrap">
+      <!-- Top-Left Minimal Floating Mode + Project Pill -->
+      <div class="wild-top-left">
+        <div class="wild-mode-pill">
+          <button id="mode2D" class="mode-btn active">2D</button>
+          <button id="mode3D" class="mode-btn">3D</button>
         </div>
-
-        <div class="top-actions">
-          <div class="undo-pill">
-            <button id="btnUndo" title="بازگشت" disabled>↶</button>
-            <button id="btnRedo" title="جلو" disabled>↷</button>
-          </div>
-          <button id="btnShare" class="icon-btn" title="اشتراک‌گذاری">🔗</button>
-          <button id="btnAuth" class="primary auth-btn"><span id="authLabel">ورود</span></button>
-        </div>
+        <button id="btnOpenProjects" class="proj-name-btn" title="نقشه‌های من"><span id="projNameText">پذیرایی</span> ▾</button>
       </div>
 
-      <div class="mode-switch">
-        <button id="mode2D" class="mode-btn active">نقشه 2D</button>
-        <button id="mode3D" class="mode-btn">نمای 3D</button>
-        <button id="modeReal" class="mode-btn ai-btn">✨ رندر Real</button>
-      </div>
-    </header>
-
-    <div class="workspace">
-      <!-- Viewport Stage -->
-      <div class="stage-wrap">
-        <!-- Minimalist Figma-style 2D Tool Strip (Zero clutter!) -->
-        <div class="stage-toolbar" id="hud2D">
-          <div class="tool-group">
-            <button id="btnSelectTool" class="tb-btn active">👆 انتخاب</button>
-            <button id="btnWallTool" class="tb-btn">🧱 دیوار</button>
-            <button id="btnMeasure" class="tb-btn">📏 خط‌کش</button>
-          </div>
-
-          <div class="tool-group">
-            <div class="tb-zoom">
-              <button id="btnZoomOut">−</button>
-              <span id="zoomLabel">100%</span>
-              <button id="btnZoomIn">+</button>
-              <button id="btnZoomFit" title="نمای کامل">⛶</button>
-            </div>
-            <div class="view-opts-wrap">
-              <button id="btnViewOpts" class="icon-btn" style="min-width:30px;min-height:30px;" title="تنظیمات نمایش">⚙️</button>
-              <div class="view-popover" id="viewPopover">
-                <label class="pop-row"><span>شبکه ۵ سانتی</span><input type="checkbox" id="chkSnap" checked /></label>
-                <label class="pop-row"><span>نمایش فواصل</span><input type="checkbox" id="chkDims" checked /></label>
-                <div class="pop-row" id="btnZoomFitPop"><span>تنظیم نمای کامل</span><span>⛶</span></div>
-                <div class="pop-row" id="btnTheme"><span>حالت شب / روز</span><span id="themeIcon">🌙</span></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="viewport-container">
-          <canvas id="planCanvas"></canvas>
-          <div id="viewer3dContainer"></div>
-        </div>
-
-        <!-- Contextual Selection Bar (works in BOTH 2D and 3D!) -->
-        <div class="selected-bar hidden" id="selectedBar">
-          <span class="sel-name" id="selBarName">—</span>
-          <button id="qWallMinus" style="display:none;">−۱۰</button>
-          <button id="qWallPlus" style="display:none;">+۱۰</button>
-          <button id="qMoveL" class="nudge3d" style="display:none;" title="چپ">◀</button>
-          <button id="qMoveR" class="nudge3d" style="display:none;" title="راست">▶</button>
-          <button id="qMoveU" class="nudge3d" style="display:none;" title="جلو">▲</button>
-          <button id="qMoveD" class="nudge3d" style="display:none;" title="عقب">▼</button>
-          <button id="qEdit">ابعاد</button>
-          <button id="qRot90">↻ ۹۰°</button>
-          <button id="qRot15">۱۵°</button>
-          <button id="qLock">قفل</button>
-          <button id="qDup">کپی</button>
-          <button id="qDel" class="danger">حذف</button>
-        </div>
-
-        <!-- 3D Walk Mode Hint & Thumbpad -->
-        <div class="walk-hint" id="walkHint">روی صفحه بکشید تا نگاه کنید • با کلیدها راه بروید 🚶</div>
-        <div class="walk-pad" id="walkPad">
-          <div></div><button data-walk="fwd">▲</button><div></div>
-          <button data-walk="left">◀</button><button id="btnWalkExit" style="font-size:11px;">✕</button><button data-walk="right">▶</button>
-          <div></div><button data-walk="back">▼</button><div></div>
-        </div>
-
-        <!-- 3D Camera & Walk Bar -->
-        <div class="cam3d-bar" id="cam3dBar">
-          <button id="btnWalkMode">🚶 قدم زدن</button>
-          <button data-cam="orbit">آزاد</button>
-          <button data-cam="eye-dining">سمت TV</button>
-          <button data-cam="eye-tv">سمت تراس</button>
-          <button data-cam="top">بالا</button>
-          <button id="btnToggleCeiling">سقف</button>
-          <button id="btnSnapToReal" class="accent">✨ Real</button>
-        </div>
+      <!-- Top-Right Vertical Obsidian Capsule (Profile Avatar + White Real AI Trigger — WILD OS Signature!) -->
+      <div class="wild-profile-capsule">
+        <button id="btnAuth" class="wild-avatar-btn" title="حساب کاربری / ورود گوگل">👤</button>
+        <div class="wild-user-name" id="authLabel">ورود</div>
+        <button id="modeReal" class="wild-spark-btn" title="تولید خروجی Real با هوش مصنوعی">✨</button>
       </div>
 
-      <!-- Desktop Sidebar / Mobile Bottom Sheet -->
-      <aside class="sidebar" id="sidebar">
+      <!-- Right-Edge Sculpted Black Side Dock (Flush with screen edge, right under your thumb!) -->
+      <div class="wild-side-dock" id="sideDock2D">
+        <button id="btnSelectTool" class="side-btn active" title="انتخاب و جابجایی">👆</button>
+        <button id="btnWallTool" class="side-btn" title="رسم دیوار">🧱</button>
+        <button id="btnMeasure" class="side-btn" title="خط‌کش">📏</button>
+        <div class="side-sep"></div>
+        <button id="btnUndo" class="side-btn" title="بازگشت" disabled>↶</button>
+        <button id="btnRedo" class="side-btn" title="جلو" disabled>↷</button>
+        <div class="side-sep"></div>
+        <button id="btnShare" class="side-btn" title="اشتراک‌گذاری لینک">🔗</button>
+        <button id="btnViewOpts" class="side-btn" title="تنظیمات نمایش">⚙️</button>
+      </div>
+
+      <!-- Right-Edge Sculpted Black Side Dock for 3D Mode -->
+      <div class="wild-side-dock" id="sideDock3D" style="display:none;">
+        <button id="btnWalkMode" class="side-btn" title="حالت قدم زدن 🚶">🚶</button>
+        <button data-cam="eye-dining" class="side-btn" title="نمای چشم ناظر به TV">👁️</button>
+        <button data-cam="orbit" class="side-btn" title="نمای آزاد سه‌بعدی">🌐</button>
+        <button data-cam="top" class="side-btn" title="نمای بالا">⬇️</button>
+        <div class="side-sep"></div>
+        <button id="btnToggleCeiling" class="side-btn" title="روشن/خاموش کردن سقف">💡</button>
+        <button id="btnSnapToReal" class="side-btn accent-active" title="خروجی Real این زاویه">✨</button>
+      </div>
+
+      <!-- View Options Popover next to right side dock -->
+      <div class="view-popover" id="viewPopover">
+        <label class="pop-row"><span>شبکه ۵ سانتی</span><input type="checkbox" id="chkSnap" checked /></label>
+        <label class="pop-row"><span>نمایش فواصل</span><input type="checkbox" id="chkDims" checked /></label>
+        <div class="pop-row" id="btnZoomFitPop"><span>تنظیم نمای کامل</span><span>⛶</span></div>
+        <div class="pop-row" id="btnTheme"><span>حالت شب / روز</span><span id="themeIcon">🌙</span></div>
+      </div>
+
+      <!-- Full-Bleed 2D & 3D Viewport -->
+      <div class="viewport-container">
+        <canvas id="planCanvas"></canvas>
+        <div id="viewer3dContainer"></div>
+      </div>
+
+      <!-- Contextual Selection Pill (floats above bottom bar in BOTH 2D & 3D) -->
+      <div class="selected-bar hidden" id="selectedBar">
+        <span class="sel-name" id="selBarName">—</span>
+        <button id="qWallMinus" style="display:none;">−۱۰</button>
+        <button id="qWallPlus" style="display:none;">+۱۰</button>
+        <button id="qMoveL" class="nudge3d" style="display:none;">◀</button>
+        <button id="qMoveR" class="nudge3d" style="display:none;">▶</button>
+        <button id="qMoveU" class="nudge3d" style="display:none;">▲</button>
+        <button id="qMoveD" class="nudge3d" style="display:none;">▼</button>
+        <button id="qEdit">ابعاد</button>
+        <button id="qRot90">↻ ۹۰°</button>
+        <button id="qRot15">۱۵°</button>
+        <button id="qLock">قفل</button>
+        <button id="qDup">کپی</button>
+        <button id="qDel" class="danger">حذف</button>
+      </div>
+
+      <!-- 3D Walk Mode Hint & Ergonomic Thumbpad -->
+      <div class="walk-hint" id="walkHint">صفحه را بکشید تا بچرخید • با کلیدها راه بروید 🚶</div>
+      <div class="walk-pad" id="walkPad">
+        <div></div><button data-walk="fwd">▲</button><div></div>
+        <button data-walk="left">◀</button><button id="btnWalkExit" style="font-size:11px;">✕</button><button data-walk="right">▶</button>
+        <div></div><button data-walk="back">▼</button><div></div>
+      </div>
+
+      <!-- Bottom Pure-White Floating Bar (Mobile — WILD OS Style!) -->
+      <div class="wild-bottom-bar-wrap">
+        <nav class="wild-bottom-bar" id="mobileNav">
+          <button class="wbar-btn" data-mtab="rug">🧶 فرش</button>
+          <button class="wbar-btn" data-mtab="furn">🛋️ مبلمان</button>
+          <button class="wbar-btn" data-mtab="arch">🧱 نقشه</button>
+          <button class="wbar-btn" data-mtab="edit">✏️ ویرایش</button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Inspector Panel (Desktop Side / Mobile Slide-Up Sheet) -->
+    <aside class="sidebar" id="sidebar">
         <div class="sheet-handle-bar">
           <span id="mobileSheetTitle" style="font-weight:700;font-size:13px;">تنظیمات</span>
           <div class="sheet-pill"></div>
@@ -283,18 +278,6 @@
           </section>
         </div>
       </aside>
-    </div>
-
-    <!-- Floating Obsidian Mobile Dock (Dribbble-style!) -->
-    <div class="mobile-dock-wrap">
-      <nav class="mobile-nav" id="mobileNav">
-        <button class="mnav-btn" data-mtab="rug"><span class="ico">🧶</span>فرش</button>
-        <button class="mnav-btn" data-mtab="furn"><span class="ico">🛋️</span>مبلمان</button>
-        <button class="mnav-btn fab-ai" id="btnMobileReal"><span class="ico">✨</span>Real</button>
-        <button class="mnav-btn" data-mtab="arch"><span class="ico">🧱</span>نقشه</button>
-        <button class="mnav-btn" data-mtab="edit"><span class="ico">✏️</span>ویرایش</button>
-      </nav>
-    </div>
   </div>
 
   <!-- MODAL 1: AUTH & PROFILE + SUPABASE CLOUD SETUP -->

@@ -36,7 +36,7 @@ const editor2D = new Editor2D(canvas2D, {
   onSelect: sel => { syncUI(); },
   onChange: () => { syncRugStats(); syncEditorPanel(); },
   onCommit: () => { commitChange(); },
-  onZoomChange: z => { document.getElementById('zoomLabel').textContent = `${Math.round(z * 100)}%`; },
+  onZoomChange: z => { const zl = document.getElementById('zoomLabel'); if (zl) zl.textContent = `${Math.round(z * 100)}%`; },
   onToast: showToast
 });
 
@@ -83,9 +83,8 @@ async function setViewMode(m) {
   viewMode = m;
   document.getElementById('mode2D').classList.toggle('active', m === '2d');
   document.getElementById('mode3D').classList.toggle('active', m === '3d');
-  document.getElementById('hud2D').style.display = m === '2d' ? 'flex' : 'none';
-  document.getElementById('selectedBar').classList.toggle('in-3d', m === '3d');
-  document.getElementById('cam3dBar').classList.toggle('active', m === '3d');
+  document.getElementById('sideDock2D').style.display = m === '2d' ? 'flex' : 'none';
+  document.getElementById('sideDock3D').style.display = m === '3d' ? 'flex' : 'none';
   container3D.classList.toggle('active', m === '3d');
   canvas2D.style.display = m === '2d' ? 'block' : 'none';
 
@@ -119,7 +118,6 @@ function setWalkUI(on) {
 document.getElementById('mode2D').onclick = () => setViewMode('2d');
 document.getElementById('mode3D').onclick = () => setViewMode('3d');
 document.getElementById('modeReal').onclick = () => openRealStudio();
-document.getElementById('btnMobileReal').onclick = () => openRealStudio();
 document.getElementById('btnSnapToReal').onclick = () => openRealStudio();
 
 // 3D Walk Mode & Camera Presets
@@ -143,7 +141,8 @@ document.querySelectorAll('[data-cam]').forEach(btn => {
 document.getElementById('btnToggleCeiling').onclick = e => {
   const next = !viewer3D.showCeiling;
   viewer3D.setCeilingVisible(next, plan);
-  e.target.textContent = next ? 'سقف: روشن' : 'سقف: خاموش';
+  e.currentTarget.classList.toggle('active', next);
+  showToast(next ? 'سقف روشن شد 💡' : 'سقف خاموش شد');
 };
 
 // === 2D TOOLS ===
@@ -152,7 +151,7 @@ function setTool2D(t) {
   editor2D.setTool(next);
   document.getElementById('btnSelectTool').classList.toggle('active', next === 'select');
   document.getElementById('btnWallTool').classList.toggle('active', next === 'wall');
-  document.getElementById('btnMeasure').classList.toggle('measure-active', next === 'measure');
+  document.getElementById('btnMeasure').classList.toggle('accent-active', next === 'measure');
   if (next === 'wall') {
     showToast('برای رسم دیوار، از نقطه شروع تا پایان بکشید 🧱');
     if (window.innerWidth <= 880) document.getElementById('sidebar').classList.remove('open');
@@ -175,10 +174,6 @@ document.addEventListener('click', e => {
   if (!viewPop.contains(e.target) && e.target.id !== 'btnViewOpts') viewPop.classList.remove('open');
 });
 document.getElementById('btnZoomFitPop').onclick = () => { editor2D.fitView(); viewPop.classList.remove('open'); };
-
-document.getElementById('btnZoomIn').onclick = () => editor2D.setZoom(editor2D.zoom + 0.15);
-document.getElementById('btnZoomOut').onclick = () => editor2D.setZoom(editor2D.zoom - 0.15);
-document.getElementById('btnZoomFit').onclick = () => editor2D.fitView();
 document.getElementById('chkSnap').onchange = e => { plan.snap = e.target.checked; commitChange(); };
 document.getElementById('chkDims').onchange = e => { plan.showDims = e.target.checked; commitChange(); editor2D.draw(); };
 
@@ -215,13 +210,13 @@ const TAB_TITLES = { rug: '🧶 تنظیمات فرش', furn: '🛋️ مبلم�
 function openTab(tabName, openSheetOnMobile = true) {
   activeTab = tabName;
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
-  document.querySelectorAll('.mnav-btn').forEach(b => b.classList.toggle('active', b.dataset.mtab === tabName));
+  document.querySelectorAll('.wbar-btn').forEach(b => b.classList.toggle('active', b.dataset.mtab === tabName));
   document.querySelectorAll('.tab-panel').forEach(p => p.style.display = p.id === 'tab-' + tabName ? 'flex' : 'none');
   document.getElementById('mobileSheetTitle').textContent = TAB_TITLES[tabName];
   if (openSheetOnMobile && window.innerWidth <= 880) sidebar.classList.add('open');
 }
 document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => openTab(b.dataset.tab, false));
-document.querySelectorAll('.mnav-btn').forEach(b => b.onclick = () => {
+document.querySelectorAll('.wbar-btn').forEach(b => b.onclick = () => {
   if (sidebar.classList.contains('open') && activeTab === b.dataset.mtab) {
     sidebar.classList.remove('open');
     b.classList.remove('active');
@@ -231,7 +226,7 @@ document.querySelectorAll('.mnav-btn').forEach(b => b.onclick = () => {
 });
 document.getElementById('btnCloseSheet').onclick = () => {
   sidebar.classList.remove('open');
-  document.querySelectorAll('.mnav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.wbar-btn').forEach(b => b.classList.remove('active'));
 };
 
 // === UI SYNC ===
