@@ -70,20 +70,16 @@ export function buildArchitecturalPrompt(plan, userNote = '') {
 Style: Magazine-grade 24mm architectural interior photography, realistic fabrics and rug weave, natural shadows, no text, no watermarks.`;
 }
 
-export async function generateRealRender({ mode, provider, apiKey, proxyUrl, snapshotDataUrl, refUrls, plan, userNote }) {
+export async function generateRealRender({ mode, provider, apiKey, proxyUrl, snapshotDataUrl, refUrls, plan, userNote, onStatus }) {
   const prompt = buildArchitecturalPrompt(plan, userNote);
   const effectiveProxy = (proxyUrl || MANAGED_RENDER_PROXY_URL || '').trim();
 
-  // MODE 1: Managed Serverless Proxy (Vercel /api/render — 1-click Gemini for all users, key hidden on server!)
+  // MODE 1: Managed Serverless Proxy (Vercel /api/render — 100% Free Vision + True Img2Img!)
   if (mode === 'auto' && effectiveProxy) {
-    // 1. Quick lightweight GET ping to check proxy health & key config
+    // 1. Quick lightweight GET ping to check proxy health
     try {
       const ping = await fetch(effectiveProxy, { method: 'GET' });
-      const pingJson = await ping.json().catch(() => ({}));
       if (!ping.ok) throw new Error(`HTTP ${ping.status}`);
-      if (pingJson && pingJson.configured === false) {
-        throw new Error('کلید GEMINI_API_KEY هنوز در Environment Variables پروژه Vercel وارد نشده است.');
-      }
     } catch (pingErr) {
       throw new Error(`سرور رندر در دسترس نیست (${pingErr.message}).`);
     }
@@ -91,12 +87,14 @@ export async function generateRealRender({ mode, provider, apiKey, proxyUrl, sna
     // 2. Compress 3D snapshot + up to 3 reference photos cleanly for fast mobile uploads
     const images = [];
     if (snapshotDataUrl) {
-      try { images.push(await compressImageToBase64(snapshotDataUrl, 768, 0.8)); }
+      try { images.push(await compressImageToBase64(snapshotDataUrl, 512, 0.82)); }
       catch { images.push(dataUrlToParts(snapshotDataUrl)); }
     }
     for (const u of (refUrls || []).slice(0, 3)) {
-      try { images.push(await compressImageToBase64(u, 512, 0.75)); } catch {}
+      try { images.push(await compressImageToBase64(u, 448, 0.72)); } catch {}
     }
+
+    if (onStatus) onStatus('در حال تحلیل نمای سه‌بعدی و عکس‌های واقعی شما...');
 
     let res;
     try {
@@ -110,8 +108,32 @@ export async function generateRealRender({ mode, provider, apiKey, proxyUrl, sna
     }
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.error || `خطای سرور رندر (${res.status})`);
-    if (!json.imageDataUrl) throw new Error('تصویری از سرور دریافت نشد.');
-    return json.imageDataUrl;
+    if (json.imageDataUrl) return json.imageDataUrl;
+
+    // 3. Async job polling (never hits serverless timeouts!)
+    if (json.pending && json.jobId) {
+      const sep = effectiveProxy.includes('?') ? '&' : '?';
+      const pollUrl = `${effectiveProxy}${sep}jobId=${encodeURIComponent(json.jobId)}`;
+      const deadline = Date.now() + 180000;
+
+      while (Date.now() < deadline) {
+        await new Promise(r => setTimeout(r, 3000));
+        const pRes = await fetch(pollUrl, { method: 'GET' });
+        const pJson = await pRes.json().catch(() => ({}));
+        if (!pRes.ok) throw new Error(pJson.error || `خطا در بررسی وضعیت رندر (${pRes.status})`);
+        if (pJson.done && pJson.imageDataUrl) {
+          return pJson.imageDataUrl;
+        }
+        if (onStatus) {
+          const wt = pJson.wait_time ? `حدود ${pJson.wait_time} ثانیه` : 'چند ثانیه';
+          const q = pJson.processing ? 'در حال پردازش تصویر...' : `در صف رندر (${wt})...`;
+          onStatus(`در حال تبدیل نمای ۳بعدی شما به عکس واقعی — ${q}`);
+        }
+      }
+      throw new Error('صف رندر رایگان بیش از حد شلوغ بود. لطفاً دوباره امتحان کنید.');
+    }
+
+    throw new Error('تصویری از سرور دریافت نشد.');
   }
 
   // MODE 2: Zero-Key Free Instant Preview (no API key needed!)

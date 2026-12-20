@@ -844,7 +844,13 @@ document.getElementById('btnRunRealRender').onclick = async () => {
   statusEl.style.color = 'var(--muted)';
   statusEl.textContent = 'در حال تولید رندر واقعی از فضای خونه‌تون... (۱۰ تا ۲۵ ثانیه صبر کنید)';
   try {
-    const outUrl = await generateRealRender({ mode, provider, apiKey, proxyUrl, snapshotDataUrl: currentSnapUrl, refUrls: chosenUrls, plan, userNote });
+    const outUrl = await generateRealRender({
+      mode, provider, apiKey, proxyUrl,
+      snapshotDataUrl: currentSnapUrl,
+      refUrls: chosenUrls,
+      plan, userNote,
+      onStatus: msg => { statusEl.textContent = msg; }
+    });
     document.getElementById('aiResultImg').src = outUrl;
     document.getElementById('aiDownloadLink').href = outUrl;
     document.getElementById('aiResultCard').style.display = 'flex';

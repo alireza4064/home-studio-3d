@@ -1,14 +1,8 @@
 // Vercel Serverless Function — 100% Free True Image-to-Image Render Proxy for Home Studio 3D
-// Pipeline:
-// 1) Tries native Gemini Image-to-Image (works automatically if billing is enabled on GEMINI_API_KEY)
-// 2) Free Tier Zero-Cost Pipeline:
-//    - Gemini 2.5 Flash Vision (100% FREE on GEMINI_API_KEY) inspects the exact 3D snapshot + reference photos
-//    - AI Horde (100% FREE, no credit card, true img2img!) transforms the ACTUAL 3D snapshot into a photorealistic interior photo!
-
-const IMAGE_MODELS = [
-  'gemini-2.5-flash-image',
-  'gemini-3.1-flash-lite-image'
-];
+// Uses:
+// 1) Gemini 2.5 Flash Vision (FREE on GEMINI_API_KEY) to analyze the exact 3D snapshot + reference photos
+// 2) AI Horde (100% FREE, no credit card, true img2img!) with dynamic online-worker model selection
+//    + instant async jobId response so Vercel NEVER hits serverless timeouts!
 
 const HORDE_API = 'https://aihorde.net/api/v2';
 const HORDE_HEADERS = {
@@ -17,20 +11,39 @@ const HORDE_HEADERS = {
   'Client-Agent': 'HomeStudio3D:1.0:alireza4064'
 };
 
+const REALISTIC_HINT = /juggernaut|albedo|realistic|icbinp|deliberate|epicrealism|absolutereality|cyberrealistic|dreamshaper|realvis|photon|protovision|sdxl|flux|architecture|interior|analog/i;
+const AVOID_HINT = /anime|hentai|waifu|pony|furry|cartoon|manga|nsfw|anything|counterfeit|meina|abyss|pastel|pixel|toon|comic|3d/i;
+
 function setCors(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 }
 
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+async function pickFastestPhotorealModels() {
+  try {
+    const r = await fetch(`${HORDE_API}/status/models?type=image`, { headers: HORDE_HEADERS });
+    if (!r.ok) return ['ICBINP - I Can\'t Believe It\'s Not Photography', 'Deliberate', 'Realistic Vision'];
+    const list = await r.json();
+    const online = (Array.isArray(list) ? list : [])
+      .filter(m => m && m.count > 0 && m.name && !AVOID_HINT.test(m.name));
+
+    const preferred = online
+      .filter(m => REALISTIC_HINT.test(m.name))
+      .sort((a, b) => (a.eta - b.eta) || (b.count - a.count));
+
+    const pool = preferred.length >= 2 ? preferred : online.sort((a, b) => (a.eta - b.eta) || (b.count - a.count));
+    const names = pool.slice(0, 6).map(m => m.name);
+    return names.length ? names : ['Deliberate', 'Realistic Vision'];
+  } catch {
+    return ['Deliberate', 'Realistic Vision'];
+  }
 }
 
 async function analyzeWithGeminiVision(apiKey, parts) {
   const visionPrompt = `Look closely at the FIRST image (the user's exact 3D living room & kitchen layout) and the remaining reference photos (their real off-white woven sofas, terracotta curved-arm armchairs, nested round coffee table, vintage ivory Persian rug, matte cream & walnut open kitchen).
-Write ONE concise English architectural photography prompt (max 75 words) describing this exact interior scene, camera angle, materials, warm natural daylight, and realistic textures so an img2img model transforms the 3D render into a magazine-grade real photograph.
-Output ONLY the English prompt, no markdown, no bullets.`;
+Write ONE concise English architectural interior photography prompt (max 70 words) describing this exact room, camera angle, furniture colors, rug, kitchen island, and natural daylight so an img2img model turns the 3D render into a real photograph.
+Output ONLY the English prompt, no markdown.`;
 
   const visionParts = [{ text: visionPrompt }, ...parts.slice(1)];
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -45,81 +58,51 @@ Output ONLY the English prompt, no markdown, no bullets.`;
   return text ? text.trim().replace(/\s+/g, ' ') : null;
 }
 
-async function generateWithAiHordeImg2Img(scenePrompt, snapshotBase64) {
-  const negative = 'cartoon, 3d render, lowpoly, plastic, cgi, blurry, deformed, warped walls, text, watermark, logo, dark, noisy';
-  const payload = {
-    prompt: `Ultra-realistic 24mm architectural interior photograph, ${scenePrompt}, natural daylight, realistic woven sofa fabric, veined light gray porcelain floor reflections, crisp shadows ### ${negative}`,
-    nsfw: false,
-    censor_nsfw: false,
-    trusted_workers: false,
-    slow_workers: true,
-    r2: true,
-    models: ['Realistic Vision', 'Deliberate', 'AbsoluteReality', 'DreamShaper', 'ICBINP - I Can\'t Believe It\'s Not Photography'],
-    params: {
-      sampler_name: 'k_euler_a',
-      cfg_scale: 7,
-      width: 512,
-      height: 512,
-      steps: 24,
-      karras: true,
-      n: 1
-    }
-  };
+async function handleJobPoll(jobId, res) {
+  const checkRes = await fetch(`${HORDE_API}/generate/check/${encodeURIComponent(jobId)}`, { headers: HORDE_HEADERS });
+  const checkJson = await checkRes.json().catch(() => ({}));
 
-  if (snapshotBase64) {
-    payload.source_image = snapshotBase64;
-    payload.source_processing = 'img2img';
-    payload.params.denoising_strength = 0.62;
+  if (!checkRes.ok) {
+    return res.status(502).json({ error: checkJson.message || `Status check HTTP ${checkRes.status}` });
+  }
+  if (checkJson.faulted) {
+    return res.status(502).json({ error: 'رندر در سرور رایگان با خطا مواجه شد. لطفاً دوباره امتحان کنید.' });
+  }
+  if (!checkJson.done) {
+    return res.status(200).json({
+      done: false,
+      wait_time: checkJson.wait_time || 15,
+      queue_position: checkJson.queue_position || 0,
+      processing: checkJson.processing || 0
+    });
   }
 
-  const submitRes = await fetch(`${HORDE_API}/generate/async`, {
-    method: 'POST',
-    headers: HORDE_HEADERS,
-    body: JSON.stringify(payload)
-  });
-
-  const submitJson = await submitRes.json().catch(() => ({}));
-  if (!submitRes.ok || !submitJson.id) {
-    throw new Error(submitJson.message || `AI Horde submit HTTP ${submitRes.status}`);
-  }
-
-  const jobId = submitJson.id;
-  const deadline = Date.now() + 44000;
-
-  while (Date.now() < deadline) {
-    await sleep(2500);
-    const checkRes = await fetch(`${HORDE_API}/generate/check/${jobId}`, { headers: HORDE_HEADERS });
-    const checkJson = await checkRes.json().catch(() => ({}));
-    if (checkJson.faulted) {
-      throw new Error('AI Horde worker faulted while rendering');
-    }
-    if (checkJson.done) {
-      break;
-    }
-  }
-
-  const statusRes = await fetch(`${HORDE_API}/generate/status/${jobId}`, { headers: HORDE_HEADERS });
+  const statusRes = await fetch(`${HORDE_API}/generate/status/${encodeURIComponent(jobId)}`, { headers: HORDE_HEADERS });
   const statusJson = await statusRes.json().catch(() => ({}));
   const gen = statusJson?.generations?.[0];
   if (!gen || !gen.img) {
-    throw new Error('صف رندر رایگان الان شلوغ است (زمان تمام شد). لطفاً یک بار دیگر دکمه را بزنید.');
+    return res.status(502).json({ error: 'تصویری در خروجی یافت نشد. دوباره تلاش کنید.' });
   }
 
   if (gen.img.startsWith('http')) {
     const imgRes = await fetch(gen.img);
-    if (!imgRes.ok) throw new Error(`Failed downloading generated image (${imgRes.status})`);
+    if (!imgRes.ok) {
+      return res.status(502).json({ error: `خطا در دانلود تصویر خروجی (${imgRes.status})` });
+    }
     const mime = imgRes.headers.get('content-type') || 'image/webp';
     const buf = Buffer.from(await imgRes.arrayBuffer());
-    return {
+    return res.status(200).json({
+      done: true,
       imageDataUrl: `data:${mime};base64,${buf.toString('base64')}`,
       model: gen.model || 'AI Horde img2img'
-    };
+    });
   }
 
-  return {
+  return res.status(200).json({
+    done: true,
     imageDataUrl: `data:image/webp;base64,${gen.img}`,
     model: gen.model || 'AI Horde img2img'
-  };
+  });
 }
 
 module.exports = async function handler(req, res) {
@@ -130,6 +113,13 @@ module.exports = async function handler(req, res) {
   }
 
   if (req.method === 'GET') {
+    if (req.query && req.query.jobId) {
+      try {
+        return await handleJobPoll(String(req.query.jobId), res);
+      } catch (err) {
+        return res.status(500).json({ error: err && err.message ? err.message : String(err) });
+      }
+    }
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
     return res.status(200).json({
       ok: true,
@@ -172,61 +162,59 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    const errors = [];
+    // Run Gemini 2.5 Flash Vision (FREE) + AI Horde active model lookup in parallel (~2s total!)
+    const [visionScene, activeModels] = await Promise.all([
+      apiKey ? analyzeWithGeminiVision(apiKey, parts).catch(() => null) : Promise.resolve(null),
+      pickFastestPhotorealModels()
+    ]);
 
-    // 1) Try native Gemini Image-to-Image if API key is present
-    if (apiKey) {
-      for (const model of IMAGE_MODELS) {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const upstream = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
-          })
-        });
+    const scenePrompt = visionScene || 'bright modern Iranian apartment living room and open kitchen, glossy light gray marble floor, off-white textured sofas with terracotta cushions, two curved walnut-arm terracotta armchairs, vintage ivory Persian rug, matte cream and warm walnut kitchen island';
+    const negative = 'cartoon, 3d render, lowpoly, plastic, cgi, blurry, deformed, warped walls, text, watermark, logo, dark, noisy';
 
-        const json = await upstream.json().catch(() => ({}));
-        if (!upstream.ok) {
-          const msg = (json && json.error && json.error.message) || `HTTP ${upstream.status}`;
-          errors.push(`${model}: ${msg.slice(0, 140)}`);
-          continue;
-        }
-
-        const cParts = json?.candidates?.[0]?.content?.parts || [];
-        const found = cParts.find(p => p.inlineData || p.inline_data);
-        const inline = found && (found.inlineData || found.inline_data);
-
-        if (inline && inline.data) {
-          const mime = inline.mimeType || inline.mime_type || 'image/png';
-          return res.status(200).json({
-            imageDataUrl: `data:${mime};base64,${inline.data}`,
-            model,
-            engine: 'gemini-image'
-          });
-        }
+    const payload = {
+      prompt: `Ultra-realistic 24mm architectural interior photograph, ${scenePrompt}, natural daylight, realistic woven sofa fabric, veined light gray porcelain floor reflections, crisp shadows ### ${negative}`,
+      nsfw: false,
+      censor_nsfw: false,
+      trusted_workers: false,
+      slow_workers: true,
+      r2: true,
+      models: activeModels,
+      params: {
+        sampler_name: 'k_euler_a',
+        cfg_scale: 7,
+        width: 512,
+        height: 512,
+        steps: 22,
+        karras: true,
+        n: 1
       }
+    };
+
+    const snapshotBase64 = images[0] && images[0].base64 ? images[0].base64 : null;
+    if (snapshotBase64) {
+      payload.source_image = snapshotBase64;
+      payload.source_processing = 'img2img';
+      payload.params.denoising_strength = 0.58;
     }
 
-    // 2) 100% Free Pipeline: Gemini 2.5 Flash Vision + AI Horde True Image-to-Image (transforms actual 3D snapshot!)
-    try {
-      const visionScene = apiKey ? await analyzeWithGeminiVision(apiKey, parts) : null;
-      const scenePrompt = visionScene || 'bright modern Iranian apartment living room and open kitchen, glossy light gray marble floor, off-white textured sofas with terracotta cushions, two curved walnut-arm terracotta armchairs, vintage ivory Persian rug, matte cream and warm walnut kitchen island';
-      const snapshotBase64 = images[0] && images[0].base64 ? images[0].base64 : null;
-      const hordeOut = await generateWithAiHordeImg2Img(scenePrompt, snapshotBase64);
-
-      return res.status(200).json({
-        imageDataUrl: hordeOut.imageDataUrl,
-        model: hordeOut.model,
-        engine: 'gemini-vision-horde-img2img',
-        visionUsed: Boolean(visionScene)
+    const submitRes = await fetch(`${HORDE_API}/generate/async`, {
+      method: 'POST',
+      headers: HORDE_HEADERS,
+      body: JSON.stringify(payload)
+    });
+    const submitJson = await submitRes.json().catch(() => ({}));
+    if (!submitRes.ok || !submitJson.id) {
+      return res.status(502).json({
+        error: submitJson.message || `خطا در ارسال درخواست رندر (${submitRes.status})`
       });
-    } catch (hordeErr) {
-      errors.push(`horde-img2img: ${hordeErr && hordeErr.message ? hordeErr.message : String(hordeErr)}`);
     }
 
-    return res.status(502).json({ error: errors.join(' | ') || 'خطا در تولید تصویر.' });
+    return res.status(200).json({
+      pending: true,
+      jobId: submitJson.id,
+      models: activeModels,
+      visionUsed: Boolean(visionScene)
+    });
   } catch (err) {
     return res.status(500).json({
       error: err && err.message ? err.message : String(err)
