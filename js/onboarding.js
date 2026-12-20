@@ -474,11 +474,11 @@ export function initOnboarding({ onCreatePlan, onClose, showToast }) {
   };
 
   return {
-    open() {
-      step = 1;
-      spaceType = 'apartment';
+    open(initialType = 'apartment', initialStep = 1) {
+      step = initialStep;
+      spaceType = initialType;
       polyPoints = [];
-      modal.querySelectorAll('[data-ob-type]').forEach(b => b.classList.toggle('active', b.dataset.obType === 'apartment'));
+      modal.querySelectorAll('[data-ob-type]').forEach(b => b.classList.toggle('active', b.dataset.obType === initialType));
       document.getElementById('obProjName').value = '';
       updateStepUI();
     }

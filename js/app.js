@@ -563,17 +563,32 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeMo
 document.querySelectorAll('.modal-backdrop').forEach(m => m.onclick = e => { if (e.target === m) m.classList.remove('open'); });
 
 // === AUTH & CLOUD MODAL ===
+function renderAvatarInto(el, user) {
+  if (!el) return;
+  if (user && user.avatar) {
+    el.innerHTML = `<img src="${user.avatar}" alt="${user.name || ''}" referrerpolicy="no-referrer" />`;
+  } else if (user && user.name) {
+    el.textContent = user.name.trim().charAt(0).toUpperCase();
+  } else {
+    el.textContent = '👤';
+  }
+}
+
 function syncAuthUI() {
   const u = cloud.user;
-  document.getElementById('authLabel').textContent = u ? u.name : 'ورود';
+  const firstName = u ? (u.name || '').trim().split(/\s+/)[0] : 'ورود';
+  document.getElementById('authLabel').textContent = firstName || 'ورود';
+  renderAvatarInto(document.getElementById('btnAuth'), u);
+  renderAvatarInto(document.getElementById('profAvatar'), u);
+
   document.getElementById('cloudStatusBadge').textContent = cloud.mode === 'cloud'
-    ? '☁️ متصل به دیتابیس ابری Supabase'
-    : '💾 حالت پروفایل محلی (آماده اتصال به Supabase)';
+    ? '☁️ ذخیره ابری فعال'
+    : '💾 حالت ذخیره محلی';
   document.getElementById('authLoggedIn').style.display = u ? 'flex' : 'none';
   document.getElementById('authFormWrap').style.display = u ? 'none' : 'flex';
   if (u) {
     document.getElementById('profName').textContent = u.name;
-    document.getElementById('profEmail').textContent = `${u.email} (${u.mode === 'cloud' ? 'ابری' : 'پروفایل محلی'})`;
+    document.getElementById('profEmail').textContent = u.email;
   }
   const sbCfg = cloud.getSupabaseConfig();
   document.getElementById('inSbUrl').value = sbCfg.url;
@@ -882,6 +897,38 @@ window.addEventListener('resize', () => {
   viewer3D.resize();
 });
 
+// === FIRST-VISIT WELCOME SHEET (LOGIN + ONBOARDING) ===
+function markWelcomed() {
+  try { localStorage.setItem('hs_welcomed_v1', '1'); } catch {}
+}
+document.getElementById('btnWelcomeGoogle').onclick = async () => {
+  markWelcomed();
+  try { await cloud.signInWithGoogle(); }
+  catch (err) { showToast(err.message || 'خطا در ورود با گوگل'); }
+};
+document.getElementById('btnWelcomeEmail').onclick = () => {
+  markWelcomed();
+  closeModal('modalWelcome');
+  syncAuthUI();
+  openModal('modalAuth');
+};
+document.getElementById('btnWelcomeNewHome').onclick = () => {
+  markWelcomed();
+  closeModal('modalWelcome');
+  onboarding.open('apartment', 1);
+  openModal('modalOnboarding');
+};
+document.getElementById('btnWelcomeNewGarden').onclick = () => {
+  markWelcomed();
+  closeModal('modalWelcome');
+  onboarding.open('garden', 2);
+  openModal('modalOnboarding');
+};
+document.getElementById('btnWelcomeGuest').onclick = () => {
+  markWelcomed();
+  closeModal('modalWelcome');
+};
+
 async function boot() {
   await cloud.init();
   syncAuthUI();
@@ -892,6 +939,11 @@ async function boot() {
   } else {
     projects = await cloud.listProjects();
     loadPlanIntoWorkspace(projects[0]);
+    if (cloud.user) {
+      markWelcomed();
+    } else if (!localStorage.getItem('hs_welcomed_v1')) {
+      openModal('modalWelcome');
+    }
   }
   editor2D.resize();
 }

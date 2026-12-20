@@ -50,8 +50,12 @@ export class CloudService {
             id: u.id,
             email: u.email,
             name: u.user_metadata?.full_name || u.user_metadata?.name || u.email.split('@')[0],
+            avatar: u.user_metadata?.avatar_url || u.user_metadata?.picture || '',
             mode: 'cloud'
           };
+          if (window.location.hash && window.location.hash.includes('access_token=')) {
+            try { window.history.replaceState({}, document.title, window.location.pathname + window.location.search); } catch {}
+          }
         }
         return { mode: 'cloud', user: this.user };
       } catch (err) {

@@ -118,10 +118,34 @@ html, body {
   height: 38px;
   border-radius: 50%;
   background: #232830;
-  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
   color: #fff;
   font-size: 16px;
   padding: 0;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.wild-avatar-btn img,
+.prof-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.prof-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 .wild-user-name {
   font-size: 9px;
@@ -183,7 +207,7 @@ html, body {
   color: #0d0f12;
 }
 .proj-name-btn {
-  background: rgba(255, 255, 255, 0.90);
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(10px);
   border: 1px solid var(--border-strong);
   padding: 6px 12px;
@@ -191,12 +215,25 @@ html, body {
   font-size: 11.5px;
   font-weight: 700;
   color: #111317;
-  max-width: 170px;
+  max-width: 185px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: var(--shadow-sm);
+  direction: rtl;
+}
+#projNameText {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  box-shadow: var(--shadow-sm);
-  direction: rtl;
+  display: block;
+}
+.proj-caret {
+  flex-shrink: 0;
+  font-size: 10px;
+  opacity: 0.65;
+  line-height: 1;
 }
 body.dark .proj-name-btn {
   background: var(--obsidian-glass);
@@ -656,6 +693,64 @@ button.active { background: var(--primary); border-color: var(--primary); color:
 .ob-footer {
   display: flex; align-items: center; gap: 8px;
   padding-top: 8px; border-top: 1px solid var(--border);
+}
+
+/* === FIRST-VISIT WELCOME MODAL (DESKTOP) / BOTTOM SHEET (MOBILE) === */
+.welcome-sheet { max-width: 450px; border-radius: 26px; }
+.welcome-handle {
+  display: none; justify-content: center; padding: 10px 0 2px;
+}
+.welcome-handle span {
+  width: 42px; height: 4px; border-radius: 999px; background: var(--border-strong);
+}
+.welcome-body {
+  padding: 20px 20px 18px; display: flex; flex-direction: column; gap: 11px;
+  overflow-y: auto;
+}
+.welcome-hero { display: flex; flex-direction: column; gap: 6px; text-align: center; margin-bottom: 4px; }
+.welcome-badge {
+  align-self: center; font-size: 10.5px; font-weight: 800; letter-spacing: 0.4px;
+  padding: 4px 10px; border-radius: 999px;
+  background: var(--primary-soft); color: var(--primary);
+}
+.welcome-title { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.45; color: var(--text); }
+.welcome-sub { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+.welcome-link-btn {
+  border: none; background: transparent; color: var(--muted);
+  font-size: 12px; font-weight: 600; padding: 4px; width: 100%; justify-content: center;
+}
+.welcome-link-btn:hover { color: var(--primary); background: transparent; }
+.welcome-actions { display: flex; flex-direction: column; gap: 8px; }
+.welcome-card-btn {
+  width: 100%; justify-content: flex-start; text-align: right; gap: 11px;
+  padding: 12px 13px; border-radius: 16px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.welcome-card-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+.wc-ico { font-size: 21px; line-height: 1; flex-shrink: 0; }
+.welcome-card-btn b { display: block; font-size: 13px; color: var(--text); }
+.welcome-card-btn small { display: block; font-size: 11px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+.welcome-skip-btn {
+  border: none; background: transparent; color: var(--muted);
+  font-size: 12px; font-weight: 700; padding: 6px; width: 100%; justify-content: center;
+}
+.welcome-skip-btn:hover { color: var(--text); background: transparent; }
+
+@media (max-width: 880px) {
+  .welcome-backdrop { align-items: flex-end; padding: 0; }
+  .welcome-sheet {
+    max-width: 100%;
+    border-radius: 28px 28px 0 0;
+    border-bottom: none;
+    padding-bottom: calc(10px + var(--safe-bottom));
+    animation: slideUpSheet 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .welcome-handle { display: flex; }
+  .proj-name-btn { max-width: 145px; }
+}
+@keyframes slideUpSheet {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
 }
 .badge-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
 

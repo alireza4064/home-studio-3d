@@ -11,7 +11,7 @@ export const DEFAULT_REFS = [
   { id: 'ref-8', label: 'نمای فضا ۲', url: './assets/refs/ref-8.jpg' }
 ];
 
-export function createDefaultPlan(name = 'پذیرایی و آشپزخانه (۵×۱۱.۳۰)') {
+export function createDefaultPlan(name = 'پذیرایی ۵×۱۱') {
   return {
     id: 'proj-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
     name,
