@@ -4,7 +4,7 @@ import { createDefaultPlan, createBlankPlan, ensureEditableWalls, TEMPLATES, DEF
 import { Editor2D } from './editor2d.js';
 import { Viewer3D } from './viewer3d.js';
 import { CloudService } from './cloud.js';
-import { getAISettings, saveAISettings, generateRealRender, buildArchitecturalPrompt } from './ai-render.js';
+import { getAISettings, saveAISettings, generateRealRender, buildArchitecturalPrompt, MANAGED_RENDER_PROXY_URL } from './ai-render.js';
 
 const cloud = new CloudService();
 let projects = [];
@@ -840,7 +840,8 @@ document.getElementById('btnRunRealRender').onclick = async () => {
   const statusEl = document.getElementById('aiStatusText');
   const btn = document.getElementById('btnRunRealRender');
   const chosenUrls = refGallery.filter(r => selectedRefs.has(r.id)).map(r => r.url);
-  const mode = (provider === 'free' || (!apiKey && !proxyUrl)) ? (proxyUrl ? 'auto' : 'free') : 'direct';
+  const hasProxy = !!(proxyUrl || MANAGED_RENDER_PROXY_URL);
+  const mode = (provider === 'free' || !apiKey) ? (hasProxy ? 'auto' : 'free') : 'direct';
 
   btn.disabled = true;
   statusEl.style.color = 'var(--muted)';

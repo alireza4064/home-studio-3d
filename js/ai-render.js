@@ -10,9 +10,8 @@ const AI_SETTINGS_KEY = 'hs_ai_settings_v2';
 export const DESIGNER_TELEGRAM = '';
 export const DESIGNER_EMAIL = 'farshchi78@gmail.com';
 
-// Paste your free Cloudflare Worker URL here once deployed (see cloudflare-worker/worker.js)
-// so EVERY visitor gets 1-click Gemini Real Renders with ZERO API key needed!
-export const MANAGED_RENDER_PROXY_URL = '';
+// Connected to your free Cloudflare Worker proxy -> EVERY visitor gets 1-click Gemini Real Renders with ZERO API key!
+export const MANAGED_RENDER_PROXY_URL = 'https://home-render.arash989923.workers.dev/';
 
 export function getAISettings() {
   try {
