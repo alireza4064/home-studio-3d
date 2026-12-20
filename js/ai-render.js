@@ -10,8 +10,11 @@ const AI_SETTINGS_KEY = 'hs_ai_settings_v2';
 export const DESIGNER_TELEGRAM = '';
 export const DESIGNER_EMAIL = 'farshchi78@gmail.com';
 
-// Connected to your free Cloudflare Worker proxy -> EVERY visitor gets 1-click Gemini Real Renders with ZERO API key!
-export const MANAGED_RENDER_PROXY_URL = 'https://home-render.arash989923.workers.dev/';
+// Auto-detects Vercel same-origin '/api/render', or falls back to your Vercel deployment URL from GitHub Pages!
+export const MANAGED_RENDER_PROXY_URL =
+  typeof window !== 'undefined' && !window.location.hostname.endsWith('github.io') && window.location.protocol !== 'file:'
+    ? '/api/render'
+    : 'https://home-studio-3d.vercel.app/api/render';
 
 export function getAISettings() {
   try {
@@ -71,35 +74,39 @@ export async function generateRealRender({ mode, provider, apiKey, proxyUrl, sna
   const prompt = buildArchitecturalPrompt(plan, userNote);
   const effectiveProxy = (proxyUrl || MANAGED_RENDER_PROXY_URL || '').trim();
 
-  // MODE 1: Managed Cloudflare Worker Proxy (1-click Gemini for all users, key hidden on server!)
+  // MODE 1: Managed Serverless Proxy (Vercel /api/render — 1-click Gemini for all users, key hidden on server!)
   if (mode === 'auto' && effectiveProxy) {
-    // 1. Quick lightweight GET ping to separate network/VPN blocks from POST/Gemini errors
+    // 1. Quick lightweight GET ping to check proxy health & key config
     try {
       const ping = await fetch(effectiveProxy, { method: 'GET' });
+      const pingJson = await ping.json().catch(() => ({}));
       if (!ping.ok) throw new Error(`HTTP ${ping.status}`);
+      if (pingJson && pingJson.configured === false) {
+        throw new Error('کلید GEMINI_API_KEY هنوز در Environment Variables پروژه Vercel وارد نشده است.');
+      }
     } catch (pingErr) {
-      throw new Error(`سرور Cloudflare از اینترنت شما در دسترس نیست (${pingErr.message}). فیلترشکن را روشن/عوض کنید و دوباره بزنید.`);
+      throw new Error(`سرور رندر در دسترس نیست (${pingErr.message}).`);
     }
 
-    // 2. Keep payload super light (<120KB total) so Cloudflare Free Worker stays well under 10ms CPU!
+    // 2. Compress 3D snapshot + up to 3 reference photos cleanly for fast mobile uploads
     const images = [];
     if (snapshotDataUrl) {
-      try { images.push(await compressImageToBase64(snapshotDataUrl, 576, 0.72)); }
+      try { images.push(await compressImageToBase64(snapshotDataUrl, 768, 0.8)); }
       catch { images.push(dataUrlToParts(snapshotDataUrl)); }
     }
-    for (const u of (refUrls || []).slice(0, 2)) {
-      try { images.push(await compressImageToBase64(u, 448, 0.68)); } catch {}
+    for (const u of (refUrls || []).slice(0, 3)) {
+      try { images.push(await compressImageToBase64(u, 512, 0.75)); } catch {}
     }
 
     let res;
     try {
       res = await fetch(effectiveProxy, {
         method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt, images })
       });
     } catch (postErr) {
-      throw new Error(`درخواست POST به سرور رندر قطع شد (${postErr.message}). احتمالاً پاسخ Gemini زمان‌بر شده یا خطای Worker رخ داده است.`);
+      throw new Error(`درخواست به سرور رندر قطع شد (${postErr.message}).`);
     }
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.error || `خطای سرور رندر (${res.status})`);
