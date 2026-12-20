@@ -7,10 +7,9 @@ const LOCAL_USERS_KEY = 'hs_local_users_v1';
 const LOCAL_SESSION_KEY = 'hs_local_session_v1';
 const SB_CONFIG_KEY = 'hs_supabase_cfg_v1';
 
-// Optional: you can also hardcode your PUBLIC Supabase URL & Anon Key here before pushing to GitHub
-// (Supabase Anon Key is safe to be public when Row-Level Security from supabase/schema.sql is enabled!)
-export const DEFAULT_SUPABASE_URL = '';
-export const DEFAULT_SUPABASE_ANON_KEY = '';
+// Connected to your Supabase Free Cloud project (Publishable key is safe to be public with RLS enabled!)
+export const DEFAULT_SUPABASE_URL = 'https://vityxiuvhxuzyfflcmob.supabase.co';
+export const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_4ek3mWI34BiudY0MgEWYvw_Zl0goR_-';
 
 export class CloudService {
   constructor() {
@@ -39,15 +38,18 @@ export class CloudService {
     const cfg = this.getSupabaseConfig();
     if (cfg.url && cfg.anonKey) {
       try {
-        const mod = await import('https://esm.sh/@supabase/supabase-js@2');
+        let mod;
+        try { mod = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'); }
+        catch { mod = await import('https://esm.sh/@supabase/supabase-js@2'); }
         this.sb = mod.createClient(cfg.url, cfg.anonKey);
         this.mode = 'cloud';
-        const { data } = await this.sb.auth.getUser();
-        if (data?.user) {
+        const { data: sessData } = await this.sb.auth.getSession();
+        const u = sessData?.session?.user || (await this.sb.auth.getUser()).data?.user;
+        if (u) {
           this.user = {
-            id: data.user.id,
-            email: data.user.email,
-            name: data.user.user_metadata?.name || data.user.email.split('@')[0],
+            id: u.id,
+            email: u.email,
+            name: u.user_metadata?.full_name || u.user_metadata?.name || u.email.split('@')[0],
             mode: 'cloud'
           };
         }
