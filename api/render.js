@@ -144,7 +144,7 @@ module.exports = async function handler(req, res) {
     }
 
     const prompt = String(body.prompt || '').slice(0, 4000);
-    const images = Array.isArray(body.images) ? body.images.slice(0, 4) : [];
+    const images = Array.isArray(body.images) ? body.images.slice(0, 5) : [];
 
     if (!prompt) {
       return res.status(400).json({ error: 'متن پرامپت خالی است.' });
@@ -162,6 +162,44 @@ module.exports = async function handler(req, res) {
       }
     }
 
+    // === PRIORITY 1: Native Google Gemini Multimodal Image-to-Image (Magazine-Grade Real!) ===
+    // Runs server-side on Vercel (US/EU IP) -> works seamlessly for users in Iran without geo-blocks!
+    if (apiKey) {
+      const GEMINI_IMAGE_MODELS = [
+        'gemini-2.5-flash-image',
+        'gemini-3.1-flash-image-preview',
+        'gemini-3-pro-image-preview'
+      ];
+      for (const model of GEMINI_IMAGE_MODELS) {
+        try {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const upstream = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+            })
+          });
+          const json = await upstream.json().catch(() => ({}));
+          if (upstream.ok) {
+            const cParts = json?.candidates?.[0]?.content?.parts || [];
+            const found = cParts.find(p => p.inlineData || p.inline_data);
+            const inline = found && (found.inlineData || found.inline_data);
+            if (inline && inline.data) {
+              const mime = inline.mimeType || inline.mime_type || 'image/png';
+              return res.status(200).json({
+                imageDataUrl: `data:${mime};base64,${inline.data}`,
+                model,
+                engine: 'gemini-native-image'
+              });
+            }
+          }
+        } catch {}
+      }
+    }
+
+    // === FALLBACK (when GEMINI_API_KEY is Free Tier with limit:0 on image models) ===
     // Run Gemini 2.5 Flash Vision (FREE) + AI Horde active model lookup in parallel (~2s total!)
     const [visionScene, activeModels] = await Promise.all([
       apiKey ? analyzeWithGeminiVision(apiKey, parts).catch(() => null) : Promise.resolve(null),

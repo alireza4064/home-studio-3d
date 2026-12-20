@@ -90,14 +90,14 @@ export async function generateRealRender({ mode, provider, apiKey, proxyUrl, sna
       throw new Error(`سرور رندر در دسترس نیست (${pingErr.message}).`);
     }
 
-    // 2. Compress 3D snapshot + up to 3 reference photos cleanly for fast mobile uploads
+    // 2. Compress 3D snapshot (HD 1024px) + up to 4 reference photos for crisp Gemini Image-to-Image!
     const images = [];
     if (snapshotDataUrl) {
-      try { images.push(await compressImageToBase64(snapshotDataUrl, 512, 0.82)); }
+      try { images.push(await compressImageToBase64(snapshotDataUrl, 1024, 0.86)); }
       catch { images.push(dataUrlToParts(snapshotDataUrl)); }
     }
-    for (const u of (refUrls || []).slice(0, 3)) {
-      try { images.push(await compressImageToBase64(u, 448, 0.72)); } catch {}
+    for (const u of (refUrls || []).slice(0, 4)) {
+      try { images.push(await compressImageToBase64(u, 768, 0.82)); } catch {}
     }
 
     if (onStatus) onStatus('در حال تحلیل نمای سه‌بعدی و عکس‌های واقعی شما...');

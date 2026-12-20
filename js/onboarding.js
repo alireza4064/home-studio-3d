@@ -272,7 +272,7 @@ export function initOnboarding({ onCreatePlan, onClose, showToast }) {
     if (tileLayer) map.removeLayer(tileLayer);
     const url = src === 'esri'
       ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-      : 'https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}';
+      : 'https://mt1.google.com/vt/lyrs=y&hl=fa&x={x}&y={y}&z={z}';
     tileLayer = window.L.tileLayer(url, { maxZoom: 20, attribution: '' }).addTo(map);
   }
 
