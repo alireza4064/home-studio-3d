@@ -423,44 +423,26 @@
 
         <div class="card">
           <div class="card-title">
-            <span>۳. دریافت رندر واقعی (Real Render)</span>
+            <span>۳. تولید عکس واقعی با هوش مصنوعی</span>
             <button id="btnToggleAiAdv" style="font-size:11px;padding:3px 8px;">⚙️</button>
           </div>
 
-          <div class="pill-row-2">
-            <button id="aiModeRequest" class="active">📩 درخواست رایگان (حرفه‌ای)</button>
-            <button id="aiModeInstant">⚡ پیش‌نمایش فوری</button>
-          </div>
-
           <div class="field">
-            <label>توضیحات دلخواه (نور، پرده، فرش، رنگ...)</label>
+            <label>جزئیات دلخواه (نور، پرده، فرش، رنگ...)</label>
             <input type="text" id="aiUserNote" placeholder="مثلاً: نور روز طبیعی، پرده حریر سفید، فرش سلطان‌آباد..." />
           </div>
 
-          <!-- Mode A: Concierge Free Render Request (Handled by Designer!) -->
-          <div id="aiRequestBox" style="display:flex;flex-direction:column;gap:8px;">
-            <div class="field">
-              <label>آیدی تلگرام یا شماره تماس شما (برای ارسال عکس نهایی)</label>
-              <input type="text" id="aiUserContact" placeholder="@username یا 0912..." dir="ltr" />
-            </div>
-            <button id="btnSubmitConcierge" class="accent" style="padding:11px;font-size:13px;">📩 ارسال درخواست رندر رایگان</button>
-            <div class="hint">لینک دقیق نقشه + زاویه 3D + توضیحاتتون مستقیم برامون ارسال میشه و رندر واقعی باکیفیت رو رایگان براتون آماده و ارسال می‌کنیم!</div>
-          </div>
+          <button id="btnRunRealRender" class="accent" style="padding:12px;font-size:13.5px;">✨ تولید عکس واقعی (رایگان)</button>
+          <div class="hint" id="aiStatusText">بدون نیاز به کلید API — مستقیم داخل برنامه تصویر واقعی از فضای شما تولید می‌شود.</div>
 
-          <!-- Mode B: Instant Free / API Preview -->
-          <div id="aiInstantBox" style="display:none;flex-direction:column;gap:8px;">
-            <button id="btnRunRealRender" class="primary" style="padding:11px;font-size:13px;">⚡ تولید پیش‌نمایش فوری (رایگان)</button>
-            <button id="btnCopyAiPrompt" style="font-size:11.5px;">📋 کپی پرامپت دقیق (برای Gemini / ChatGPT)</button>
-          </div>
-
-          <!-- Hidden Advanced Settings (Proxy URL or Personal API Key) -->
+          <!-- Hidden Advanced Settings (Backend Proxy URL or Personal API Key) -->
           <div id="aiAdvBox" style="display:none;flex-direction:column;gap:8px;padding-top:8px;border-top:1px dashed var(--border);">
-            <div class="hint">تنظیمات پیشرفته (اختیاری — برای اتصال مستقیم به Gemini / OpenAI یا Cloudflare Worker):</div>
+            <div class="hint">اتصال به سرور پراکسی رایگان (Cloudflare Worker + Gemini) یا کلید شخصی:</div>
             <div class="field-grid">
               <div class="field">
                 <label>موتور رندر</label>
                 <select id="aiProvider">
-                  <option value="free">رایگان خودکار (بدون کلید)</option>
+                  <option value="free">رایگان داخلی (بدون کلید)</option>
                   <option value="gemini">Google Gemini (کلید شخصی)</option>
                   <option value="openai">OpenAI GPT Image (کلید شخصی)</option>
                 </select>
@@ -474,8 +456,8 @@
               <label>آدرس Cloudflare Worker</label>
               <input type="text" id="aiProxyUrl" placeholder="https://your-worker.workers.dev" dir="ltr" />
             </div>
+            <button id="btnCopyAiPrompt" style="font-size:11.5px;">📋 کپی پرامپت دقیق</button>
           </div>
-          <div class="hint" id="aiStatusText"></div>
         </div>
 
         <div id="aiResultCard" class="card" style="display:none;">
