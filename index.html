@@ -422,25 +422,39 @@
         </div>
 
         <div class="card">
-          <div class="card-title">۳. تنظیمات سرویس هوش مصنوعی (کلید فقط در مرورگر شما می‌ماند)</div>
-          <div class="field-grid">
-            <div class="field">
-              <label>سرویس هوش مصنوعی</label>
-              <select id="aiProvider">
-                <option value="gemini">Google Gemini (Nano Banana)</option>
-                <option value="openai">OpenAI (GPT Image 1)</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>کلید API (ذخیره محلی و امن)</label>
-              <input type="password" id="aiApiKey" placeholder="AIza... یا sk-..." dir="ltr" />
-            </div>
+          <div class="card-title">
+            <span>۳. تولید خروجی Real (بدون نیاز به کلید!)</span>
+            <button id="btnToggleAiAdv" style="font-size:11px;padding:3px 8px;">⚙️ تنظیمات پیشرفته</button>
           </div>
           <div class="field">
-            <label>توضیح اضافی (اختیاری — مثلاً نور شب، پرده کرم، فرش سلطان‌آباد...)</label>
-            <input type="text" id="aiUserNote" placeholder="مثلاً: نور روز طبیعی، پرده حریر سفید کنار پنجره..." />
+            <label>جزئیات دلخواه (اختیاری)</label>
+            <input type="text" id="aiUserNote" placeholder="مثلاً: نور روز طبیعی، پرده حریر سفید، فرش سلطان‌آباد..." />
           </div>
-          <button id="btnRunRealRender" class="primary" style="padding:10px;">✨ تولید عکس واقعی (Real Render)</button>
+          <button id="btnRunRealRender" class="accent" style="padding:11px;font-size:13px;">✨ تولید عکس واقعی (رایگان)</button>
+          <button id="btnCopyAiPrompt" style="font-size:11.5px;">📋 کپی پرامپت دقیق (برای Gemini / ChatGPT)</button>
+
+          <!-- Hidden Advanced Settings (Proxy URL or Personal API Key) -->
+          <div id="aiAdvBox" style="display:none;flex-direction:column;gap:8px;padding-top:8px;border-top:1px dashed var(--border);">
+            <div class="hint">اختیاری: برای رندر دقیق‌تر با تطبیق ۱۰۰٪ عکس‌های مرجع، می‌تونید کلید شخصی یا لینک Cloudflare Worker رایگان وارد کنید:</div>
+            <div class="field-grid">
+              <div class="field">
+                <label>موتور رندر</label>
+                <select id="aiProvider">
+                  <option value="free">رایگان خودکار (بدون کلید)</option>
+                  <option value="gemini">Google Gemini (کلید شخصی)</option>
+                  <option value="openai">OpenAI GPT Image (کلید شخصی)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>کلید API شخصی (اختیاری)</label>
+                <input type="password" id="aiApiKey" placeholder="اختیاری..." dir="ltr" />
+              </div>
+            </div>
+            <div class="field">
+              <label>آدرس Cloudflare Worker (اختیاری)</label>
+              <input type="text" id="aiProxyUrl" placeholder="https://your-worker.workers.dev" dir="ltr" />
+            </div>
+          </div>
           <div class="hint" id="aiStatusText"></div>
         </div>
 

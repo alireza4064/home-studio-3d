@@ -4,7 +4,7 @@ import { createDefaultPlan, createBlankPlan, ensureEditableWalls, TEMPLATES, DEF
 import { Editor2D } from './editor2d.js';
 import { Viewer3D } from './viewer3d.js';
 import { CloudService } from './cloud.js';
-import { getAISettings, saveAISettings, generateRealRender } from './ai-render.js';
+import { getAISettings, saveAISettings, generateRealRender, buildArchitecturalPrompt } from './ai-render.js';
 
 const cloud = new CloudService();
 let projects = [];
@@ -792,12 +792,28 @@ async function captureCurrentForAI() {
 
 function openRealStudio() {
   const cfg = getAISettings();
-  document.getElementById('aiProvider').value = cfg.provider || 'gemini';
+  document.getElementById('aiProvider').value = cfg.provider || 'free';
   document.getElementById('aiApiKey').value = cfg.apiKey || '';
+  document.getElementById('aiProxyUrl').value = cfg.proxyUrl || '';
   renderRefGrid();
   captureCurrentForAI();
   openModal('modalReal');
 }
+
+document.getElementById('btnToggleAiAdv').onclick = () => {
+  const box = document.getElementById('aiAdvBox');
+  box.style.display = box.style.display === 'none' ? 'flex' : 'none';
+};
+
+document.getElementById('btnCopyAiPrompt').onclick = async () => {
+  const prompt = buildArchitecturalPrompt(plan, document.getElementById('aiUserNote').value.trim());
+  try {
+    await navigator.clipboard.writeText(prompt);
+    showToast('پرامپت دقیق کپی شد ✅');
+  } catch {
+    showToast('کپی انجام نشد');
+  }
+};
 
 document.getElementById('btnRefreshSnap').onclick = captureCurrentForAI;
 document.getElementById('btnUploadRef').onclick = () => document.getElementById('fileUploadRef').click();
@@ -817,23 +833,25 @@ document.getElementById('fileUploadRef').onchange = e => {
 document.getElementById('btnRunRealRender').onclick = async () => {
   const provider = document.getElementById('aiProvider').value;
   const apiKey = document.getElementById('aiApiKey').value.trim();
+  const proxyUrl = document.getElementById('aiProxyUrl').value.trim();
   const userNote = document.getElementById('aiUserNote').value.trim();
-  saveAISettings({ provider, apiKey });
+  saveAISettings({ provider, apiKey, proxyUrl });
 
   const statusEl = document.getElementById('aiStatusText');
   const btn = document.getElementById('btnRunRealRender');
   const chosenUrls = refGallery.filter(r => selectedRefs.has(r.id)).map(r => r.url);
+  const mode = (provider === 'free' || (!apiKey && !proxyUrl)) ? (proxyUrl ? 'auto' : 'free') : 'direct';
 
   btn.disabled = true;
   statusEl.style.color = 'var(--muted)';
-  statusEl.textContent = 'در حال ارسال زاویه 3D و عکس‌های مرجع به هوش مصنوعی... (۱۵ تا ۳۰ ثانیه صبر کنید)';
+  statusEl.textContent = 'در حال تولید رندر واقعی از فضای خونه‌تون... (۱۰ تا ۲۵ ثانیه صبر کنید)';
   try {
-    const outUrl = await generateRealRender({ provider, apiKey, snapshotDataUrl: currentSnapUrl, refUrls: chosenUrls, plan, userNote });
+    const outUrl = await generateRealRender({ mode, provider, apiKey, proxyUrl, snapshotDataUrl: currentSnapUrl, refUrls: chosenUrls, plan, userNote });
     document.getElementById('aiResultImg').src = outUrl;
     document.getElementById('aiDownloadLink').href = outUrl;
     document.getElementById('aiResultCard').style.display = 'flex';
     statusEl.style.color = 'var(--accent)';
-    statusEl.textContent = 'رندر واقعی با موفقیت تولید شد! ✅';
+    statusEl.textContent = 'خروجی Real آماده شد! ✅';
   } catch (err) {
     statusEl.style.color = 'var(--danger)';
     statusEl.textContent = 'خطا: ' + (err.message || err);

@@ -1,8 +1,14 @@
 // Photorealistic "Real" AI Interior Render Engine
-// Supports BOTH Gemini API (Nano Banana / Gemini Image) AND OpenAI Images API (gpt-image-1)
-// Keys are kept strictly in browser localStorage and never stored in Git.
+// Supports 3 zero-friction modes:
+// 1. Managed Proxy (Cloudflare Worker holding your free Gemini key safely server-side -> 1-click for all users!)
+// 2. Instant Free Render (zero-key Pollinations.ai preview when no proxy/key is configured)
+// 3. Optional Advanced User Key (Gemini or OpenAI stored locally in browser)
 
-const AI_SETTINGS_KEY = 'hs_ai_settings_v1';
+const AI_SETTINGS_KEY = 'hs_ai_settings_v2';
+
+// Paste your free Cloudflare Worker URL here once deployed (see cloudflare-worker/worker.js)
+// so EVERY visitor gets 1-click Gemini Real Renders with ZERO API key needed!
+export const MANAGED_RENDER_PROXY_URL = '';
 
 export function getAISettings() {
   try {
@@ -42,22 +48,53 @@ export function buildArchitecturalPrompt(plan, userNote = '') {
     ? `a ${rug.w.toFixed(1)}m x ${rug.h.toFixed(1)}m vintage Persian rug (${rug.rugStyle || 'ivory cream with muted sage-green and terracotta accents'})`
     : 'bare glossy light gray marble-veined porcelain floor tiles';
 
-  return `Create an ultra-realistic, natural daylight architectural interior photograph of this exact modern Iranian apartment (${plan.room.w.toFixed(1)}m wide x ${plan.room.h.toFixed(1)}m long) based strictly on the provided 3D camera layout snapshot and the real reference photos of the apartment, furniture, kitchen, and rug.
-
-KEY DETAILS TO MATCH ACCURATELY:
-- Follow the EXACT camera angle, wall placement, room proportions, and furniture layout shown in the 3D layout snapshot.
-- Flooring: glossy large-format light gray marble-veined porcelain tiles. Ceiling: crisp white flat ceiling with recessed linear LED light tracks.
-- Living Room Furniture: modern minimalist off-white/ivory textured woven sofas (one with an integrated warm walnut-tray middle console) with terracotta throw pillows, two curved warm-walnut-arm terracotta/brick-orange accent armchairs with off-white cushions, and a two-piece nested round coffee table (terracotta drum base with walnut tray top + taller open walnut frame table).
-- Rug: ${rugDesc}, laid flat under the living room seating group.
-- Kitchen: matte warm cream/beige handleless cabinetry, warm natural walnut upper cabinets, white marble backsplash, freestanding open-overhang wood-top island with terracotta-and-walnut bar stools, corner dark smoked-glass dirty-kitchen door, wood-framed fridge niche, and warm wood open-grid coffee bar.
-- Natural bright daylight streaming through dark-gray-framed floor-to-ceiling terrace glass doors and sheer-curtained windows.
-${userNote ? `\nUSER CUSTOM NOTE: ${userNote}` : ''}
-Style: Magazine-grade photorealistic architectural interior photography, 24mm lens, crisp realistic fabric & rug weave, natural shadows, no text, no watermarks.`;
+  return `Create an ultra-realistic, natural daylight architectural interior photograph of this modern Iranian apartment (${plan.room.w.toFixed(1)}m wide x ${plan.room.h.toFixed(1)}m long) matching the 3D layout snapshot and reference photos.
+- Flooring: glossy large-format light gray marble-veined porcelain tiles; crisp white ceiling with recessed linear LED light tracks.
+- Living Room Furniture: minimalist off-white textured woven sofas (one with an integrated warm walnut-tray middle console) with terracotta throw pillows, two curved warm-walnut-arm terracotta accent armchairs with off-white cushions, and a two-piece nested round coffee table (terracotta drum base with walnut tray top + open walnut frame table).
+- Rug: ${rugDesc}, laid flat under the seating group.
+- Open Kitchen: matte warm cream handleless cabinets, warm walnut upper cabinets, white marble backsplash, freestanding open-overhang wood-top island with terracotta bar stools, smoked-glass dirty-kitchen door, wood-framed fridge, and warm wood open-grid coffee bar.
+- Bright natural daylight streaming through dark-gray-framed floor-to-ceiling terrace glass doors and sheer white curtains.${userNote ? `\nCustom details: ${userNote}` : ''}
+Style: Magazine-grade 24mm architectural interior photography, realistic fabrics and rug weave, natural shadows, no text, no watermarks.`;
 }
 
-export async function generateRealRender({ provider, apiKey, snapshotDataUrl, refUrls, plan, userNote }) {
-  if (!apiKey) throw new Error('لطفاً کلید API خود را در همین پنجره وارد کنید.');
+export async function generateRealRender({ mode, provider, apiKey, proxyUrl, snapshotDataUrl, refUrls, plan, userNote }) {
   const prompt = buildArchitecturalPrompt(plan, userNote);
+  const effectiveProxy = (proxyUrl || MANAGED_RENDER_PROXY_URL || '').trim();
+
+  // MODE 1: Managed Cloudflare Worker Proxy (1-click Gemini for all users, key hidden on server!)
+  if (mode === 'auto' && effectiveProxy) {
+    const images = [];
+    if (snapshotDataUrl) images.push(dataUrlToParts(snapshotDataUrl));
+    for (const u of (refUrls || []).slice(0, 3)) {
+      try {
+        images.push(u.startsWith('data:') ? dataUrlToParts(u) : await urlToBase64(u));
+      } catch {}
+    }
+    const res = await fetch(effectiveProxy, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, images })
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'خطا در سرور رندر ابری');
+    if (!json.imageDataUrl) throw new Error('تصویری از سرور دریافت نشد.');
+    return json.imageDataUrl;
+  }
+
+  // MODE 2: Zero-Key Free Instant Preview (no API key needed!)
+  if (mode === 'free' || (mode === 'auto' && !apiKey)) {
+    const shortPrompt = `Photorealistic 24mm architectural interior photograph of a bright modern ${plan.room.w.toFixed(0)}x${plan.room.h.toFixed(0)}m luxury Iranian apartment living room and open kitchen, glossy light gray marble tile floor, off-white modern sofas with terracotta cushions, two curved walnut-arm terracotta accent armchairs, nested terracotta and walnut round coffee table, vintage ivory Persian rug with muted sage-green motifs, matte cream and warm walnut open kitchen with wood-top island and terracotta bar stools, floor-to-ceiling dark-framed terrace glass doors, soft natural daylight, ${userNote || 'clean minimalist styling'}`;
+    const seed = Math.floor(Math.random() * 999999);
+    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(shortPrompt)}?width=1280&height=720&nologo=true&enhance=true&seed=${seed}`;
+    // Pre-fetch to verify image loads cleanly
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('سرویس رندر رایگان موقتاً شلوغ است. دوباره تلاش کنید.');
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
+  }
+
+  // MODE 3: Direct User API Key (Gemini or OpenAI)
+  if (!apiKey) throw new Error('لطفاً کلید API را در تنظیمات پیشرفته وارد کنید یا از حالت رایگان استفاده کنید.');
 
   if (provider === 'gemini') {
     const parts = [{ text: prompt }];
@@ -71,7 +108,6 @@ export async function generateRealRender({ provider, apiKey, snapshotDataUrl, re
         parts.push({ inline_data: { mime_type: img.mime, data: img.base64 } });
       } catch {}
     }
-
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
     const res = await fetch(endpoint, {
       method: 'POST',
@@ -83,11 +119,9 @@ export async function generateRealRender({ provider, apiKey, snapshotDataUrl, re
     });
     const json = await res.json();
     if (!res.ok) throw new Error(json.error?.message || 'خطا در ارتباط با Gemini API');
-
     const candParts = json.candidates?.[0]?.content?.parts || [];
-    const imgPart = candParts.find(p => p.inlineData || p.inline_data);
-    const inline = imgPart?.inlineData || imgPart?.inline_data;
-    if (!inline?.data) throw new Error('مدل Gemini تصویری برنگرداند. دوباره تلاش کنید یا کلید/مدل را چک کنید.');
+    const inline = (candParts.find(p => p.inlineData || p.inline_data) || {}).inlineData || (candParts.find(p => p.inline_data) || {}).inline_data;
+    if (!inline?.data) throw new Error('مدل Gemini تصویری برنگرداند.');
     return `data:${inline.mimeType || inline.mime_type || 'image/png'};base64,${inline.data}`;
   }
 
@@ -97,18 +131,10 @@ export async function generateRealRender({ provider, apiKey, snapshotDataUrl, re
     form.append('prompt', prompt);
     form.append('size', '1536x1024');
     form.append('quality', 'high');
-
-    if (snapshotDataUrl) {
-      const snapBlob = await (await fetch(snapshotDataUrl)).blob();
-      form.append('image[]', snapBlob, 'layout-3d.jpg');
-    }
+    if (snapshotDataUrl) form.append('image[]', await (await fetch(snapshotDataUrl)).blob(), 'layout-3d.jpg');
     for (let i = 0; i < Math.min(3, (refUrls || []).length); i++) {
-      try {
-        const b = await (await fetch(refUrls[i])).blob();
-        form.append('image[]', b, `ref-${i + 1}.jpg`);
-      } catch {}
+      try { form.append('image[]', await (await fetch(refUrls[i])).blob(), `ref-${i + 1}.jpg`); } catch {}
     }
-
     const res = await fetch('https://api.openai.com/v1/images/edits', {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}` },
@@ -116,11 +142,10 @@ export async function generateRealRender({ provider, apiKey, snapshotDataUrl, re
     });
     const json = await res.json();
     if (!res.ok) throw new Error(json.error?.message || 'خطا در ارتباط با OpenAI API');
-    const b64 = json.data?.[0]?.b64_json;
-    if (b64) return `data:image/png;base64,${b64}`;
+    if (json.data?.[0]?.b64_json) return `data:image/png;base64,${json.data[0].b64_json}`;
     if (json.data?.[0]?.url) return json.data[0].url;
-    throw new Error('پاسخ تصویری از OpenAI دریافت نشد.');
+    throw new Error('تصویری از OpenAI دریافت نشد.');
   }
 
-  throw new Error('سرویس انتخاب‌شده نامعتبر است.');
+  throw new Error('سرویس نامعتبر است.');
 }
