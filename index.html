@@ -76,27 +76,40 @@
           <div id="viewer3dContainer"></div>
         </div>
 
-        <!-- Contextual Selection Bar (Short, crisp labels) -->
+        <!-- Contextual Selection Bar (works in BOTH 2D and 3D!) -->
         <div class="selected-bar hidden" id="selectedBar">
           <span class="sel-name" id="selBarName">—</span>
           <button id="qWallMinus" style="display:none;">−۱۰</button>
           <button id="qWallPlus" style="display:none;">+۱۰</button>
+          <button id="qMoveL" class="nudge3d" style="display:none;" title="چپ">◀</button>
+          <button id="qMoveR" class="nudge3d" style="display:none;" title="راست">▶</button>
+          <button id="qMoveU" class="nudge3d" style="display:none;" title="جلو">▲</button>
+          <button id="qMoveD" class="nudge3d" style="display:none;" title="عقب">▼</button>
           <button id="qEdit">ابعاد</button>
-          <button id="qRot90">۹۰°</button>
+          <button id="qRot90">↻ ۹۰°</button>
           <button id="qRot15">۱۵°</button>
           <button id="qLock">قفل</button>
           <button id="qDup">کپی</button>
           <button id="qDel" class="danger">حذف</button>
         </div>
 
-        <!-- 3D Camera Preset Bar -->
+        <!-- 3D Walk Mode Hint & Thumbpad -->
+        <div class="walk-hint" id="walkHint">روی صفحه بکشید تا نگاه کنید • با کلیدها راه بروید 🚶</div>
+        <div class="walk-pad" id="walkPad">
+          <div></div><button data-walk="fwd">▲</button><div></div>
+          <button data-walk="left">◀</button><button id="btnWalkExit" style="font-size:11px;">✕</button><button data-walk="right">▶</button>
+          <div></div><button data-walk="back">▼</button><div></div>
+        </div>
+
+        <!-- 3D Camera & Walk Bar -->
         <div class="cam3d-bar" id="cam3dBar">
+          <button id="btnWalkMode">🚶 قدم زدن</button>
           <button data-cam="orbit">آزاد</button>
           <button data-cam="eye-dining">سمت TV</button>
           <button data-cam="eye-tv">سمت تراس</button>
           <button data-cam="top">بالا</button>
           <button id="btnToggleCeiling">سقف</button>
-          <button id="btnSnapToReal" class="accent">✨ رندر Real</button>
+          <button id="btnSnapToReal" class="accent">✨ Real</button>
         </div>
       </div>
 
@@ -151,12 +164,14 @@
             </div>
 
             <div class="card">
-              <div class="card-title">📊 محاسبه زنده فضا و فواصل فرش</div>
-              <div class="stat-row"><span>مساحت فرش:</span><span class="stat-val" id="stArea">8.75 m²</span></div>
-              <div class="stat-row"><span>سهم از عرض پذیرایی:</span><span class="stat-val" id="stWidthPct">50%</span></div>
-              <div class="stat-row"><span>فاصله تا پنجره (راست):</span><span class="stat-val" id="stRight">125 cm</span></div>
-              <div class="stat-row"><span>فاصله تا لبه آشپزخانه (چپ):</span><span class="stat-val" id="stLeft">125 cm</span></div>
-              <div class="stat-row"><span>فاصله تا دیوار تلویزیون:</span><span class="stat-val" id="stBottom">120 cm</span></div>
+              <div class="card-title">📊 آمار و فواصل فرش</div>
+              <div class="bento-stats">
+                <div class="kpi-tile"><span class="kpi-label">مساحت فرش</span><span class="kpi-val" id="stArea">8.75 m²</span></div>
+                <div class="kpi-tile"><span class="kpi-label">سهم از عرض</span><span class="kpi-val" id="stWidthPct">50%</span></div>
+                <div class="kpi-tile"><span class="kpi-label">فاصله پنجره</span><span class="kpi-val" id="stRight">125 cm</span></div>
+                <div class="kpi-tile"><span class="kpi-label">فاصله تلویزیون</span><span class="kpi-val" id="stBottom">120 cm</span></div>
+              </div>
+              <span id="stLeft" style="display:none;">125 cm</span>
               <div class="hint" id="rugAdvice"></div>
             </div>
             <button id="btnAddSecondRug" class="accent">+ افزودن فرش دوم (زیر ناهارخوری)</button>
@@ -270,13 +285,16 @@
       </aside>
     </div>
 
-    <!-- Mobile Bottom Navigation -->
-    <nav class="mobile-nav" id="mobileNav">
-      <button class="mnav-btn" data-mtab="rug"><span class="ico">🧶</span>فرش</button>
-      <button class="mnav-btn" data-mtab="furn"><span class="ico">🛋️</span>مبلمان</button>
-      <button class="mnav-btn" data-mtab="arch"><span class="ico">🧱</span>معماری</button>
-      <button class="mnav-btn" data-mtab="edit"><span class="ico">✏️</span>ویرایش</button>
-    </nav>
+    <!-- Floating Obsidian Mobile Dock (Dribbble-style!) -->
+    <div class="mobile-dock-wrap">
+      <nav class="mobile-nav" id="mobileNav">
+        <button class="mnav-btn" data-mtab="rug"><span class="ico">🧶</span>فرش</button>
+        <button class="mnav-btn" data-mtab="furn"><span class="ico">🛋️</span>مبلمان</button>
+        <button class="mnav-btn fab-ai" id="btnMobileReal"><span class="ico">✨</span>Real</button>
+        <button class="mnav-btn" data-mtab="arch"><span class="ico">🧱</span>نقشه</button>
+        <button class="mnav-btn" data-mtab="edit"><span class="ico">✏️</span>ویرایش</button>
+      </nav>
+    </div>
   </div>
 
   <!-- MODAL 1: AUTH & PROFILE + SUPABASE CLOUD SETUP -->

@@ -40,7 +40,12 @@ const editor2D = new Editor2D(canvas2D, {
   onToast: showToast
 });
 
-const viewer3D = new Viewer3D(container3D);
+const viewer3D = new Viewer3D(container3D, {
+  onSelectItem: id => {
+    editor2D.setSelected(id ? { kind: 'item', id } : null);
+    syncUI();
+  }
+});
 
 function commitChange() {
   const snap = JSON.stringify(plan);
@@ -79,7 +84,7 @@ async function setViewMode(m) {
   document.getElementById('mode2D').classList.toggle('active', m === '2d');
   document.getElementById('mode3D').classList.toggle('active', m === '3d');
   document.getElementById('hud2D').style.display = m === '2d' ? 'flex' : 'none';
-  document.getElementById('selectedBar').style.display = m === '2d' ? '' : 'none';
+  document.getElementById('selectedBar').classList.toggle('in-3d', m === '3d');
   document.getElementById('cam3dBar').classList.toggle('active', m === '3d');
   container3D.classList.toggle('active', m === '3d');
   canvas2D.style.display = m === '2d' ? 'block' : 'none';
@@ -88,26 +93,52 @@ async function setViewMode(m) {
     showToast('در حال بارگذاری نمای سه‌بعدی...');
     const ok = await viewer3D.init();
     if (!ok) {
-      showToast('خطا در بارگذاری موتور 3D — اینترنت یا فیلترشکن را چک کنید');
+      showToast('خطا در بارگذاری موتور 3D — اینترنت را چک کنید');
       return;
     }
     viewer3D.setDark(document.body.classList.contains('dark'));
     viewer3D.resize();
     viewer3D.rebuild(plan);
+    viewer3D.setSelectedId(editor2D.selected?.kind === 'item' ? editor2D.selected.id : null);
     viewer3D.setCameraPreset('eye-dining', plan);
+    syncEditorPanel();
   } else {
+    setWalkUI(false);
     editor2D.resize();
+    syncEditorPanel();
   }
+}
+
+function setWalkUI(on) {
+  viewer3D.setWalkMode(on, plan);
+  document.getElementById('btnWalkMode').classList.toggle('active', on);
+  document.getElementById('walkPad').classList.toggle('active', on);
+  document.getElementById('walkHint').classList.toggle('active', on);
 }
 
 document.getElementById('mode2D').onclick = () => setViewMode('2d');
 document.getElementById('mode3D').onclick = () => setViewMode('3d');
 document.getElementById('modeReal').onclick = () => openRealStudio();
+document.getElementById('btnMobileReal').onclick = () => openRealStudio();
 document.getElementById('btnSnapToReal').onclick = () => openRealStudio();
 
-// 3D Camera Presets
+// 3D Walk Mode & Camera Presets
+document.getElementById('btnWalkMode').onclick = () => setWalkUI(!viewer3D.walkMode);
+document.getElementById('btnWalkExit').onclick = () => setWalkUI(false);
+document.querySelectorAll('[data-walk]').forEach(btn => {
+  const dir = btn.dataset.walk;
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); viewer3D.setWalkInput(dir, true); });
+  const stop = () => viewer3D.setWalkInput(dir, false);
+  btn.addEventListener('pointerup', stop);
+  btn.addEventListener('pointerleave', stop);
+  btn.addEventListener('pointercancel', stop);
+});
+
 document.querySelectorAll('[data-cam]').forEach(btn => {
-  btn.onclick = () => viewer3D.setCameraPreset(btn.dataset.cam, plan);
+  btn.onclick = () => {
+    setWalkUI(false);
+    viewer3D.setCameraPreset(btn.dataset.cam, plan);
+  };
 });
 document.getElementById('btnToggleCeiling').onclick = e => {
   const next = !viewer3D.showCeiling;
@@ -267,6 +298,7 @@ function syncEditorPanel() {
   if (sel.kind === 'wall') {
     const wl = (plan.walls || []).find(w => w.id === sel.id);
     if (!wl) return;
+    document.querySelectorAll('.nudge3d').forEach(b => b.style.display = 'none');
     const len = Math.hypot(wl.x2 - wl.x1, wl.y2 - wl.y1);
     bar.classList.remove('hidden');
     wMinus.style.display = 'inline-flex';
@@ -289,6 +321,8 @@ function syncEditorPanel() {
 
   const it = plan.items.find(i => i.id === sel.id);
   if (!it) return;
+  document.querySelectorAll('.nudge3d').forEach(b => b.style.display = (viewMode === '3d' && !it.locked) ? 'inline-flex' : 'none');
+  if (viewMode === '3d') viewer3D.setSelectedId(it.id);
   bar.classList.remove('hidden');
   document.getElementById('selBarName').textContent = `${it.locked ? '🔒 ' : ''}${it.name} (${it.w.toFixed(2)}×${it.h.toFixed(2)}m)`;
   document.getElementById('qLock').textContent = it.locked ? '🔒 باز کن' : '🔓 قفل';
@@ -423,6 +457,19 @@ function adjustWallLen(deltaM) {
   commitChange(); syncUI(); editor2D.draw();
 }
 
+function nudgeSelected(dx, dy) {
+  if (editor2D.selected?.kind !== 'item') return;
+  const it = plan.items.find(i => i.id === editor2D.selected.id);
+  if (!it || it.locked) return;
+  it.x = +(it.x + dx).toFixed(2);
+  it.y = +(it.y + dy).toFixed(2);
+  commitChange(); syncUI(); editor2D.draw();
+}
+document.getElementById('qMoveL').onclick = () => nudgeSelected(-0.15, 0);
+document.getElementById('qMoveR').onclick = () => nudgeSelected(0.15, 0);
+document.getElementById('qMoveU').onclick = () => nudgeSelected(0, -0.15);
+document.getElementById('qMoveD').onclick = () => nudgeSelected(0, 0.15);
+
 function rotateSelected(deg) {
   if (editor2D.selected?.kind === 'wall') {
     const wl = (plan.walls || []).find(w => w.id === editor2D.selected.id);
@@ -441,8 +488,11 @@ function rotateSelected(deg) {
   if (editor2D.selected?.kind !== 'item') return;
   const it = plan.items.find(i => i.id === editor2D.selected.id);
   if (!it || it.locked) return;
-  if (deg === 90 && (it.angle || 0) % 90 === 0) [it.w, it.h] = [it.h, it.w];
-  else { it.angle = ((it.angle || 0) + deg) % 360; if (it.angle > 180) it.angle -= 360; }
+  // ALWAYS update true angle so EVERY item (including square armchairs!) rotates cleanly in BOTH 2D and 3D!
+  let next = ((it.angle || 0) + deg) % 360;
+  if (next > 180) next -= 360;
+  if (next <= -180) next += 360;
+  it.angle = next;
   commitChange(); syncUI(); editor2D.draw();
 }
 function toggleLock() {
