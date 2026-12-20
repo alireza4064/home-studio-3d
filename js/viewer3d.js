@@ -350,16 +350,21 @@ export class Viewer3D {
     const matMarble = new THREE.MeshStandardMaterial({ map: this._makeMarbleTexture(), roughness: 0.18, metalness: 0.06 });
     const matSteel = new THREE.MeshStandardMaterial({ color: 0x8b95a2, roughness: 0.28, metalness: 0.72 });
 
-    // 1. Main Ground: Satellite Aerial Texture (Garden/Land) OR Glossy Veined Marble Floor
+    // 1. Main Ground: Ultra-HD Google Earth Aerial Texture (16x Anisotropy + sRGB!) OR Glossy Marble Floor
     const isGarden = state.spaceType === 'garden' || Boolean(state.groundImage);
     let floorMat = matMarble;
     if (state.groundImage) {
       const satTex = new THREE.TextureLoader().load(state.groundImage, () => {
         if (this.renderer && this.scene && this.camera) this.renderer.render(this.scene, this.camera);
       });
-      floorMat = new THREE.MeshStandardMaterial({ map: satTex, roughness: 0.92, metalness: 0.0 });
+      satTex.colorSpace = THREE.SRGBColorSpace;
+      satTex.anisotropy = this.renderer ? Math.min(16, this.renderer.capabilities.getMaxAnisotropy()) : 8;
+      satTex.minFilter = THREE.LinearMipmapLinearFilter;
+      satTex.magFilter = THREE.LinearFilter;
+      satTex.generateMipmaps = true;
+      floorMat = new THREE.MeshStandardMaterial({ map: satTex, roughness: 0.94, metalness: 0.0 });
     } else if (isGarden) {
-      floorMat = new THREE.MeshStandardMaterial({ color: 0x6b9454, roughness: 0.95 });
+      floorMat = new THREE.MeshStandardMaterial({ color: 0x5c8748, roughness: 0.95 });
     }
     const floor = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.1, rh), floorMat);
     floor.position.set(rw / 2, -0.05, rh / 2); floor.receiveShadow = true;
@@ -596,39 +601,59 @@ export class Viewer3D {
         const head = new THREE.Mesh(new THREE.BoxGeometry(it.w, 1.05, 0.12), matWood); head.position.set(0, 0.525, -it.h / 2 + 0.06);
         grp.add(frame, head);
       } else if (it.type === 'pool') {
-        const rim = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.12, it.h), matCreamCab); rim.position.y = 0.06; rim.receiveShadow = true;
-        const water = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.4, it.w - 0.35), 0.14, Math.max(0.4, it.h - 0.35)), new THREE.MeshPhysicalMaterial({ color: 0x22b8e8, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.88 }));
-        water.position.y = 0.07;
-        grp.add(rim, water);
+        // Travertine stone coping deck + recessed deep turquoise tiled water + shimmer
+        const rim = new THREE.Mesh(new THREE.BoxGeometry(it.w + 0.35, 0.12, it.h + 0.35), matCreamCab);
+        rim.position.y = 0.06; rim.receiveShadow = true; rim.castShadow = true;
+        const basin = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.4, it.w - 0.15), 0.13, Math.max(0.4, it.h - 0.15)), new THREE.MeshStandardMaterial({ color: 0x0c7499, roughness: 0.4 }));
+        basin.position.y = 0.065;
+        const water = new THREE.Mesh(
+          new THREE.BoxGeometry(Math.max(0.35, it.w - 0.22), 0.145, Math.max(0.35, it.h - 0.22)),
+          new THREE.MeshPhysicalMaterial({ color: 0x26c6f0, roughness: 0.05, metalness: 0.12, clearcoat: 1.0, transparent: true, opacity: 0.86 })
+        );
+        water.position.y = 0.072;
+        grp.add(rim, basin, water);
       } else if (it.type === 'gazebo') {
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.14, it.h), matWood); deck.position.y = 0.07; deck.receiveShadow = true;
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.18, it.h), matWood); deck.position.y = 0.09; deck.receiveShadow = true; deck.castShadow = true;
         grp.add(deck);
-        for (const px of [-it.w / 2 + 0.16, it.w / 2 - 0.16]) {
-          for (const pz of [-it.h / 2 + 0.16, it.h / 2 - 0.16]) {
-            const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.5, 0.14), matWoodDark);
-            post.position.set(px, 1.32, pz); post.castShadow = true; grp.add(post);
+        for (const px of [-it.w / 2 + 0.18, it.w / 2 - 0.18]) {
+          for (const pz of [-it.h / 2 + 0.18, it.h / 2 - 0.18]) {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2.55, 0.15), matWoodDark);
+            post.position.set(px, 1.36, pz); post.castShadow = true; grp.add(post);
           }
         }
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(it.w, it.h) * 0.76, 1.05, 4), matWoodDark);
-        roof.rotation.y = Math.PI / 4; roof.position.y = 3.05; roof.castShadow = true;
-        grp.add(roof);
+        const fascia = new THREE.Mesh(new THREE.BoxGeometry(it.w + 0.25, 0.16, it.h + 0.25), matWoodDark);
+        fascia.position.y = 2.66; fascia.castShadow = true;
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(it.w, it.h) * 0.78, 1.1, 4), matWoodDark);
+        roof.rotation.y = Math.PI / 4; roof.position.y = 3.25; roof.castShadow = true;
+        grp.add(fascia, roof);
       } else if (it.type === 'tree') {
-        const r = Math.min(it.w, it.h) * 0.45;
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.14, r * 0.22, 1.8, 10), matWoodDark);
-        trunk.position.y = 0.9; trunk.castShadow = true;
-        const crown1 = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), new THREE.MeshStandardMaterial({ color: 0x2f6f44, roughness: 0.88 }));
-        crown1.position.y = 2.25; crown1.scale.set(1, 0.9, 1); crown1.castShadow = true;
-        const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 0.72, 1), new THREE.MeshStandardMaterial({ color: 0x3e8c57, roughness: 0.88 }));
-        crown2.position.set(r * 0.22, 2.95, -r * 0.15); crown2.castShadow = true;
-        grp.add(trunk, crown1, crown2);
+        const r = Math.min(it.w, it.h) * 0.44;
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.13, r * 0.22, 1.9, 10), matWoodDark);
+        trunk.position.y = 0.95; trunk.castShadow = true;
+        const matLeaf1 = new THREE.MeshStandardMaterial({ color: 0x2b683e, roughness: 0.86 });
+        const matLeaf2 = new THREE.MeshStandardMaterial({ color: 0x3c8452, roughness: 0.86 });
+        const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 0.95, 1), matLeaf1);
+        c1.position.set(0, 2.35, 0); c1.scale.set(1.05, 0.88, 1.05); c1.castShadow = true;
+        const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 0.72, 1), matLeaf2);
+        c2.position.set(r * 0.28, 2.95, -r * 0.18); c2.castShadow = true;
+        const c3 = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 0.65, 1), matLeaf2);
+        c3.position.set(-r * 0.30, 2.65, r * 0.24); c3.castShadow = true;
+        grp.add(trunk, c1, c2, c3);
       } else if (it.type === 'villa') {
+        // Modern minimalist Iranian garden villa: plinth deck + crisp plaster + dark-frame glass facade + cantilevered wood roof
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(it.w + 0.9, 0.22, it.h + 1.2), matCreamCab);
+        plinth.position.set(0, 0.11, 0.3); plinth.receiveShadow = true; plinth.castShadow = true;
         const body = new THREE.Mesh(new THREE.BoxGeometry(it.w, 3.4, it.h), matWall);
-        body.position.y = 1.7; body.castShadow = true; body.receiveShadow = true;
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(it.w + 0.4, 0.24, it.h + 0.4), matWoodDark);
-        roof.position.y = 3.52; roof.castShadow = true;
-        const win = new THREE.Mesh(new THREE.BoxGeometry(it.w * 0.62, 2.1, 0.08), matGlass);
-        win.position.set(0, 1.4, it.h / 2 + 0.02);
-        grp.add(body, roof, win);
+        body.position.y = 1.92; body.castShadow = true; body.receiveShadow = true;
+        const fascia = new THREE.Mesh(new THREE.BoxGeometry(it.w + 0.7, 0.28, it.h + 0.9), matWoodDark);
+        fascia.position.set(0, 3.74, 0.15); fascia.castShadow = true;
+        const winFrame = new THREE.Mesh(new THREE.BoxGeometry(it.w * 0.72, 2.45, 0.12), matFrame);
+        winFrame.position.set(0, 1.55, it.h / 2 + 0.02);
+        const winGlass = new THREE.Mesh(new THREE.BoxGeometry(it.w * 0.68, 2.30, 0.14), matSmoked);
+        winGlass.position.set(0, 1.55, it.h / 2 + 0.03);
+        const woodAccent = new THREE.Mesh(new THREE.BoxGeometry(it.w * 0.20, 3.2, 0.12), matWood);
+        woodAccent.position.set(-it.w * 0.38, 1.9, it.h / 2 + 0.02);
+        grp.add(plinth, body, fascia, winFrame, winGlass, woodAccent);
       } else if (it.type === 'path') {
         const paver = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.06, it.h), new THREE.MeshStandardMaterial({ color: 0xcfc7b8, roughness: 0.85 }));
         paver.position.y = 0.03; paver.receiveShadow = true;

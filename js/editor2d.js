@@ -156,8 +156,10 @@ export class Editor2D {
       }
       if (this._groundImg.complete && this._groundImg.naturalWidth > 0) {
         ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(this._groundImg, rx, ry, rw, rh);
-        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
         ctx.lineWidth = 1.5;
         ctx.strokeRect(rx, ry, rw, rh);
         ctx.restore();

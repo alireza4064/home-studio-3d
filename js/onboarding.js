@@ -117,14 +117,14 @@ function loadImg(url) {
 }
 
 async function stitchSatelliteGround(bounds, targetW, targetH, src = 'google') {
-  // Choose zoom so the bounding box spans ~3 to 4 tiles (crisp without being slow!)
-  let z = 19;
-  while (z > 14) {
+  // Use Ultra-HD zoom (up to z=20!) with 512x512 Google Earth Retina tiles (scale=2) for crystal-clear aerial detail!
+  let z = 20;
+  while (z > 15) {
     const nw = latLngToTileFloat(bounds.north, bounds.west, z);
     const se = latLngToTileFloat(bounds.south, bounds.east, z);
     const txSpan = Math.ceil(se.x) - Math.floor(nw.x);
     const tySpan = Math.ceil(se.y) - Math.floor(nw.y);
-    if (txSpan <= 5 && tySpan <= 5) break;
+    if (txSpan <= 6 && tySpan <= 6) break;
     z--;
   }
 
@@ -137,11 +137,14 @@ async function stitchSatelliteGround(bounds, targetW, targetH, src = 'google') {
 
   const tilesX = xEnd - xStart + 1;
   const tilesY = yEnd - yStart + 1;
+  const tilePx = 512; // Google Earth HD scale=2 tile size!
 
   const fullCanvas = document.createElement('canvas');
-  fullCanvas.width = tilesX * 256;
-  fullCanvas.height = tilesY * 256;
+  fullCanvas.width = tilesX * tilePx;
+  fullCanvas.height = tilesY * tilePx;
   const fctx = fullCanvas.getContext('2d');
+  fctx.imageSmoothingEnabled = true;
+  fctx.imageSmoothingQuality = 'high';
   fctx.fillStyle = '#3f573a';
   fctx.fillRect(0, 0, fullCanvas.width, fullCanvas.height);
 
@@ -152,29 +155,33 @@ async function stitchSatelliteGround(bounds, targetW, targetH, src = 'google') {
       const url = `${proxyBase}?z=${z}&x=${tx}&y=${ty}&src=${src}`;
       jobs.push(
         loadImg(url)
-          .then(img => fctx.drawImage(img, (tx - xStart) * 256, (ty - yStart) * 256, 256, 256))
+          .then(img => fctx.drawImage(img, (tx - xStart) * tilePx, (ty - yStart) * tilePx, tilePx, tilePx))
           .catch(() => {})
       );
     }
   }
   await Promise.all(jobs);
 
-  // Crop to exact bounding box & resize to lightweight crisp JPEG (max 900px)
-  const cropX = (nw.x - xStart) * 256;
-  const cropY = (nw.y - yStart) * 256;
-  const cropW = Math.max(16, (se.x - nw.x) * 256);
-  const cropH = Math.max(16, (se.y - nw.y) * 256);
+  // Crop to exact bounding box & output crisp Ultra-HD 2K (2048px) JPEG!
+  const cropX = (nw.x - xStart) * tilePx;
+  const cropY = (nw.y - yStart) * tilePx;
+  const cropW = Math.max(32, (se.x - nw.x) * tilePx);
+  const cropH = Math.max(32, (se.y - nw.y) * tilePx);
 
-  const maxDim = 900;
+  const maxDim = 2048;
   const aspect = targetW / targetH;
-  const outW = aspect >= 1 ? maxDim : Math.max(256, Math.round(maxDim * aspect));
-  const outH = aspect >= 1 ? Math.max(256, Math.round(maxDim / aspect)) : maxDim;
+  const outW = aspect >= 1 ? maxDim : Math.max(512, Math.round(maxDim * aspect));
+  const outH = aspect >= 1 ? Math.max(512, Math.round(maxDim / aspect)) : maxDim;
 
   const outCanvas = document.createElement('canvas');
   outCanvas.width = outW;
   outCanvas.height = outH;
-  outCanvas.getContext('2d').drawImage(fullCanvas, cropX, cropY, cropW, cropH, 0, 0, outW, outH);
-  return outCanvas.toDataURL('image/jpeg', 0.82);
+  const octx = outCanvas.getContext('2d');
+  octx.imageSmoothingEnabled = true;
+  octx.imageSmoothingQuality = 'high';
+  octx.filter = 'contrast(1.06) saturate(1.08)';
+  octx.drawImage(fullCanvas, cropX, cropY, cropW, cropH, 0, 0, outW, outH);
+  return outCanvas.toDataURL('image/jpeg', 0.92);
 }
 
 // Parse Google Maps URL or "lat, lng" directly without needing network geocoding
@@ -272,8 +279,14 @@ export function initOnboarding({ onCreatePlan, onClose, showToast }) {
     if (tileLayer) map.removeLayer(tileLayer);
     const url = src === 'esri'
       ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-      : 'https://mt1.google.com/vt/lyrs=y&hl=fa&x={x}&y={y}&z={z}';
-    tileLayer = window.L.tileLayer(url, { maxZoom: 20, attribution: '' }).addTo(map);
+      : 'https://mt{s}.google.com/vt/lyrs=y&hl=fa&scale=2&x={x}&y={y}&z={z}';
+    tileLayer = window.L.tileLayer(url, {
+      subdomains: ['0', '1', '2', '3'],
+      maxZoom: 21,
+      maxNativeZoom: 20,
+      detectRetina: true,
+      attribution: ''
+    }).addTo(map);
   }
 
   async function ensureMapReady() {
