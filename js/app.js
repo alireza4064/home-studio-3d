@@ -100,7 +100,7 @@ async function setViewMode(m) {
     viewer3D.resize();
     viewer3D.rebuild(plan);
     viewer3D.setSelectedId(editor2D.selected?.kind === 'item' ? editor2D.selected.id : null);
-    viewer3D.setCameraPreset('eye-dining', plan);
+    viewer3D.setCameraPreset(plan.spaceType === 'garden' ? 'orbit' : 'eye-dining', plan);
     syncEditorPanel();
   } else {
     setWalkUI(false);

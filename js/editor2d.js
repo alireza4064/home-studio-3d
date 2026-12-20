@@ -364,6 +364,12 @@ export class Editor2D {
     ctx.globalAlpha = 1;
   }
 
+  _roundRect(x, y, w, h, r = 6) {
+    this.ctx.beginPath();
+    if (this.ctx.roundRect) this.ctx.roundRect(x, y, w, h, r);
+    else this.ctx.rect(x, y, w, h);
+  }
+
   _drawItem(it, s, isSel, exportWhite) {
     const ctx = this.ctx;
     const w = it.w * s, h = it.h * s;
