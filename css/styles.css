@@ -191,11 +191,12 @@ html, body {
   font-size: 11.5px;
   font-weight: 700;
   color: #111317;
-  max-width: 145px;
+  max-width: 170px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   box-shadow: var(--shadow-sm);
+  direction: rtl;
 }
 body.dark .proj-name-btn {
   background: var(--obsidian-glass);

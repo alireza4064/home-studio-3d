@@ -775,19 +775,16 @@ function renderRefGrid() {
 }
 
 async function captureCurrentForAI() {
+  let snap = null;
   if (viewMode === '3d' && viewer3D.initialized) {
-    currentSnapUrl = viewer3D.captureSnapshot();
-  } else {
-    const ok = await viewer3D.init();
-    if (ok) {
-      viewer3D.rebuild(plan);
-      viewer3D.setCameraPreset('eye-dining', plan);
-      currentSnapUrl = viewer3D.captureSnapshot() || editor2D.captureDataURL();
-    } else {
-      currentSnapUrl = editor2D.captureDataURL();
-    }
+    snap = viewer3D.captureSnapshot();
   }
-  document.getElementById('aiSnapPreview').src = currentSnapUrl;
+  if (!snap || snap.length < 200) {
+    snap = editor2D.captureDataURL();
+  }
+  currentSnapUrl = snap;
+  const img = document.getElementById('aiSnapPreview');
+  if (img && snap) img.src = snap;
 }
 
 function openRealStudio() {
