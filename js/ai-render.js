@@ -6,6 +6,10 @@
 
 const AI_SETTINGS_KEY = 'hs_ai_settings_v2';
 
+// Paste your Telegram username (without @) or WhatsApp number (e.g. 98912...) to receive free render requests directly!
+export const DESIGNER_TELEGRAM = '';
+export const DESIGNER_EMAIL = 'farshchi78@gmail.com';
+
 // Paste your free Cloudflare Worker URL here once deployed (see cloudflare-worker/worker.js)
 // so EVERY visitor gets 1-click Gemini Real Renders with ZERO API key needed!
 export const MANAGED_RENDER_PROXY_URL = '';

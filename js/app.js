@@ -4,7 +4,7 @@ import { createDefaultPlan, createBlankPlan, ensureEditableWalls, TEMPLATES, DEF
 import { Editor2D } from './editor2d.js';
 import { Viewer3D } from './viewer3d.js';
 import { CloudService } from './cloud.js';
-import { getAISettings, saveAISettings, generateRealRender, buildArchitecturalPrompt } from './ai-render.js';
+import { getAISettings, saveAISettings, generateRealRender, buildArchitecturalPrompt, DESIGNER_TELEGRAM, DESIGNER_EMAIL } from './ai-render.js';
 
 const cloud = new CloudService();
 let projects = [];
@@ -803,6 +803,76 @@ function openRealStudio() {
 document.getElementById('btnToggleAiAdv').onclick = () => {
   const box = document.getElementById('aiAdvBox');
   box.style.display = box.style.display === 'none' ? 'flex' : 'none';
+};
+
+// Toggle between Concierge Free Request vs Instant Preview
+document.getElementById('aiModeRequest').onclick = () => {
+  document.getElementById('aiModeRequest').classList.add('active');
+  document.getElementById('aiModeInstant').classList.remove('active');
+  document.getElementById('aiRequestBox').style.display = 'flex';
+  document.getElementById('aiInstantBox').style.display = 'none';
+};
+document.getElementById('aiModeInstant').onclick = () => {
+  document.getElementById('aiModeInstant').classList.add('active');
+  document.getElementById('aiModeRequest').classList.remove('active');
+  document.getElementById('aiInstantBox').style.display = 'flex';
+  document.getElementById('aiRequestBox').style.display = 'none';
+};
+
+// Submit Concierge Free Render Request (handled by designer!)
+document.getElementById('btnSubmitConcierge').onclick = async () => {
+  const contact = document.getElementById('aiUserContact').value.trim();
+  const note = document.getElementById('aiUserNote').value.trim();
+  const statusEl = document.getElementById('aiStatusText');
+  if (!contact) {
+    statusEl.style.color = 'var(--danger)';
+    statusEl.textContent = 'لطفاً آیدی تلگرام یا شماره تماستون رو وارد کنید تا عکس نهایی رو براتون بفرستیم.';
+    return;
+  }
+
+  const { url: mapUrl } = await cloud.buildShareLink(plan);
+  const rug = plan.items.find(i => i.type === 'rug' && i.visible !== false);
+  const summary = [
+    `🏠 درخواست رندر Real رایگان`,
+    `• نام نقشه: ${plan.name}`,
+    `• ابعاد سالن: ${plan.room.w}×${plan.room.h} متر`,
+    `• فرش: ${rug ? `${rug.w}×${rug.h}m (${rug.rugStyle || 'vintage'})` : 'بدون فرش'}`,
+    `• تماس کاربر: ${contact}`,
+    note ? `• توضیحات: ${note}` : '',
+    `• لینک باز کردن نقشه:\n${mapUrl}`
+  ].filter(Boolean).join('\n');
+
+  // Save in Supabase render_requests table if cloud mode is active
+  if (cloud.mode === 'cloud' && cloud.sb) {
+    try {
+      await cloud.sb.from('render_requests').insert({
+        user_id: cloud.user?.id || null,
+        contact,
+        note,
+        plan_name: plan.name,
+        share_url: mapUrl,
+        status: 'pending'
+      });
+    } catch {}
+  }
+
+  // Send directly via Telegram / Native Mobile Share / Email + Copy fallback
+  if (DESIGNER_TELEGRAM) {
+    window.open(`https://t.me/${DESIGNER_TELEGRAM}?text=${encodeURIComponent(summary)}`, '_blank');
+  } else if (navigator.share) {
+    try {
+      await navigator.share({ title: `درخواست رندر Real — ${plan.name}`, text: summary });
+    } catch {}
+  } else {
+    try { await navigator.clipboard.writeText(summary); } catch {}
+    if (DESIGNER_EMAIL) {
+      window.open(`mailto:${DESIGNER_EMAIL}?subject=${encodeURIComponent('درخواست رندر Real — ' + plan.name)}&body=${encodeURIComponent(summary)}`, '_blank');
+    }
+  }
+
+  statusEl.style.color = 'var(--accent)';
+  statusEl.textContent = 'درخواست شما با لینک دقیق نقشه آماده و ارسال شد! به‌زودی رندر واقعی براتون فرستاده میشه ✅';
+  showToast('درخواست رندر رایگان ثبت شد 📩');
 };
 
 document.getElementById('btnCopyAiPrompt').onclick = async () => {

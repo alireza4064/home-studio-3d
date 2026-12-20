@@ -24,3 +24,28 @@ create policy "Public shared projects are readable"
   on public.projects
   for select
   using (is_public = true);
+
+-- Free Concierge Real Render Requests Queue
+create table if not exists public.render_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete set null,
+  contact text not null,
+  plan_name text,
+  note text,
+  share_url text not null,
+  status text not null default 'pending',
+  result_url text,
+  created_at timestamptz not null default now()
+);
+
+alter table public.render_requests enable row level security;
+
+create policy "Anyone can submit a free render request"
+  on public.render_requests
+  for insert
+  with check (true);
+
+create policy "Users can view their own render requests"
+  on public.render_requests
+  for select
+  using (auth.uid() = user_id);
