@@ -125,9 +125,9 @@ export async function generateRealRender({ mode, provider, apiKey, proxyUrl, sna
           return pJson.imageDataUrl;
         }
         if (onStatus) {
-          const wt = pJson.wait_time ? `حدود ${pJson.wait_time} ثانیه` : 'چند ثانیه';
-          const q = pJson.processing ? 'در حال پردازش تصویر...' : `در صف رندر (${wt})...`;
-          onStatus(`در حال تبدیل نمای ۳بعدی شما به عکس واقعی — ${q}`);
+          const elapsed = Math.round((Date.now() - (deadline - 180000)) / 1000);
+          const q = pJson.processing ? 'در حال رندر نهایی تصویر...' : 'در حال پردازش روی سرور رایگان...';
+          onStatus(`در حال تبدیل نمای ۳بعدی شما به عکس واقعی — ${q} (${elapsed} ثانیه)`);
         }
       }
       throw new Error('صف رندر رایگان بیش از حد شلوغ بود. لطفاً دوباره امتحان کنید.');

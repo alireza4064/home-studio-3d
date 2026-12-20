@@ -172,7 +172,7 @@ module.exports = async function handler(req, res) {
     const negative = 'cartoon, 3d render, lowpoly, plastic, cgi, blurry, deformed, warped walls, text, watermark, logo, dark, noisy';
 
     const payload = {
-      prompt: `Ultra-realistic 24mm architectural interior photograph, ${scenePrompt}, natural daylight, realistic woven sofa fabric, veined light gray porcelain floor reflections, crisp shadows ### ${negative}`,
+      prompt: `RAW DSLR architectural interior photograph, shot on Canon EOS R5 24mm lens, ${scenePrompt}, real sunlight casting soft shadows, realistic woven linen sofa fabric, glossy veined light gray marble porcelain floor reflections, photorealistic textures ### ${negative}, flat illustration, vector art, painting, smooth shading`,
       nsfw: false,
       censor_nsfw: false,
       trusted_workers: false,
@@ -181,10 +181,10 @@ module.exports = async function handler(req, res) {
       models: activeModels,
       params: {
         sampler_name: 'k_euler_a',
-        cfg_scale: 7,
+        cfg_scale: 7.5,
         width: 512,
         height: 512,
-        steps: 22,
+        steps: 26,
         karras: true,
         n: 1
       }
@@ -194,7 +194,7 @@ module.exports = async function handler(req, res) {
     if (snapshotBase64) {
       payload.source_image = snapshotBase64;
       payload.source_processing = 'img2img';
-      payload.params.denoising_strength = 0.58;
+      payload.params.denoising_strength = 0.68;
     }
 
     const submitRes = await fetch(`${HORDE_API}/generate/async`, {
