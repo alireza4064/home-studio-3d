@@ -56,6 +56,12 @@ export function dataUrlToParts(dataUrl) {
 }
 
 export function buildArchitecturalPrompt(plan, userNote = '') {
+  if (plan.spaceType === 'garden') {
+    const area = plan.geoMeta?.areaSqm ? ` (~${plan.geoMeta.areaSqm} sqm)` : '';
+    return `Create an ultra-realistic daytime drone architectural landscape photograph of this modern Iranian garden villa property (${plan.room.w.toFixed(0)}m x ${plan.room.h.toFixed(0)}m${area}) matching the exact 3D layout snapshot, perimeter stone walls, turquoise swimming pool, wooden gazebo, modern minimalist villa structure, stone pathways, and lush green trees.${userNote ? `\nCustom details: ${userNote}` : ''}
+Style: Magazine-grade real architectural landscape photography, crisp sunlight, realistic foliage and water reflections, no text, no watermarks.`;
+  }
+
   const rug = plan.items.find(i => i.type === 'rug' && i.visible !== false);
   const rugDesc = rug
     ? `a ${rug.w.toFixed(1)}m x ${rug.h.toFixed(1)}m vintage Persian rug (${rug.rugStyle || 'ivory cream with muted sage-green and terracotta accents'})`

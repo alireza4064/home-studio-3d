@@ -146,8 +146,35 @@ export class Editor2D {
       ctx.restore();
     }
 
-    // 2. Main Hall Veined Marble Porcelain Floor + Soft Daylight Shafts
-    this._drawMarbleFloor(rx, ry, rw, rh, s, isDark);
+    // 2. Main Ground: Satellite Aerial Photo (for Garden/Land) OR Veined Marble Porcelain Floor
+    if (st.groundImage) {
+      if (!this._groundImg || this._groundImgSrc !== st.groundImage) {
+        this._groundImgSrc = st.groundImage;
+        this._groundImg = new Image();
+        this._groundImg.onload = () => this.draw();
+        this._groundImg.src = st.groundImage;
+      }
+      if (this._groundImg.complete && this._groundImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.drawImage(this._groundImg, rx, ry, rw, rh);
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(rx, ry, rw, rh);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#4f6d47';
+        ctx.fillRect(rx, ry, rw, rh);
+      }
+    } else if (st.spaceType === 'garden') {
+      ctx.fillStyle = isDark ? '#1e3222' : '#d5e4c8';
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(20,60,30,0.12)';
+      ctx.lineWidth = 1;
+      for (let gx = rx; gx <= rx + rw; gx += s * 2) { ctx.beginPath(); ctx.moveTo(gx, ry); ctx.lineTo(gx, ry + rh); ctx.stroke(); }
+      for (let gy = ry; gy <= ry + rh; gy += s * 2) { ctx.beginPath(); ctx.moveTo(rx, gy); ctx.lineTo(rx + rw, gy); ctx.stroke(); }
+    } else {
+      this._drawMarbleFloor(rx, ry, rw, rh, s, isDark);
+    }
 
     // 3. Rugs & Furniture sorted by z-order (under walls for z=0..3)
     const underItems = st.items.filter(i => i.visible !== false && (i.z || 0) >= 0 && (i.z || 0) < 4).sort((a, b) => (a.z || 1) - (b.z || 1));
@@ -373,6 +400,83 @@ export class Editor2D {
       ctx.font = `bold ${Math.max(8.5, Math.min(10.5, s * 0.21))}px Tahoma, sans-serif`;
       ctx.textAlign = 'center';
       ctx.fillText(`${it.name} (${it.w.toFixed(1)}×${it.h.toFixed(1)}m)`, 0, -h / 2 + 12);
+      if (isSel && !it.locked && !exportWhite) this._drawResizeHandle(w, h);
+      ctx.restore();
+      return;
+    }
+
+    if (it.type === 'pool') {
+      ctx.fillStyle = '#e2dcd0';
+      this._roundRect(-w / 2, -h / 2, w, h, 8); ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      this._roundRect(-w / 2 + 5, -h / 2 + 5, Math.max(4, w - 10), Math.max(4, h - 10), 5); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.2;
+      for (let py = -h / 2 + 12; py < h / 2 - 8; py += 12) {
+        ctx.beginPath(); ctx.moveTo(-w / 2 + 10, py); ctx.quadraticCurveTo(0, py + 4, w / 2 - 10, py); ctx.stroke();
+      }
+      ctx.strokeStyle = isSel ? primaryCol : '#0284c7'; ctx.lineWidth = isSel ? 2.4 : 1.4;
+      this._roundRect(-w / 2, -h / 2, w, h, 8); ctx.stroke();
+      ctx.fillStyle = '#0c4a6e'; ctx.font = `bold ${Math.max(9, Math.min(12, s * 0.25))}px Tahoma, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(it.name, 0, 0);
+      if (isSel && !it.locked && !exportWhite) this._drawResizeHandle(w, h);
+      ctx.restore();
+      return;
+    }
+
+    if (it.type === 'gazebo') {
+      ctx.fillStyle = '#b47b4e';
+      this._roundRect(-w / 2, -h / 2, w, h, 10); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,245,230,0.45)'; ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-w / 2 + 4, -h / 2 + 4); ctx.lineTo(w / 2 - 4, h / 2 - 4);
+      ctx.moveTo(w / 2 - 4, -h / 2 + 4); ctx.lineTo(-w / 2 + 4, h / 2 - 4);
+      ctx.stroke();
+      ctx.strokeStyle = isSel ? primaryCol : '#6b4423'; ctx.lineWidth = isSel ? 2.4 : 1.5;
+      this._roundRect(-w / 2, -h / 2, w, h, 10); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.max(9, Math.min(11.5, s * 0.24))}px Tahoma, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(it.name, 0, 0);
+      if (isSel && !it.locked && !exportWhite) this._drawResizeHandle(w, h);
+      ctx.restore();
+      return;
+    }
+
+    if (it.type === 'tree') {
+      const r = Math.min(w, h) / 2;
+      ctx.fillStyle = '#2f6f44';
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3f8c58';
+      ctx.beginPath(); ctx.arc(-r * 0.2, -r * 0.18, r * 0.62, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1b4328';
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(2, r * 0.16), 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = isSel ? primaryCol : '#1b4328'; ctx.lineWidth = isSel ? 2.4 : 1.3;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+      if (isSel && !it.locked && !exportWhite) this._drawResizeHandle(w, h);
+      ctx.restore();
+      return;
+    }
+
+    if (it.type === 'villa') {
+      ctx.fillStyle = '#efe9df';
+      this._roundRect(-w / 2, -h / 2, w, h, 5); ctx.fill();
+      ctx.strokeStyle = 'rgba(100,85,70,0.35)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.lineTo(w / 2, 0); ctx.stroke();
+      ctx.strokeStyle = isSel ? primaryCol : '#6b5f52'; ctx.lineWidth = isSel ? 2.6 : 2;
+      this._roundRect(-w / 2, -h / 2, w, h, 5); ctx.stroke();
+      ctx.fillStyle = '#3d352d'; ctx.font = `bold ${Math.max(10, Math.min(13, s * 0.28))}px Tahoma, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(`${it.name} (${it.w.toFixed(1)}×${it.h.toFixed(1)}m)`, 0, 0);
+      if (isSel && !it.locked && !exportWhite) this._drawResizeHandle(w, h);
+      ctx.restore();
+      return;
+    }
+
+    if (it.type === 'path') {
+      ctx.fillStyle = '#d6cfc2';
+      this._roundRect(-w / 2, -h / 2, w, h, 4); ctx.fill();
+      ctx.strokeStyle = isSel ? primaryCol : '#948b7c'; ctx.lineWidth = isSel ? 2.2 : 1.1;
+      this._roundRect(-w / 2, -h / 2, w, h, 4); ctx.stroke();
       if (isSel && !it.locked && !exportWhite) this._drawResizeHandle(w, h);
       ctx.restore();
       return;

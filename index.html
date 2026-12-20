@@ -229,6 +229,17 @@
                 <button data-add="label">+ برچسب متنی 📝</button>
               </div>
             </div>
+
+            <div class="card">
+              <div class="card-title">عناصر باغ، ویلا و محوطه‌سازی 🌳</div>
+              <div class="pill-row-2">
+                <button data-add="villa">+ بنای ویلا 🏡</button>
+                <button data-add="pool">+ استخر 🏊</button>
+                <button data-add="gazebo">+ آلاچیق ⛺</button>
+                <button data-add="tree">+ درخت باغی 🌳</button>
+                <button data-add="path">+ مسیر سنگفرش 🪨</button>
+              </div>
+            </div>
           </section>
 
           <!-- TAB 4: EDIT SELECTED (ITEM OR WALL) -->
@@ -348,8 +359,8 @@
       </div>
       <div class="modal-body">
         <div class="pill-row-2">
-          <button id="btnNewDefaultProj" class="primary">+ نقشه جدید (بر اساس خونه ما)</button>
-          <button id="btnNewBlankProj">+ نقشه خام از صفر</button>
+          <button id="btnNewBlankProj" class="primary">✨ ساخت نقشه جدید (راهنما + نقشه هوایی)</button>
+          <button id="btnNewDefaultProj">+ نمونه خونه ما</button>
         </div>
         <div class="field">
           <label>تغییر نام نقشه فعلی:</label>
@@ -468,6 +479,131 @@
           <div class="render-preview">
             <img id="aiResultImg" alt="خروجی رندر واقعی" />
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: OPTIONAL SMART ONBOARDING + SATELLITE AERIAL MAP LAND PICKER -->
+  <div class="modal-backdrop" id="modalOnboarding">
+    <div class="modal modal-wide">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span>🧭 شروع نقشه جدید</span>
+          <span class="badge-pill" id="obStepBadge">مرحله ۱ از ۳ (اختیاری)</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="obBtnSkip" style="font-size:11px;padding:4px 9px;">رد کردن (شروع خام)</button>
+          <button data-close="modalOnboarding">✕</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <!-- STEP 1: Space Type -->
+        <div id="obStep1" class="ob-step">
+          <div class="card-title">چه فضایی می‌خواهید طراحی کنید؟</div>
+          <div class="hint">هیچ سوالی اجباری نیست — هر زمان خواستید می‌توانید «رد کردن» را بزنید.</div>
+          <div class="ob-type-grid">
+            <button type="button" class="ob-type-card active" data-ob-type="apartment">
+              <span class="ob-ico">🏠</span>
+              <b>آپارتمان / پذیرایی</b>
+              <small>سالن، آشپزخانه، فرش و مبلمان</small>
+            </button>
+            <button type="button" class="ob-type-card" data-ob-type="garden">
+              <span class="ob-ico">🛰️</span>
+              <b>باغ / زمین (نقشه ماهواره‌ای)</b>
+              <small>انتخاب دقیق زمین از عکس هوایی Google</small>
+            </button>
+            <button type="button" class="ob-type-card" data-ob-type="villa">
+              <span class="ob-ico">🏡</span>
+              <b>ویلا / خانه بزرگ</b>
+              <small>فضای داخلی بزرگ و قابل توسعه</small>
+            </button>
+            <button type="button" class="ob-type-card" data-ob-type="office">
+              <span class="ob-ico">🏢</span>
+              <b>دفتر کار / استودیو</b>
+              <small>چیدمان پلان اداری و تجاری</small>
+            </button>
+          </div>
+          <button type="button" class="ob-blank-link" data-ob-type="blank">📄 یا مستقیم یک صفحه کاملاً خام و خالی باز کن</button>
+        </div>
+
+        <!-- STEP 2A: Interior Dimensions & Optional Helpers -->
+        <div id="obStep2Interior" class="ob-step" style="display:none;">
+          <div class="card-title">ابعاد تقریبی فضا (قابل تغییر در هر لحظه)</div>
+          <div class="pill-row">
+            <button type="button" data-ob-size="4x7">۴ × ۷ متر</button>
+            <button type="button" data-ob-size="5x10">۵ × ۱۰ متر</button>
+            <button type="button" data-ob-size="6x12">۶ × ۱۲ متر</button>
+          </div>
+          <div class="field-grid">
+            <div class="field"><label>عرض فضا (متر)</label><input type="number" id="obW" value="5" step="0.5" min="2.5" max="40" /></div>
+            <div class="field"><label>طول فضا (متر)</label><input type="number" id="obH" value="10" step="0.5" min="3" max="50" /></div>
+          </div>
+          <div class="field-grid">
+            <div class="field"><label>ارتفاع سقف (متر)</label><input type="number" id="obCeil" value="2.95" step="0.05" min="2.4" max="6" /></div>
+            <div class="field">
+              <label>پنجره اصلی / تراس</label>
+              <select id="obWinSide">
+                <option value="right">سمت راست</option>
+                <option value="left">سمت چپ</option>
+                <option value="top">ضلع بالا</option>
+                <option value="none">بدون پنجره (خودم می‌ذارم)</option>
+              </select>
+            </div>
+          </div>
+          <label class="ob-check"><input type="checkbox" id="obHasKitchen" checked /> <span>آشپزخانه اپن و جزیره اضافه شود</span></label>
+          <label class="ob-check"><input type="checkbox" id="obStarterFurn" /> <span>چیدمان اولیه مبلمان و فرش قرار بگیرد (اختیاری)</span></label>
+        </div>
+
+        <!-- STEP 2B: Satellite Aerial Map Land Picker (Garden / Land) -->
+        <div id="obStep2Map" class="ob-step" style="display:none;">
+          <div class="card-title">
+            <span>🛰️ مشخص کردن دقیق زمین روی نقشه ماهواره‌ای</span>
+            <button type="button" id="obMapLayerToggle" style="font-size:11px;padding:4px 8px;">🛰️ ماهواره Google</button>
+          </div>
+          <div class="hint">نام منطقه (مثلاً «کردان»، «دماوند»، «شهریار») یا <b>لینک Google Maps</b> را وارد کنید، سپس روی گوشه‌های زمین ضربه بزنید تا عکس هوایی و دیوارهای دقیقش آماده شود!</div>
+
+          <div class="ob-map-search">
+            <input type="text" id="obMapSearch" placeholder="جستجوی شهر/منطقه یا پیست لینک Google Maps..." />
+            <button type="button" id="obMapSearchBtn" class="primary" style="padding:7px 12px;">🔍</button>
+            <button type="button" id="obMapGps" title="موقعیت فعلی من" style="padding:7px 10px;">📍</button>
+          </div>
+
+          <div id="obMapCanvas" class="ob-map-canvas"></div>
+
+          <div class="hint" id="obMapStats" style="font-weight:600;">روی گوشه‌های زمین در عکس ماهواره‌ای ضربه بزنید (۰ از حداقل ۳ گوشه)</div>
+
+          <div class="pill-row">
+            <button type="button" id="obMapRect">📐 کادر آماده</button>
+            <button type="button" id="obMapUndo">↩️ حذف آخرین گوشه</button>
+            <button type="button" id="obMapClear" class="danger">🗑️ پاک کردن</button>
+          </div>
+        </div>
+
+        <!-- STEP 3: Optional Name & Starter Items -->
+        <div id="obStep3" class="ob-step" style="display:none;">
+          <div class="card-title">تقریباً آماده است! (همه موارد اختیاری)</div>
+          <div class="field">
+            <label>نام پروژه (اختیاری)</label>
+            <input type="text" id="obProjName" placeholder="مثلاً: باغ کردان یا پذیرایی خانه جدید..." />
+          </div>
+
+          <div id="obGardenExtras" style="display:none;flex-direction:column;gap:8px;">
+            <div class="hint">اگر دوست دارید این عناصر اولیه را روی عکس هوایی زمین قرار دهیم (بعداً قابل جابجایی یا حذف هستند):</div>
+            <label class="ob-check"><input type="checkbox" id="obExVilla" /> <span>🏡 بنای ویلا</span></label>
+            <label class="ob-check"><input type="checkbox" id="obExPool" /> <span>🏊 استخر</span></label>
+            <label class="ob-check"><input type="checkbox" id="obExGazebo" /> <span>⛺ آلاچیق</span></label>
+            <label class="ob-check"><input type="checkbox" id="obExTrees" /> <span>🌳 چند درخت نمونه</span></label>
+          </div>
+        </div>
+
+        <!-- Wizard Footer -->
+        <div class="ob-footer">
+          <button type="button" id="obBtnPrev" style="display:none;">→ مرحله قبل</button>
+          <div style="flex:1;"></div>
+          <button type="button" id="obBtnNext" class="primary">مرحله بعد ←</button>
+          <button type="button" id="obBtnFinish" class="accent" style="display:none;">🚀 ساخت نقشه و شروع طراحی</button>
         </div>
       </div>
     </div>

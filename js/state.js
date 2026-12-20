@@ -93,6 +93,9 @@ export function createBlankPlan(name = 'نقشه جدید') {
 // Auto-upgrade any older saved plan so its 4 main hall walls become freely editable too
 export function ensureEditableWalls(plan) {
   if (!plan.walls) plan.walls = [];
+  if (plan.spaceType === 'garden' || plan.walls.some(w => String(w.id).startsWith('w-land-'))) {
+    return plan;
+  }
   const hasHallWall = plan.walls.some(w => w.id === 'w-hall-tv' || w.id === 'w-hall-top' || w.id === 'w-top');
   if (!hasHallWall && plan.room) {
     const rw = plan.room.w || 5.0, rh = plan.room.h || 11.3, ch = plan.room.ceilingH || 2.95;
@@ -104,6 +107,150 @@ export function ensureEditableWalls(plan) {
     );
   }
   return plan;
+}
+
+export function createPlanFromOnboarding(opts = {}) {
+  const spaceType = opts.spaceType || 'apartment';
+  const name = (opts.name || '').trim() || (
+    spaceType === 'garden' ? 'باغ و محوطه جدید'
+    : spaceType === 'villa' ? 'ویلای جدید'
+    : spaceType === 'office' ? 'دفتر کار جدید'
+    : 'نقشه جدید'
+  );
+
+  // === GARDEN / LAND FROM SATELLITE AERIAL MAP ===
+  if (spaceType === 'garden') {
+    const w = Math.max(4, +(opts.w || 25).toFixed(2));
+    const h = Math.max(4, +(opts.h || 35).toFixed(2));
+    const fenceH = +(opts.ceilingH || 2.4);
+    const poly = Array.isArray(opts.polygonMeters) && opts.polygonMeters.length >= 3
+      ? opts.polygonMeters
+      : [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
+
+    const walls = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % poly.length];
+      walls.push({
+        id: `w-land-${i + 1}`,
+        name: `دیوار ضلع ${i + 1}`,
+        x1: +a.x.toFixed(2),
+        y1: +a.y.toFixed(2),
+        x2: +b.x.toFixed(2),
+        y2: +b.y.toFixed(2),
+        thickness: 0.25,
+        height: fenceH,
+        color: '#dfd8cc'
+      });
+    }
+
+    const items = [];
+    const cx = +(w / 2).toFixed(2);
+    const cy = +(h / 2).toFixed(2);
+    const extras = opts.gardenExtras || {};
+    if (extras.villa) {
+      const vw = Math.min(9, Math.max(4, +(w * 0.34).toFixed(1)));
+      const vh = Math.min(7, Math.max(3.5, +(h * 0.24).toFixed(1)));
+      items.push({ id: 'villa-1', type: 'villa', name: 'بنای ویلا', x: cx, y: +(h * 0.24).toFixed(2), w: vw, h: vh, angle: 0, color: '#efe9df', stroke: '#7c6f60', visible: true, locked: false, z: 2 });
+    }
+    if (extras.pool) {
+      const pw = Math.min(4.5, Math.max(2.5, +(w * 0.18).toFixed(1)));
+      const ph = Math.min(8.5, Math.max(4, +(h * 0.24).toFixed(1)));
+      items.push({ id: 'pool-1', type: 'pool', name: 'استخر', x: +(w * 0.34).toFixed(2), y: +(h * 0.58).toFixed(2), w: pw, h: ph, angle: 0, color: '#38bdf8', stroke: '#0284c7', visible: true, locked: false, z: 1 });
+    }
+    if (extras.gazebo) {
+      items.push({ id: 'gazebo-1', type: 'gazebo', name: 'آلاچیق', x: +(w * 0.72).toFixed(2), y: +(h * 0.62).toFixed(2), w: 3.4, h: 3.4, angle: 0, color: '#b47b4e', stroke: '#6b4423', visible: true, locked: false, z: 2 });
+    }
+    if (extras.trees) {
+      const pts = [
+        [w * 0.14, h * 0.18], [w * 0.86, h * 0.20],
+        [w * 0.14, h * 0.80], [w * 0.84, h * 0.82]
+      ];
+      pts.forEach(([tx, ty], idx) => {
+        items.push({ id: `tree-${idx + 1}`, type: 'tree', name: `درخت ${idx + 1}`, x: +tx.toFixed(2), y: +ty.toFixed(2), w: 2.4, h: 2.4, angle: 0, color: '#2f6f44', stroke: '#1b4328', visible: true, locked: false, z: 3 });
+      });
+    }
+
+    return {
+      id: 'proj-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      name,
+      spaceType: 'garden',
+      updatedAt: new Date().toISOString(),
+      room: { w, h, ceilingH: fenceH },
+      groundImage: opts.groundImage || null,
+      geoMeta: opts.geoMeta || null,
+      snap: true,
+      showDims: true,
+      walls,
+      items
+    };
+  }
+
+  // === INTERIOR: APARTMENT / VILLA / OFFICE / BLANK ===
+  const w = Math.max(2.5, +(opts.w || 5.0).toFixed(2));
+  const h = Math.max(3.0, +(opts.h || 8.0).toFixed(2));
+  const ch = Math.max(2.4, +(opts.ceilingH || 2.95).toFixed(2));
+  const hasKitchen = Boolean(opts.hasKitchen);
+  const windowSide = opts.windowSide || 'right'; // 'right' | 'left' | 'top' | 'none'
+  const starterFurniture = Boolean(opts.starterFurniture);
+
+  const walls = [
+    { id: 'w-top',   name: 'دیوار بالا',  x1: 0, y1: 0, x2: w, y2: 0, thickness: 0.18, height: ch, color: '#f3f1ec' },
+    { id: 'w-right', name: 'دیوار راست',  x1: w, y1: 0, x2: w, y2: h, thickness: 0.18, height: ch, color: '#f3f1ec' },
+    { id: 'w-bot',   name: 'دیوار پایین', x1: 0, y1: h, x2: w, y2: h, thickness: 0.18, height: ch, color: '#f3f1ec' },
+    { id: 'w-left',  name: 'دیوار چپ',    x1: 0, y1: 0, x2: 0, y2: hasKitchen ? +(h * 0.48).toFixed(2) : h, thickness: 0.18, height: ch, color: '#f3f1ec' }
+  ];
+
+  const items = [];
+
+  if (hasKitchen) {
+    const kw = 3.0;
+    const kh = Math.max(3.2, +(h * 0.45).toFixed(2));
+    const ky1 = +(h - kh).toFixed(2);
+    walls.push(
+      { id: 'w-kit-top',  name: 'دیوار بالای آشپزخانه', x1: -kw, y1: ky1, x2: 0, y2: ky1, thickness: 0.16, height: ch, color: '#f3f1ec' },
+      { id: 'w-kit-left', name: 'دیوار چپ آشپزخانه',    x1: -kw, y1: ky1, x2: -kw, y2: h, thickness: 0.16, height: ch, color: '#f3f1ec' },
+      { id: 'w-kit-bot',  name: 'دیوار پایین آشپزخانه', x1: -kw, y1: h,   x2: 0,   y2: h, thickness: 0.16, height: ch, color: '#f3f1ec' }
+    );
+    items.push(
+      { id: 'zone-kitchen', type: 'zone-kitchen', name: 'آشپزخانه', x: +(-kw / 2).toFixed(2), y: +(ky1 + kh / 2).toFixed(2), w: kw, h: kh, angle: 0, color: '#f3ede3', stroke: '#9c9282', visible: true, locked: true, z: -2 },
+      { id: 'cab-stove', type: 'cabinet', name: 'کابینت گاز و سینک', x: +(-kw / 2).toFixed(2), y: +(h - 0.35).toFixed(2), w: +(kw - 0.15).toFixed(2), h: 0.65, angle: 0, color: '#d8cfc0', stroke: '#8c7d6b', visible: true, locked: false, z: 1 },
+      { id: 'island', type: 'island', name: 'جزیره آشپزخانه', x: -0.35, y: +(ky1 + kh * 0.48).toFixed(2), w: 0.90, h: Math.min(3.2, +(kh * 0.62).toFixed(2)), angle: 0, color: '#b47b4e', stroke: '#7a4f2d', visible: true, locked: false, z: 2 }
+    );
+  }
+
+  if (windowSide === 'right') {
+    items.push({ id: 'win-1', type: 'window-terrace', name: 'پنجره قدی', x: w, y: +(h * 0.45).toFixed(2), w: 0.18, h: Math.min(4.5, +(h * 0.5).toFixed(1)), angle: 0, color: '#0ea5e9', stroke: '#0369a1', visible: true, locked: false, z: 4 });
+  } else if (windowSide === 'left' && !hasKitchen) {
+    items.push({ id: 'win-1', type: 'window-terrace', name: 'پنجره قدی', x: 0, y: +(h * 0.45).toFixed(2), w: 0.18, h: Math.min(4.5, +(h * 0.5).toFixed(1)), angle: 0, color: '#0ea5e9', stroke: '#0369a1', visible: true, locked: false, z: 4 });
+  } else if (windowSide === 'top') {
+    items.push({ id: 'win-1', type: 'window-terrace', name: 'پنجره قدی', x: +(w / 2).toFixed(2), y: 0, w: Math.min(3.8, +(w * 0.65).toFixed(1)), h: 0.18, angle: 0, color: '#0ea5e9', stroke: '#0369a1', visible: true, locked: false, z: 4 });
+  }
+
+  if (starterFurniture) {
+    const cx = +(w / 2).toFixed(2);
+    const cy = +(h * 0.62).toFixed(2);
+    const rw = Math.min(2.5, Math.max(1.6, +(w - 1.8).toFixed(1)));
+    const rh = Math.min(3.5, Math.max(2.2, +(h * 0.36).toFixed(1)));
+    items.push(
+      { id: 'rug-main', type: 'rug', name: 'فرش نشیمن', x: cx, y: cy, w: rw, h: rh, angle: 0, color: '#ebe4d4', stroke: '#9b8d70', rugStyle: 'vintage-sage', visible: true, locked: false, z: 0 },
+      { id: 'tv-1', type: 'tv', name: 'میز تلویزیون', x: cx, y: +(h - 0.32).toFixed(2), w: Math.min(2.2, +(w * 0.45).toFixed(1)), h: 0.45, angle: 0, color: '#8c5a36', stroke: '#54351e', visible: true, locked: false, z: 2 },
+      { id: 'sofa-1', type: 'sofa', name: 'کاناپه ۳ نفره', x: cx, y: +(cy - rh / 2 - 0.35).toFixed(2), w: Math.min(2.25, +(w * 0.52).toFixed(1)), h: 0.92, angle: 0, color: '#f4f0e6', stroke: '#8c8070', visible: true, locked: false, z: 2 },
+      { id: 'coffee-1', type: 'coffee', name: 'میز وسط', x: cx, y: cy, w: 1.10, h: 0.75, angle: 0, color: '#c85a32', stroke: '#7a3b1e', visible: true, locked: false, z: 3 }
+    );
+  }
+
+  return {
+    id: 'proj-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    name,
+    spaceType,
+    updatedAt: new Date().toISOString(),
+    room: { w, h, ceilingH: ch },
+    snap: true,
+    showDims: true,
+    walls,
+    items
+  };
 }
 
 export const TEMPLATES = {
@@ -130,7 +277,13 @@ export const TEMPLATES = {
   'island':         { type: 'island', name: 'جزیره', w: 0.90, h: 2.80, color: '#b47b4e', stroke: '#7a4f2d', z: 2 },
   'cabinet':        { type: 'cabinet', name: 'کابینت', w: 2.40, h: 0.62, color: '#d8cfc0', stroke: '#8c7d6b', z: 1 },
   'radiator':       { type: 'radiator', name: 'رادیاتور', w: 1.20, h: 0.16, color: '#f8fafc', stroke: '#94a3b8', z: 3 },
-  'label':          { type: 'label', name: 'متن دلخواه', w: 1.60, h: 0.55, color: '#94a3b8', stroke: '#64748b', z: 5 }
+  'label':          { type: 'label', name: 'متن دلخواه', w: 1.60, h: 0.55, color: '#94a3b8', stroke: '#64748b', z: 5 },
+  // Garden & Landscape items
+  'pool':           { type: 'pool', name: 'استخر', w: 4.0, h: 8.0, color: '#38bdf8', stroke: '#0284c7', z: 1 },
+  'gazebo':         { type: 'gazebo', name: 'آلاچیق', w: 3.5, h: 3.5, color: '#b47b4e', stroke: '#6b4423', z: 2 },
+  'tree':           { type: 'tree', name: 'درخت باغی', w: 2.4, h: 2.4, color: '#2f6f44', stroke: '#1b4328', z: 3 },
+  'villa':          { type: 'villa', name: 'بنای ویلا', w: 8.0, h: 6.0, color: '#efe9df', stroke: '#7c6f60', z: 2 },
+  'path':           { type: 'path', name: 'مسیر سنگفرش', w: 1.6, h: 5.0, color: '#d6cfc2', stroke: '#948b7c', z: 0 }
 };
 
 // Base64 UTF-8 URL Share Codec (works offline / zero-server too!)

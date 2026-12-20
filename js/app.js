@@ -5,6 +5,7 @@ import { Editor2D } from './editor2d.js';
 import { Viewer3D } from './viewer3d.js';
 import { CloudService } from './cloud.js';
 import { getAISettings, saveAISettings, generateRealRender, buildArchitecturalPrompt, MANAGED_RENDER_PROXY_URL } from './ai-render.js';
+import { initOnboarding } from './onboarding.js';
 
 const cloud = new CloudService();
 let projects = [];
@@ -680,12 +681,23 @@ document.getElementById('btnNewDefaultProj').onclick = async () => {
   closeModal('modalProjects');
   showToast('نقشه جدید ساخته شد');
 };
-document.getElementById('btnNewBlankProj').onclick = async () => {
-  const np = createBlankPlan('نقشه خام ' + (projects.length + 1));
-  await cloud.saveProject(np);
-  loadPlanIntoWorkspace(np);
+const onboarding = initOnboarding({
+  onCreatePlan: async newPlan => {
+    await cloud.saveProject(newPlan);
+    loadPlanIntoWorkspace(newPlan);
+    if (viewer3D.initialized) {
+      viewer3D.setCameraPreset('orbit', newPlan);
+    }
+    showToast(newPlan.spaceType === 'garden' ? 'زمین باغ با عکس هوایی آماده شد! 🛰️🌳' : 'نقشه جدید آماده شد! ✅');
+  },
+  onClose: () => closeModal('modalOnboarding'),
+  showToast
+});
+
+document.getElementById('btnNewBlankProj').onclick = () => {
   closeModal('modalProjects');
-  showToast('نقشه خام آماده شد — با «رسم دیوار» شروع کنید!');
+  onboarding.open();
+  openModal('modalOnboarding');
 };
 document.getElementById('btnRenameProj').onclick = async () => {
   const nm = document.getElementById('inRenameProj').value.trim();

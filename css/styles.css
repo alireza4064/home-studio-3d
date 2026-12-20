@@ -607,6 +607,56 @@ button.active { background: var(--primary); border-color: var(--primary); color:
 .render-preview { width: 100%; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); overflow: hidden; }
 .render-preview img { width: 100%; height: auto; display: block; }
 #aiSnapPreview { width: 100%; height: 185px; object-fit: cover; object-position: center; }
+
+/* === OPTIONAL ONBOARDING WIZARD & SATELLITE MAP PICKER === */
+.modal-wide { max-width: 580px; }
+.ob-step { display: flex; flex-direction: column; gap: 11px; }
+.ob-type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.ob-type-card {
+  display: flex; flex-direction: column; align-items: flex-start; text-align: right;
+  gap: 4px; padding: 13px 12px; border-radius: 16px;
+  background: var(--surface-2); border: 1.5px solid var(--border);
+  cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.12s;
+}
+.ob-type-card:hover { border-color: var(--primary); }
+.ob-type-card.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+.ob-ico { font-size: 22px; line-height: 1; margin-bottom: 2px; }
+.ob-type-card b { font-size: 13px; color: var(--text); }
+.ob-type-card small { font-size: 11px; color: var(--muted); line-height: 1.4; font-weight: 400; }
+.ob-blank-link {
+  width: 100%; justify-content: center; font-size: 12px;
+  border-style: dashed; background: transparent; color: var(--muted);
+}
+.ob-check {
+  display: flex; align-items: center; gap: 8px; padding: 9px 11px;
+  border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 12.5px; cursor: pointer;
+}
+.ob-check input { width: 16px; height: 16px; accent-color: var(--primary); }
+.ob-map-search { display: flex; gap: 6px; }
+.ob-map-search input {
+  flex: 1; padding: 9px 11px; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--text); font-family: inherit; font-size: 12.5px; outline: none;
+}
+.ob-map-canvas {
+  width: 100%; height: 290px; border-radius: 16px; overflow: hidden;
+  border: 1.5px solid var(--border-strong); background: #263626; z-index: 1;
+}
+.ob-map-dot span {
+  display: flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: #ff6b35; color: #fff; font-size: 11px; font-weight: 800;
+  border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+}
+.ob-footer {
+  display: flex; align-items: center; gap: 8px;
+  padding-top: 8px; border-top: 1px solid var(--border);
+}
 .badge-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
 
 /* Toast */
