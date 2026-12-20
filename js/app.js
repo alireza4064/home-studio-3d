@@ -1,0 +1,733 @@
+// Main App Controller — Connects 2D Editor, 3D Viewer, Cloud/Local Profiles, Sharing & Real AI Render
+
+import { createDefaultPlan, createBlankPlan, TEMPLATES, DEFAULT_REFS } from './js/state.js';
+import { Editor2D } from './js/editor2d.js';
+import { Viewer3D } from './js/viewer3d.js';
+import { CloudService } from './js/cloud.js';
+import { getAISettings, saveAISettings, generateRealRender } from './js/ai-render.js';
+
+const cloud = new CloudService();
+let projects = [];
+let plan = createDefaultPlan();
+let history = [JSON.stringify(plan)];
+let historyIdx = 0;
+
+let viewMode = '2d'; // '2d' | '3d'
+let activeTab = 'rug';
+let authMode = 'login'; // 'login' | 'signup'
+let refGallery = [...DEFAULT_REFS];
+let selectedRefs = new Set(['ref-1', 'ref-2', 'ref-5', 'ref-6']);
+let currentSnapUrl = '';
+
+const toastEl = document.getElementById('toast');
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastEl._t);
+  toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+
+// === INIT 2D & 3D ===
+const canvas2D = document.getElementById('planCanvas');
+const container3D = document.getElementById('viewer3dContainer');
+
+const editor2D = new Editor2D(canvas2D, {
+  getState: () => plan,
+  onSelect: sel => { syncUI(); },
+  onChange: () => { syncRugStats(); syncEditorPanel(); },
+  onCommit: () => { commitChange(); },
+  onZoomChange: z => { document.getElementById('zoomLabel').textContent = `${Math.round(z * 100)}%`; },
+  onToast: showToast
+});
+
+const viewer3D = new Viewer3D(container3D);
+
+function commitChange() {
+  const snap = JSON.stringify(plan);
+  if (snap !== history[historyIdx]) {
+    history = history.slice(0, historyIdx + 1);
+    history.push(snap);
+    if (history.length > 40) history.shift();
+    historyIdx = history.length - 1;
+  }
+  updateUndoBtns();
+  cloud.saveProject(plan);
+  if (viewMode === '3d') viewer3D.rebuild(plan);
+}
+
+function updateUndoBtns() {
+  document.getElementById('btnUndo').disabled = historyIdx <= 0;
+  document.getElementById('btnRedo').disabled = historyIdx >= history.length - 1;
+}
+
+function loadPlanIntoWorkspace(newPlan) {
+  plan = newPlan;
+  if (!plan.walls) plan.walls = [];
+  history = [JSON.stringify(plan)];
+  historyIdx = 0;
+  editor2D.setSelected(plan.items[0] ? { kind: 'item', id: plan.items.find(i => i.type === 'rug')?.id || plan.items[0].id } : null);
+  syncUI();
+  editor2D.fitView();
+  if (viewMode === '3d') {
+    viewer3D.rebuild(plan);
+    viewer3D.setCameraPreset('orbit', plan);
+  }
+}
+
+// === VIEW MODE SWITCHER (2D / 3D / Real AI) ===
+function setViewMode(m) {
+  viewMode = m;
+  document.getElementById('mode2D').classList.toggle('active', m === '2d');
+  document.getElementById('mode3D').classList.toggle('active', m === '3d');
+  document.getElementById('hud2D').style.display = m === '2d' ? 'flex' : 'none';
+  document.getElementById('selectedBar').style.display = m === '2d' ? '' : 'none';
+  document.getElementById('cam3dBar').classList.toggle('active', m === '3d');
+  container3D.classList.toggle('active', m === '3d');
+  canvas2D.style.display = m === '2d' ? 'block' : 'none';
+
+  if (m === '3d') {
+    viewer3D.init();
+    viewer3D.setDark(document.body.classList.contains('dark'));
+    viewer3D.resize();
+    viewer3D.rebuild(plan);
+    viewer3D.setCameraPreset('eye-dining', plan);
+  } else {
+    editor2D.resize();
+  }
+}
+
+document.getElementById('mode2D').onclick = () => setViewMode('2d');
+document.getElementById('mode3D').onclick = () => setViewMode('3d');
+document.getElementById('modeReal').onclick = () => openRealStudio();
+document.getElementById('btnSnapToReal').onclick = () => openRealStudio();
+
+// 3D Camera Presets
+document.querySelectorAll('[data-cam]').forEach(btn => {
+  btn.onclick = () => viewer3D.setCameraPreset(btn.dataset.cam, plan);
+});
+document.getElementById('btnToggleCeiling').onclick = e => {
+  const next = !viewer3D.showCeiling;
+  viewer3D.setCeilingVisible(next, plan);
+  e.target.textContent = next ? 'سقف: روشن' : 'سقف: خاموش';
+};
+
+// === 2D TOOLS ===
+function setTool2D(t) {
+  const next = editor2D.tool === t ? 'select' : t;
+  editor2D.setTool(next);
+  document.getElementById('btnWallTool').classList.toggle('active', next === 'wall');
+  document.getElementById('btnMeasure').classList.toggle('active', next === 'measure');
+  if (next === 'wall') {
+    showToast('برای رسم دیوار، انگشت یا ماوس رو از نقطه شروع تا پایان بکشید 🧱');
+    if (window.innerWidth <= 880) document.getElementById('sidebar').classList.remove('open');
+  } else if (next === 'measure') {
+    showToast('بین دو نقطه بکشید تا فاصله دقیق نمایش داده بشه 📏');
+  }
+}
+document.getElementById('btnWallTool').onclick = () => setTool2D('wall');
+document.getElementById('btnWallToolPanel').onclick = () => { if (viewMode !== '2d') setViewMode('2d'); setTool2D('wall'); };
+document.getElementById('btnMeasure').onclick = () => setTool2D('measure');
+
+document.getElementById('btnZoomIn').onclick = () => editor2D.setZoom(editor2D.zoom + 0.15);
+document.getElementById('btnZoomOut').onclick = () => editor2D.setZoom(editor2D.zoom - 0.15);
+document.getElementById('btnZoomFit').onclick = () => editor2D.fitView();
+document.getElementById('chkSnap').onchange = e => { plan.snap = e.target.checked; commitChange(); };
+document.getElementById('chkDims').onchange = e => { plan.showDims = e.target.checked; commitChange(); editor2D.draw(); };
+
+// Undo / Redo
+document.getElementById('btnUndo').onclick = () => {
+  if (historyIdx > 0) {
+    historyIdx--;
+    plan = JSON.parse(history[historyIdx]);
+    syncUI(); editor2D.draw();
+    if (viewMode === '3d') viewer3D.rebuild(plan);
+  }
+};
+document.getElementById('btnRedo').onclick = () => {
+  if (historyIdx < history.length - 1) {
+    historyIdx++;
+    plan = JSON.parse(history[historyIdx]);
+    syncUI(); editor2D.draw();
+    if (viewMode === '3d') viewer3D.rebuild(plan);
+  }
+};
+
+// Theme
+document.getElementById('btnTheme').onclick = () => {
+  document.body.classList.toggle('dark');
+  const isDark = document.body.classList.contains('dark');
+  document.getElementById('btnTheme').textContent = isDark ? '☀️' : '🌙';
+  editor2D.draw();
+  viewer3D.setDark(isDark);
+};
+
+// === TABS & MOBILE BOTTOM SHEET ===
+const sidebar = document.getElementById('sidebar');
+const TAB_TITLES = { rug: '🧶 تنظیمات فرش', furn: '🛋️ مبلمان و دکور', arch: '🧱 معماری و رسم دیوار', edit: '✏️ ویرایش و لایه‌ها' };
+function openTab(tabName, openSheetOnMobile = true) {
+  activeTab = tabName;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+  document.querySelectorAll('.mnav-btn').forEach(b => b.classList.toggle('active', b.dataset.mtab === tabName));
+  document.querySelectorAll('.tab-panel').forEach(p => p.style.display = p.id === 'tab-' + tabName ? 'flex' : 'none');
+  document.getElementById('mobileSheetTitle').textContent = TAB_TITLES[tabName];
+  if (openSheetOnMobile && window.innerWidth <= 880) sidebar.classList.add('open');
+}
+document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => openTab(b.dataset.tab, false));
+document.querySelectorAll('.mnav-btn').forEach(b => b.onclick = () => {
+  if (sidebar.classList.contains('open') && activeTab === b.dataset.mtab) {
+    sidebar.classList.remove('open');
+    b.classList.remove('active');
+  } else {
+    openTab(b.dataset.mtab, true);
+  }
+});
+document.getElementById('btnCloseSheet').onclick = () => {
+  sidebar.classList.remove('open');
+  document.querySelectorAll('.mnav-btn').forEach(b => b.classList.remove('active'));
+};
+
+// === UI SYNC ===
+function getMainRug() {
+  return plan.items.find(i => i.id === 'rug-main') || plan.items.find(i => i.type === 'rug');
+}
+
+function syncRugStats() {
+  const rug = getMainRug();
+  if (!rug) return;
+  document.getElementById('chkRugVisible').checked = rug.visible !== false;
+  document.getElementById('inRugW').value = rug.w;
+  document.getElementById('inRugH').value = rug.h;
+  const effW = Math.abs(rug.angle % 180) === 90 ? rug.h : rug.w;
+  const effH = Math.abs(rug.angle % 180) === 90 ? rug.w : rug.h;
+  document.getElementById('stArea').textContent = `${(effW * effH).toFixed(2)} m²`;
+  document.getElementById('stWidthPct').textContent = `${Math.round((effW / plan.room.w) * 100)}%`;
+  document.getElementById('stLeft').textContent = `${Math.round((rug.x - effW / 2) * 100)} cm`;
+  document.getElementById('stRight').textContent = `${Math.round((plan.room.w - (rug.x + effW / 2)) * 100)} cm`;
+  document.getElementById('stBottom').textContent = `${Math.round((plan.room.h - (rug.y + effH / 2)) * 100)} cm`;
+
+  let adv = '';
+  if (effW < 2.2) adv = '⚠️ عرض فرش کمه؛ پایه‌های مبل‌ها روی فرش قرار نمی‌گیرن.';
+  else if (effW <= 2.75 && effH >= 3.2) adv = '✅ تعادل طلایی: پایه‌های جلوی مبل‌ها روی فرش میان و حاشیه سرامیک دلباز می‌مونه.';
+  else if (effW <= 3.3) adv = '✨ پوشش گرم‌تر و پرتر: مبل‌ها تا نیمه روی فرش میرن.';
+  else adv = '⚠️ فرش خیلی به لبه‌های پنجره و جزیره چسبیده؛ ۹۰ درجه بچرخونیدش.';
+  document.getElementById('rugAdvice').textContent = adv;
+
+  document.querySelectorAll('[data-rug-preset]').forEach(btn => {
+    const [pw, ph] = btn.dataset.rugPreset.split(',').map(Number);
+    const m = (Math.abs(rug.w - pw) < 0.05 && Math.abs(rug.h - ph) < 0.05) || (Math.abs(rug.w - ph) < 0.05 && Math.abs(rug.h - pw) < 0.05);
+    btn.classList.toggle('active', m);
+  });
+  document.querySelectorAll('#rugThemeSwatches .color-dot').forEach(d => {
+    d.classList.toggle('active', d.dataset.rugStyle === (rug.rugStyle || 'vintage-sage'));
+  });
+}
+
+function syncEditorPanel() {
+  const sel = editor2D.selected;
+  const bar = document.getElementById('selectedBar');
+  const itemC = document.getElementById('edItemControls');
+  const wallC = document.getElementById('edWallControls');
+  const emptyH = document.getElementById('edEmptyHint');
+  const lockBtn = document.getElementById('edLockBtn');
+
+  itemC.style.display = 'none';
+  wallC.style.display = 'none';
+  lockBtn.style.display = 'none';
+
+  if (!sel) {
+    bar.classList.add('hidden');
+    emptyH.style.display = 'block';
+    document.getElementById('edTitle').textContent = 'یک وسیله یا دیوار انتخاب کنید';
+    return;
+  }
+
+  emptyH.style.display = 'none';
+  if (sel.kind === 'wall') {
+    const wl = (plan.walls || []).find(w => w.id === sel.id);
+    if (!wl) return;
+    const len = Math.hypot(wl.x2 - wl.x1, wl.y2 - wl.y1);
+    bar.classList.remove('hidden');
+    document.getElementById('selBarName').textContent = `🧱 دیوار (${len.toFixed(2)}m)`;
+    wallC.style.display = 'flex';
+    document.getElementById('edTitle').textContent = 'ویرایش دیوار';
+    document.getElementById('edWallLen').value = len.toFixed(2);
+    document.getElementById('edWallThick').value = (wl.thickness || 0.16).toFixed(2);
+    document.getElementById('edWallH').value = (wl.height || plan.room.ceilingH || 2.95).toFixed(2);
+    return;
+  }
+
+  const it = plan.items.find(i => i.id === sel.id);
+  if (!it) return;
+  bar.classList.remove('hidden');
+  document.getElementById('selBarName').textContent = `${it.locked ? '🔒 ' : ''}${it.name} (${it.w.toFixed(2)}×${it.h.toFixed(2)}m)`;
+  document.getElementById('qLock').textContent = it.locked ? '🔒 باز کن' : '🔓 قفل';
+  lockBtn.style.display = 'inline-flex';
+  lockBtn.textContent = it.locked ? '🔒 قفل' : '🔓 آزاد';
+  itemC.style.display = 'flex';
+  document.getElementById('edTitle').textContent = it.name;
+  document.getElementById('edName').value = it.name;
+  document.getElementById('edW').value = it.w;
+  document.getElementById('edH').value = it.h;
+  document.getElementById('edAngle').value = it.angle || 0;
+  document.getElementById('edAngleVal').textContent = `${it.angle || 0}°`;
+  document.getElementById('edX').value = it.x.toFixed(2);
+  document.getElementById('edY').value = it.y.toFixed(2);
+}
+
+function syncItemList() {
+  const list = document.getElementById('itemList');
+  const walls = plan.walls || [];
+  document.getElementById('itemCount').textContent = plan.items.length + walls.length;
+  list.innerHTML = '';
+
+  for (const wl of walls) {
+    const len = Math.hypot(wl.x2 - wl.x1, wl.y2 - wl.y1);
+    const row = document.createElement('div');
+    row.className = 'item-row' + (editor2D.selected?.kind === 'wall' && editor2D.selected.id === wl.id ? ' selected' : '');
+    row.innerHTML = `<div style="display:flex;align-items:center;gap:8px;"><span class="swatch" style="background:#334155"></span><span style="font-weight:600;">🧱 دیوار</span></div><span style="font-size:11px;color:var(--muted);direction:ltr;">${len.toFixed(2)}m</span>`;
+    row.onclick = () => { editor2D.setSelected({ kind: 'wall', id: wl.id }); syncUI(); };
+    list.appendChild(row);
+  }
+  for (const it of plan.items) {
+    const row = document.createElement('div');
+    row.className = 'item-row' + (editor2D.selected?.kind === 'item' && editor2D.selected.id === it.id ? ' selected' : '');
+    row.innerHTML = `<div style="display:flex;align-items:center;gap:8px;min-width:0;"><span class="swatch" style="background:${it.color}"></span><span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.locked ? '🔒 ' : ''}${it.name}</span></div><span style="font-size:11px;color:var(--muted);direction:ltr;flex-shrink:0;">${it.w.toFixed(2)}×${it.h.toFixed(2)}m</span>`;
+    row.onclick = () => { editor2D.setSelected({ kind: 'item', id: it.id }); syncUI(); };
+    list.appendChild(row);
+  }
+}
+
+function syncUI() {
+  document.getElementById('projNameText').textContent = plan.name || 'نقشه';
+  document.getElementById('inRoomW').value = plan.room.w;
+  document.getElementById('inRoomH').value = plan.room.h;
+  document.getElementById('inCeilH').value = plan.room.ceilingH || 2.95;
+  document.getElementById('chkSnap').checked = plan.snap;
+  document.getElementById('chkDims').checked = plan.showDims;
+  syncRugStats();
+  syncEditorPanel();
+  syncItemList();
+  updateUndoBtns();
+}
+
+// === RUG, ITEM & WALL CONTROLS ===
+document.querySelectorAll('[data-rug-preset]').forEach(btn => {
+  btn.onclick = () => {
+    const rug = getMainRug(); if (!rug) return;
+    const [pw, ph] = btn.dataset.rugPreset.split(',').map(Number);
+    const wasH = rug.w > rug.h;
+    rug.w = wasH ? ph : pw; rug.h = wasH ? pw : ph; rug.visible = true;
+    editor2D.setSelected({ kind: 'item', id: rug.id });
+    commitChange(); syncUI(); editor2D.draw();
+  };
+});
+document.querySelectorAll('#rugThemeSwatches .color-dot').forEach(d => {
+  d.onclick = () => {
+    const rug = getMainRug(); if (!rug) return;
+    rug.rugStyle = d.dataset.rugStyle;
+    commitChange(); syncRugStats(); editor2D.draw();
+  };
+});
+document.getElementById('chkRugVisible').onchange = e => { const r = getMainRug(); if (r) { r.visible = e.target.checked; commitChange(); editor2D.draw(); } };
+document.getElementById('btnRugSwap').onclick = () => { const r = getMainRug(); if (r) { [r.w, r.h] = [r.h, r.w]; commitChange(); syncUI(); editor2D.draw(); } };
+document.getElementById('btnRugCenter').onclick = () => { const r = getMainRug(); if (r) { r.x = +(plan.room.w / 2).toFixed(2); r.y = +(plan.room.h - 2.95).toFixed(2); commitChange(); syncUI(); editor2D.draw(); } };
+document.getElementById('inRugW').oninput = e => { const r = getMainRug(), v = parseFloat(e.target.value); if (r && v > 0.3) { r.w = v; commitChange(); syncRugStats(); editor2D.draw(); } };
+document.getElementById('inRugH').oninput = e => { const r = getMainRug(), v = parseFloat(e.target.value); if (r && v > 0.3) { r.h = v; commitChange(); syncRugStats(); editor2D.draw(); } };
+document.getElementById('btnAddSecondRug').onclick = () => addTemplate('rug-dining');
+
+function addTemplate(key) {
+  const t = TEMPLATES[key]; if (!t) return;
+  const it = { ...t, id: key + '-' + Date.now(), x: t.x ?? +(plan.room.w / 2).toFixed(2), y: t.y ?? +(plan.room.h / 2).toFixed(2), angle: 0, visible: true, locked: false };
+  plan.items.push(it);
+  editor2D.setSelected({ kind: 'item', id: it.id });
+  commitChange(); syncUI(); editor2D.draw();
+  showToast(`«${it.name}» اضافه شد`);
+  if (window.innerWidth <= 880) sidebar.classList.remove('open');
+}
+document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => addTemplate(b.dataset.add));
+
+// Selected item edits
+document.getElementById('edName').oninput = e => { const it = plan.items.find(i => i.id === editor2D.selected?.id); if (it) { it.name = e.target.value; commitChange(); syncItemList(); editor2D.draw(); } };
+document.getElementById('edW').oninput = e => { const it = plan.items.find(i => i.id === editor2D.selected?.id), v = parseFloat(e.target.value); if (it && v >= 0.1) { it.w = v; commitChange(); syncRugStats(); editor2D.draw(); } };
+document.getElementById('edH').oninput = e => { const it = plan.items.find(i => i.id === editor2D.selected?.id), v = parseFloat(e.target.value); if (it && v >= 0.1) { it.h = v; commitChange(); syncRugStats(); editor2D.draw(); } };
+document.getElementById('edAngle').oninput = e => { const it = plan.items.find(i => i.id === editor2D.selected?.id); if (it) { it.angle = Number(e.target.value); document.getElementById('edAngleVal').textContent = `${it.angle}°`; commitChange(); editor2D.draw(); } };
+document.getElementById('edX').oninput = e => { const it = plan.items.find(i => i.id === editor2D.selected?.id), v = parseFloat(e.target.value); if (it && !isNaN(v)) { it.x = v; commitChange(); editor2D.draw(); } };
+document.getElementById('edY').oninput = e => { const it = plan.items.find(i => i.id === editor2D.selected?.id), v = parseFloat(e.target.value); if (it && !isNaN(v)) { it.y = v; commitChange(); editor2D.draw(); } };
+
+// Selected wall edits
+document.getElementById('edWallLen').oninput = e => {
+  const wl = (plan.walls || []).find(w => w.id === editor2D.selected?.id);
+  const newLen = parseFloat(e.target.value);
+  if (!wl || isNaN(newLen) || newLen < 0.2) return;
+  const ang = Math.atan2(wl.y2 - wl.y1, wl.x2 - wl.x1);
+  wl.x2 = +(wl.x1 + Math.cos(ang) * newLen).toFixed(2);
+  wl.y2 = +(wl.y1 + Math.sin(ang) * newLen).toFixed(2);
+  commitChange(); syncItemList(); editor2D.draw();
+};
+document.getElementById('edWallThick').oninput = e => {
+  const wl = (plan.walls || []).find(w => w.id === editor2D.selected?.id), v = parseFloat(e.target.value);
+  if (wl && v >= 0.06) { wl.thickness = v; commitChange(); editor2D.draw(); }
+};
+document.getElementById('edWallH').oninput = e => {
+  const wl = (plan.walls || []).find(w => w.id === editor2D.selected?.id), v = parseFloat(e.target.value);
+  if (wl && v >= 0.5) { wl.height = v; commitChange(); }
+};
+
+function deleteSelected() {
+  const sel = editor2D.selected; if (!sel) return;
+  if (sel.kind === 'wall') plan.walls = (plan.walls || []).filter(w => w.id !== sel.id);
+  else plan.items = plan.items.filter(i => i.id !== sel.id);
+  editor2D.setSelected(null);
+  commitChange(); syncUI(); editor2D.draw();
+}
+function rotateSelected(deg) {
+  if (editor2D.selected?.kind !== 'item') return;
+  const it = plan.items.find(i => i.id === editor2D.selected.id);
+  if (!it || it.locked) return;
+  if (deg === 90 && (it.angle || 0) % 90 === 0) [it.w, it.h] = [it.h, it.w];
+  else { it.angle = ((it.angle || 0) + deg) % 360; if (it.angle > 180) it.angle -= 360; }
+  commitChange(); syncUI(); editor2D.draw();
+}
+function toggleLock() {
+  if (editor2D.selected?.kind !== 'item') return;
+  const it = plan.items.find(i => i.id === editor2D.selected.id);
+  if (!it) return;
+  it.locked = !it.locked;
+  commitChange(); syncUI(); editor2D.draw();
+}
+function dupSelected() {
+  if (editor2D.selected?.kind !== 'item') return;
+  const it = plan.items.find(i => i.id === editor2D.selected.id);
+  if (!it) return;
+  const cp = { ...it, id: 'cp-' + Date.now(), name: it.name + ' ۲', x: +(it.x + 0.4).toFixed(2), y: +(it.y + 0.4).toFixed(2), locked: false };
+  plan.items.push(cp);
+  editor2D.setSelected({ kind: 'item', id: cp.id });
+  commitChange(); syncUI(); editor2D.draw();
+}
+
+document.getElementById('qEdit').onclick = () => openTab('edit', true);
+document.getElementById('qRot90').onclick = () => rotateSelected(90);
+document.getElementById('edRot90').onclick = () => rotateSelected(90);
+document.getElementById('qRot15').onclick = () => rotateSelected(15);
+document.getElementById('qLock').onclick = toggleLock;
+document.getElementById('edLockBtn').onclick = toggleLock;
+document.getElementById('qDup').onclick = dupSelected;
+document.getElementById('edDup').onclick = dupSelected;
+document.getElementById('qDel').onclick = deleteSelected;
+document.getElementById('edDel').onclick = deleteSelected;
+document.getElementById('edWallDel').onclick = deleteSelected;
+
+document.getElementById('inRoomW').oninput = e => { const v = parseFloat(e.target.value); if (v >= 2) { plan.room.w = v; commitChange(); syncRugStats(); editor2D.draw(); } };
+document.getElementById('inRoomH').oninput = e => { const v = parseFloat(e.target.value); if (v >= 3) { plan.room.h = v; commitChange(); syncRugStats(); editor2D.draw(); } };
+document.getElementById('inCeilH').oninput = e => { const v = parseFloat(e.target.value); if (v >= 2) { plan.room.ceilingH = v; commitChange(); } };
+
+// Layouts
+document.getElementById('btnLayoutParallel').onclick = () => {
+  const s1 = plan.items.find(i => i.id === 'sofa-console'), s2 = plan.items.find(i => i.id === 'sofa-2');
+  const a1 = plan.items.find(i => i.id === 'arm-1'), a2 = plan.items.find(i => i.id === 'arm-2');
+  if (s1) { s1.x = plan.room.w - 0.75; s1.y = plan.room.h - 2.95; s1.w = 0.92; s1.h = 2.75; s1.angle = 0; }
+  if (s2) { s2.x = 1.05; s2.y = plan.room.h - 2.95; s2.w = 0.92; s2.h = 2.25; s2.angle = 0; }
+  if (a1) { a1.x = 1.85; a1.y = plan.room.h - 4.95; a1.angle = -15; }
+  if (a2) { a2.x = 3.35; a2.y = plan.room.h - 4.95; a2.angle = 15; }
+  commitChange(); syncUI(); editor2D.draw(); showToast('چیدمان روبروی هم اعمال شد');
+};
+document.getElementById('btnLayoutL').onclick = () => {
+  const s1 = plan.items.find(i => i.id === 'sofa-console'), s2 = plan.items.find(i => i.id === 'sofa-2');
+  const a1 = plan.items.find(i => i.id === 'arm-1'), a2 = plan.items.find(i => i.id === 'arm-2');
+  if (s1) { s1.x = plan.room.w - 0.75; s1.y = plan.room.h - 2.95; s1.w = 0.92; s1.h = 2.75; s1.angle = 0; }
+  if (s2) { s2.x = plan.room.w / 2 + 0.1; s2.y = plan.room.h - 4.85; s2.w = 2.25; s2.h = 0.92; s2.angle = 0; }
+  if (a1) { a1.x = 1.25; a1.y = plan.room.h - 3.45; a1.angle = -22; }
+  if (a2) { a2.x = 1.25; a2.y = plan.room.h - 2.30; a2.angle = 18; }
+  commitChange(); syncUI(); editor2D.draw(); showToast('چیدمان ال‌شکل باز اعمال شد');
+};
+
+// === MODALS HELPER ===
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeModal(b.dataset.close));
+document.querySelectorAll('.modal-backdrop').forEach(m => m.onclick = e => { if (e.target === m) m.classList.remove('open'); });
+
+// === AUTH & CLOUD MODAL ===
+function syncAuthUI() {
+  const u = cloud.user;
+  document.getElementById('authLabel').textContent = u ? u.name : 'ورود';
+  document.getElementById('cloudStatusBadge').textContent = cloud.mode === 'cloud'
+    ? '☁️ متصل به دیتابیس ابری Supabase'
+    : '💾 حالت پروفایل محلی (آماده اتصال به Supabase)';
+  document.getElementById('authLoggedIn').style.display = u ? 'flex' : 'none';
+  document.getElementById('authFormWrap').style.display = u ? 'none' : 'flex';
+  if (u) {
+    document.getElementById('profName').textContent = u.name;
+    document.getElementById('profEmail').textContent = `${u.email} (${u.mode === 'cloud' ? 'ابری' : 'پروفایل محلی'})`;
+  }
+  const sbCfg = cloud.getSupabaseConfig();
+  document.getElementById('inSbUrl').value = sbCfg.url;
+  document.getElementById('inSbKey').value = sbCfg.anonKey;
+}
+
+document.getElementById('btnAuth').onclick = () => { syncAuthUI(); openModal('modalAuth'); };
+document.getElementById('btnToggleSbSetup').onclick = () => {
+  const box = document.getElementById('sbSetupBox');
+  box.style.display = box.style.display === 'none' ? 'flex' : 'none';
+};
+document.getElementById('btnSaveSb').onclick = async () => {
+  cloud.saveSupabaseConfig(document.getElementById('inSbUrl').value, document.getElementById('inSbKey').value);
+  await cloud.init();
+  syncAuthUI();
+  showToast(cloud.mode === 'cloud' ? 'اتصال به Supabase برقرار شد ☁️' : 'تنظیمات ذخیره شد');
+};
+
+document.getElementById('authTabLogin').onclick = () => {
+  authMode = 'login';
+  document.getElementById('authTabLogin').classList.add('active');
+  document.getElementById('authTabSignup').classList.remove('active');
+  document.getElementById('authNameField').style.display = 'none';
+  document.getElementById('btnAuthSubmit').textContent = 'ورود به پروفایل';
+};
+document.getElementById('authTabSignup').onclick = () => {
+  authMode = 'signup';
+  document.getElementById('authTabSignup').classList.add('active');
+  document.getElementById('authTabLogin').classList.remove('active');
+  document.getElementById('authNameField').style.display = 'flex';
+  document.getElementById('btnAuthSubmit').textContent = 'ساخت پروفایل جدید';
+};
+document.getElementById('btnAuthSubmit').onclick = async () => {
+  const msg = document.getElementById('authMsg');
+  msg.textContent = '';
+  try {
+    const email = document.getElementById('authEmail').value;
+    const pass = document.getElementById('authPass').value;
+    const name = document.getElementById('authName').value;
+    if (authMode === 'signup') await cloud.signUp(email, pass, name);
+    else await cloud.signIn(email, pass);
+    projects = await cloud.listProjects();
+    loadPlanIntoWorkspace(projects[0]);
+    syncAuthUI();
+    closeModal('modalAuth');
+    showToast(`خوش اومدید ${cloud.user?.name || ''} ✅`);
+  } catch (err) {
+    msg.textContent = err.message || 'خطا در ورود';
+  }
+};
+document.getElementById('btnSignOut').onclick = async () => {
+  await cloud.signOut();
+  projects = await cloud.listProjects();
+  loadPlanIntoWorkspace(projects[0]);
+  syncAuthUI();
+  showToast('از حساب خارج شدید');
+};
+
+// === MULTI-PROJECT MANAGER ===
+async function renderProjectsList() {
+  projects = await cloud.listProjects();
+  document.getElementById('inRenameProj').value = plan.name;
+  const list = document.getElementById('projectsList');
+  list.innerHTML = '';
+  for (const p of projects) {
+    const row = document.createElement('div');
+    row.className = 'item-row' + (p.id === plan.id ? ' selected' : '');
+    row.innerHTML = `
+      <div style="min-width:0;">
+        <div style="font-weight:700;">${p.name}</div>
+        <div class="hint">${p.room.w}×${p.room.h} متر • ${(p.items || []).length} وسیله</div>
+      </div>
+      <div style="display:flex;gap:4px;">
+        <button class="open-btn" style="padding:4px 8px;">باز کردن</button>
+        ${projects.length > 1 ? '<button class="del-btn danger" style="padding:4px 8px;">🗑️</button>' : ''}
+      </div>
+    `;
+    row.querySelector('.open-btn').onclick = () => { loadPlanIntoWorkspace(p); closeModal('modalProjects'); showToast(`نقشه «${p.name}» باز شد`); };
+    const delBtn = row.querySelector('.del-btn');
+    if (delBtn) delBtn.onclick = async e => {
+      e.stopPropagation();
+      await cloud.deleteProject(p.id);
+      projects = await cloud.listProjects();
+      if (plan.id === p.id) loadPlanIntoWorkspace(projects[0]);
+      renderProjectsList();
+    };
+    list.appendChild(row);
+  }
+}
+document.getElementById('btnOpenProjects').onclick = () => { renderProjectsList(); openModal('modalProjects'); };
+document.getElementById('btnNewDefaultProj').onclick = async () => {
+  const np = createDefaultPlan('نقشه خانه ' + (projects.length + 1));
+  await cloud.saveProject(np);
+  loadPlanIntoWorkspace(np);
+  closeModal('modalProjects');
+  showToast('نقشه جدید ساخته شد');
+};
+document.getElementById('btnNewBlankProj').onclick = async () => {
+  const np = createBlankPlan('نقشه خام ' + (projects.length + 1));
+  await cloud.saveProject(np);
+  loadPlanIntoWorkspace(np);
+  closeModal('modalProjects');
+  showToast('نقشه خام آماده شد — با «رسم دیوار» شروع کنید!');
+};
+document.getElementById('btnRenameProj').onclick = async () => {
+  const nm = document.getElementById('inRenameProj').value.trim();
+  if (!nm) return;
+  plan.name = nm;
+  await cloud.saveProject(plan);
+  syncUI(); renderProjectsList(); showToast('نام نقشه ذخیره شد');
+};
+
+// === SHARE & EXPORT MODAL ===
+document.getElementById('btnShare').onclick = async () => {
+  const { url } = await cloud.buildShareLink(plan);
+  document.getElementById('shareUrlInput').value = url;
+  openModal('modalShare');
+};
+document.getElementById('btnCopyShare').onclick = async () => {
+  const val = document.getElementById('shareUrlInput').value;
+  try { await navigator.clipboard.writeText(val); showToast('لینک اشتراک‌گذاری کپی شد ✅'); }
+  catch { showToast('لینک را دستی انتخاب و کپی کنید'); }
+};
+document.getElementById('btnNativeShare').onclick = async () => {
+  const url = document.getElementById('shareUrlInput').value;
+  if (navigator.share) {
+    try { await navigator.share({ title: plan.name, text: 'نقشه و چیدمان خانه ما رو ببین:', url }); } catch {}
+  } else {
+    try { await navigator.clipboard.writeText(url); showToast('لینک کپی شد — در تلگرام/واتساپ پیست کنید'); } catch {}
+  }
+};
+document.getElementById('btnExportPng').onclick = () => {
+  const a = document.createElement('a');
+  a.download = `${plan.name || 'plan'}-2D.png`;
+  a.href = editor2D.captureDataURL();
+  a.click();
+};
+document.getElementById('btnExport3dPng').onclick = () => {
+  if (!viewer3D.initialized) { viewer3D.init(); viewer3D.rebuild(plan); viewer3D.setCameraPreset('eye-dining', plan); }
+  const a = document.createElement('a');
+  a.download = `${plan.name || 'plan'}-3D.png`;
+  a.href = viewer3D.captureSnapshot();
+  a.click();
+};
+document.getElementById('btnSaveJson').onclick = () => {
+  const blob = new Blob([JSON.stringify(plan, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `${plan.name || 'plan'}.json`; a.click();
+};
+document.getElementById('btnLoadJson').onclick = () => document.getElementById('fileLoadJson').click();
+document.getElementById('fileLoadJson').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = async () => {
+    try {
+      const p = JSON.parse(r.result);
+      if (p?.room && Array.isArray(p.items)) {
+        p.id = 'imp-' + Date.now();
+        await cloud.saveProject(p);
+        loadPlanIntoWorkspace(p);
+        closeModal('modalShare');
+        showToast('فایل پروژه بارگذاری شد ✅');
+      }
+    } catch { showToast('فایل نامعتبر بود'); }
+  };
+  r.readAsText(f);
+};
+
+// === REAL AI RENDER STUDIO ===
+function renderRefGrid() {
+  const grid = document.getElementById('aiRefGrid');
+  grid.innerHTML = '';
+  for (const ref of refGallery) {
+    const div = document.createElement('div');
+    div.className = 'ref-thumb' + (selectedRefs.has(ref.id) ? ' selected' : '');
+    div.innerHTML = `<img src="${ref.url}" alt="${ref.label}" /><div class="ref-check">✓</div>`;
+    div.title = ref.label;
+    div.onclick = () => {
+      if (selectedRefs.has(ref.id)) selectedRefs.delete(ref.id);
+      else selectedRefs.add(ref.id);
+      renderRefGrid();
+    };
+    grid.appendChild(div);
+  }
+}
+
+function captureCurrentForAI() {
+  if (viewMode === '3d' && viewer3D.initialized) {
+    currentSnapUrl = viewer3D.captureSnapshot();
+  } else {
+    // Auto-init 3D eye-level shot for the best photorealistic result!
+    viewer3D.init();
+    viewer3D.rebuild(plan);
+    viewer3D.setCameraPreset('eye-dining', plan);
+    currentSnapUrl = viewer3D.captureSnapshot() || editor2D.captureDataURL();
+  }
+  document.getElementById('aiSnapPreview').src = currentSnapUrl;
+}
+
+function openRealStudio() {
+  const cfg = getAISettings();
+  document.getElementById('aiProvider').value = cfg.provider || 'gemini';
+  document.getElementById('aiApiKey').value = cfg.apiKey || '';
+  renderRefGrid();
+  captureCurrentForAI();
+  openModal('modalReal');
+}
+
+document.getElementById('btnRefreshSnap').onclick = captureCurrentForAI;
+document.getElementById('btnUploadRef').onclick = () => document.getElementById('fileUploadRef').click();
+document.getElementById('fileUploadRef').onchange = e => {
+  for (const file of e.target.files) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const id = 'up-' + Date.now() + Math.random().toString(36).slice(2, 5);
+      refGallery.unshift({ id, label: file.name, url: reader.result });
+      selectedRefs.add(id);
+      renderRefGrid();
+    };
+    reader.readAsDataURL(file);
+  }
+};
+
+document.getElementById('btnRunRealRender').onclick = async () => {
+  const provider = document.getElementById('aiProvider').value;
+  const apiKey = document.getElementById('aiApiKey').value.trim();
+  const userNote = document.getElementById('aiUserNote').value.trim();
+  saveAISettings({ provider, apiKey });
+
+  const statusEl = document.getElementById('aiStatusText');
+  const btn = document.getElementById('btnRunRealRender');
+  const chosenUrls = refGallery.filter(r => selectedRefs.has(r.id)).map(r => r.url);
+
+  btn.disabled = true;
+  statusEl.style.color = 'var(--muted)';
+  statusEl.textContent = 'در حال ارسال زاویه 3D و عکس‌های مرجع به هوش مصنوعی... (۱۵ تا ۳۰ ثانیه صبر کنید)';
+  try {
+    const outUrl = await generateRealRender({ provider, apiKey, snapshotDataUrl: currentSnapUrl, refUrls: chosenUrls, plan, userNote });
+    document.getElementById('aiResultImg').src = outUrl;
+    document.getElementById('aiDownloadLink').href = outUrl;
+    document.getElementById('aiResultCard').style.display = 'flex';
+    statusEl.style.color = 'var(--accent)';
+    statusEl.textContent = 'رندر واقعی با موفقیت تولید شد! ✅';
+  } catch (err) {
+    statusEl.style.color = 'var(--danger)';
+    statusEl.textContent = 'خطا: ' + (err.message || err);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+// === BOOTSTRAP ===
+window.addEventListener('resize', () => {
+  editor2D.resize();
+  viewer3D.resize();
+});
+
+async function boot() {
+  await cloud.init();
+  syncAuthUI();
+  const shared = await cloud.loadSharedFromUrl();
+  if (shared) {
+    loadPlanIntoWorkspace(shared);
+    showToast('نقشه اشتراکی با موفقیت باز شد 🔗');
+  } else {
+    projects = await cloud.listProjects();
+    loadPlanIntoWorkspace(projects[0]);
+  }
+  editor2D.resize();
+}
+
+boot();

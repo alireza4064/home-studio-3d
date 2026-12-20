@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Home Studio 2D/3D — طراح نقشه، سه‌بعدی و رندر واقعی خانه</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot">🏠</div>
+        <span class="brand-title">Home Studio</span>
+        <button id="btnOpenProjects" class="proj-name-btn" title="مدیریت نقشه‌ها">📂 <span id="projNameText">پذیرایی</span> ▾</button>
+      </div>
+
+      <div class="mode-switch">
+        <button id="mode2D" class="mode-btn active">2D</button>
+        <button id="mode3D" class="mode-btn">3D</button>
+        <button id="modeReal" class="mode-btn ai-btn">✨ Real</button>
+      </div>
+
+      <div class="top-actions">
+        <button id="btnUndo" class="icon-btn" title="بازگشت" disabled>↶</button>
+        <button id="btnRedo" class="icon-btn" title="جلو" disabled>↷</button>
+        <button id="btnShare" class="icon-btn" title="اشتراک‌گذاری">🔗</button>
+        <button id="btnAuth" class="primary" style="padding:6px 10px;">👤 <span id="authLabel">ورود</span></button>
+        <button id="btnTheme" class="icon-btn" title="شب/روز">🌙</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- Viewport Stage (2D Canvas + 3D WebGL) -->
+      <div class="stage-wrap">
+        <!-- 2D HUD -->
+        <div class="stage-hud" id="hud2D">
+          <div class="hud-group">
+            <button id="btnWallTool" class="hud-btn" title="رسم دیوار جدید روی نقشه">🧱 رسم دیوار</button>
+            <button id="btnMeasure" class="hud-btn" title="اندازه‌گیری فاصله">📏 خط‌کش</button>
+            <div class="hud-chip">
+              <label><input type="checkbox" id="chkSnap" checked /> ۵cm</label>
+              <label><input type="checkbox" id="chkDims" checked /> فواصل</label>
+            </div>
+          </div>
+          <div class="hud-group">
+            <div class="hud-chip" style="gap:3px;padding:3px 6px;">
+              <button id="btnZoomOut" style="border:none;background:none;padding:0 5px;min-height:24px;font-size:15px;">−</button>
+              <span id="zoomLabel" style="min-width:34px;text-align:center;font-weight:600;">100%</span>
+              <button id="btnZoomIn" style="border:none;background:none;padding:0 5px;min-height:24px;font-size:15px;">+</button>
+              <button id="btnZoomFit" style="border:none;background:none;padding:0 5px;min-height:24px;" title="نمای کامل">⛶</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="viewport-container">
+          <canvas id="planCanvas"></canvas>
+          <div id="viewer3dContainer"></div>
+        </div>
+
+        <!-- 2D Floating Selected Bar -->
+        <div class="selected-bar hidden" id="selectedBar">
+          <span class="sel-name" id="selBarName">—</span>
+          <button id="qEdit">✏️ ابعاد</button>
+          <button id="qRot90">↻ ۹۰°</button>
+          <button id="qRot15">↻ ۱۵°</button>
+          <button id="qLock">🔓 قفل</button>
+          <button id="qDup">📄 کپی</button>
+          <button id="qDel" class="danger">🗑️</button>
+        </div>
+
+        <!-- 3D Camera Preset Bar -->
+        <div class="cam3d-bar" id="cam3dBar">
+          <button data-cam="orbit">🌐 نمای آزاد</button>
+          <button data-cam="eye-dining">👁️ از ناهارخوری به TV</button>
+          <button data-cam="eye-tv">👁️ از TV به تراس</button>
+          <button data-cam="top">⬇️ نمای بالا</button>
+          <button id="btnToggleCeiling">سقف: خاموش</button>
+          <button id="btnSnapToReal" class="accent">✨ خروجی Real این زاویه</button>
+        </div>
+      </div>
+
+      <!-- Desktop Sidebar / Mobile Bottom Sheet -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sheet-handle-bar">
+          <span id="mobileSheetTitle" style="font-weight:700;font-size:13px;">تنظیمات</span>
+          <div class="sheet-pill"></div>
+          <button id="btnCloseSheet" style="padding:4px 10px;min-height:28px;">بستن ✕</button>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="rug"><span>🧶</span>فرش</button>
+          <button class="tab-btn" data-tab="furn"><span>🛋️</span>مبلمان</button>
+          <button class="tab-btn" data-tab="arch"><span>🧱</span>معماری</button>
+          <button class="tab-btn" data-tab="edit"><span>✏️</span>ویرایش</button>
+        </div>
+
+        <div class="panel-body">
+          <!-- TAB 1: RUG -->
+          <section id="tab-rug" class="tab-panel" style="display:flex;flex-direction:column;gap:10px;">
+            <div class="card">
+              <div class="card-title">
+                <span>سایز سریع فرش نشیمن</span>
+                <label style="font-weight:400;font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer;">
+                  <input type="checkbox" id="chkRugVisible" checked /> نمایش
+                </label>
+              </div>
+              <div class="pill-row">
+                <button class="pill-btn" data-rug-preset="2,3">۶ متری<small>۲ × ۳</small></button>
+                <button class="pill-btn active" data-rug-preset="2.5,3.5">۹ متری ⭐<small>۲.۵ × ۳.۵</small></button>
+                <button class="pill-btn" data-rug-preset="3,4">۱۲ متری<small>۳ × ۴</small></button>
+              </div>
+              <div class="pill-row-2">
+                <button id="btnRugSwap">↻ چرخش ۹۰° فرش</button>
+                <button id="btnRugCenter">🎯 مرکزچین نشیمن</button>
+              </div>
+              <div class="field-grid">
+                <div class="field"><label>عرض فرش (متر)</label><input type="number" id="inRugW" step="0.05" min="0.5" max="7" /></div>
+                <div class="field"><label>طول فرش (متر)</label><input type="number" id="inRugH" step="0.05" min="0.5" max="9" /></div>
+              </div>
+              <div class="field">
+                <label>طرح و رنگ فرش (در 2D و 3D):</label>
+                <div class="swatch-row" id="rugThemeSwatches">
+                  <div class="color-dot active" data-rug-style="vintage-sage" style="background:linear-gradient(135deg,#ebe4d4 55%,#5f7a68 55%)" title="کرم وینتیج + سبز سدری"></div>
+                  <div class="color-dot" data-rug-style="sultan-terra" style="background:linear-gradient(135deg,#f0e7d6 55%,#c85a32 55%)" title="سلطان‌آباد کرم + آجری"></div>
+                  <div class="color-dot" data-rug-style="ivory-minimal" style="background:linear-gradient(135deg,#f5f2ea 60%,#c9bfb0 60%)" title="استخوانی خلوت"></div>
+                  <div class="color-dot" data-rug-style="sage-modern" style="background:linear-gradient(135deg,#d3ddd4 55%,#6d8773 55%)" title="سبز سدری مدرن"></div>
+                  <div class="color-dot" data-rug-style="warm-greige" style="background:linear-gradient(135deg,#ddd8cf 55%,#8f8578 55%)" title="بژ-طوسی وینتیج"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">📊 محاسبه زنده فضا و فواصل فرش</div>
+              <div class="stat-row"><span>مساحت فرش:</span><span class="stat-val" id="stArea">8.75 m²</span></div>
+              <div class="stat-row"><span>سهم از عرض پذیرایی:</span><span class="stat-val" id="stWidthPct">50%</span></div>
+              <div class="stat-row"><span>فاصله تا پنجره (راست):</span><span class="stat-val" id="stRight">125 cm</span></div>
+              <div class="stat-row"><span>فاصله تا لبه آشپزخانه (چپ):</span><span class="stat-val" id="stLeft">125 cm</span></div>
+              <div class="stat-row"><span>فاصله تا دیوار تلویزیون:</span><span class="stat-val" id="stBottom">120 cm</span></div>
+              <div class="hint" id="rugAdvice"></div>
+            </div>
+            <button id="btnAddSecondRug" class="accent">+ افزودن فرش دوم (زیر ناهارخوری)</button>
+          </section>
+
+          <!-- TAB 2: FURNITURE -->
+          <section id="tab-furn" class="tab-panel" style="display:none;flex-direction:column;gap:10px;">
+            <div class="card">
+              <div class="card-title">افزودن مبلمان و دکور</div>
+              <div class="pill-row-2">
+                <button data-add="sofa-console">+ کاناپه کنسول‌دار</button>
+                <button data-add="sofa">+ کاناپه ۳ نفره</button>
+                <button data-add="armchair">+ تک‌نفره آجری</button>
+                <button data-add="coffee">+ میز وسط دوتکه</button>
+                <button data-add="dining">+ ناهارخوری ۸ نفره</button>
+                <button data-add="tv">+ میز تلویزیون</button>
+                <button data-add="stool">+ صندلی جزیره</button>
+                <button data-add="console">+ کنسول / بوفه</button>
+                <button data-add="plant">+ گلدان طبیعی 🌿</button>
+                <button data-add="lamp">+ آباژور 💡</button>
+                <button data-add="bed">+ تخت دونفره 🛏️</button>
+                <button data-add="rug">+ فرش اضافه 🧶</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title">چیدمان‌های سریع نشیمن</div>
+              <div class="pill-row-2">
+                <button id="btnLayoutParallel">چیدمان ۱: روبروی هم</button>
+                <button id="btnLayoutL">چیدمان ۲: ال‌شکل باز</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 3: ARCHITECTURE & WALL DRAWING -->
+          <section id="tab-arch" class="tab-panel" style="display:none;flex-direction:column;gap:10px;">
+            <div class="card">
+              <div class="card-title">ابعاد پذیرایی اصلی</div>
+              <div class="field-grid">
+                <div class="field"><label>عرض سالن (متر)</label><input type="number" id="inRoomW" step="0.1" min="2" max="20" /></div>
+                <div class="field"><label>طول سالن (متر)</label><input type="number" id="inRoomH" step="0.1" min="3" max="30" /></div>
+              </div>
+              <div class="field"><label>ارتفاع سقف در نمای 3D (متر)</label><input type="number" id="inCeilH" step="0.05" min="2.2" max="5" value="2.95" /></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">رسم دیوار و تکمیل نقشه خانه</div>
+              <button id="btnWallToolPanel" class="primary">🧱 رسم دیوار جدید (نقطه به نقطه روی نقشه)</button>
+              <div class="hint">برای تغییر سایز هر دیوار، روش بزنید و دو سر دایره‌ایش رو بکشید یا در تب «ویرایش» طول دقیقش رو وارد کنید.</div>
+              <div class="pill-row-2">
+                <button data-add="zone-room">+ اتاق / فضای جدید</button>
+                <button data-add="zone-terrace">+ تراس / بالکن</button>
+                <button data-add="column">+ ستون</button>
+                <button data-add="door">+ درب بازشو 🚪</button>
+                <button data-add="glass-door">+ درب شیشه‌ای دودی</button>
+                <button data-add="window-terrace">+ پنجره قدی</button>
+                <button data-add="window">+ پنجره عادی</button>
+                <button data-add="island">+ جزیره آشپزخانه</button>
+                <button data-add="cabinet">+ ردیف کابینت</button>
+                <button data-add="radiator">+ رادیاتور</button>
+                <button data-add="label">+ برچسب متنی 📝</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 4: EDIT SELECTED (ITEM OR WALL) -->
+          <section id="tab-edit" class="tab-panel" style="display:none;flex-direction:column;gap:10px;">
+            <div class="card">
+              <div class="card-title">
+                <span id="edTitle">یک وسیله یا دیوار انتخاب کنید</span>
+                <button id="edLockBtn" style="padding:3px 8px;font-size:11px;display:none;">🔓 آزاد</button>
+              </div>
+
+              <!-- Item Editor -->
+              <div id="edItemControls" style="display:none;flex-direction:column;gap:8px;">
+                <div class="field"><label>نام</label><input type="text" id="edName" /></div>
+                <div class="field-grid">
+                  <div class="field"><label>عرض (متر)</label><input type="number" id="edW" step="0.05" min="0.1" max="18" /></div>
+                  <div class="field"><label>طول / عمق (متر)</label><input type="number" id="edH" step="0.05" min="0.1" max="18" /></div>
+                </div>
+                <div class="field"><label>زاویه: <span id="edAngleVal">0°</span></label><input type="range" id="edAngle" min="-180" max="180" step="5" /></div>
+                <div class="field-grid">
+                  <div class="field"><label>X (متر)</label><input type="number" id="edX" step="0.05" /></div>
+                  <div class="field"><label>Y (متر)</label><input type="number" id="edY" step="0.05" /></div>
+                </div>
+                <div class="pill-row">
+                  <button id="edRot90">↻ ۹۰°</button>
+                  <button id="edDup">📄 کپی</button>
+                  <button id="edDel" class="danger">🗑️ حذف</button>
+                </div>
+              </div>
+
+              <!-- Wall Editor -->
+              <div id="edWallControls" style="display:none;flex-direction:column;gap:8px;">
+                <div class="field-grid">
+                  <div class="field"><label>طول دیوار (متر)</label><input type="number" id="edWallLen" step="0.05" min="0.2" max="20" /></div>
+                  <div class="field"><label>ضخامت (متر)</label><input type="number" id="edWallThick" step="0.02" min="0.06" max="0.6" /></div>
+                </div>
+                <div class="field"><label>ارتفاع در 3D (متر)</label><input type="number" id="edWallH" step="0.05" min="0.5" max="5" /></div>
+                <button id="edWallDel" class="danger">🗑️ حذف این دیوار</button>
+              </div>
+
+              <div id="edEmptyHint" class="hint">روی هر مبل، فرش یا دیوار کلیک/لمس کنید تا مشخصاتش اینجا قابل ویرایش بشه.</div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">لایه‌ها و دیوارها (<span id="itemCount">0</span>)</div>
+              <div class="item-list" id="itemList"></div>
+            </div>
+          </section>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-nav" id="mobileNav">
+      <button class="mnav-btn" data-mtab="rug"><span class="ico">🧶</span>فرش</button>
+      <button class="mnav-btn" data-mtab="furn"><span class="ico">🛋️</span>مبلمان</button>
+      <button class="mnav-btn" data-mtab="arch"><span class="ico">🧱</span>معماری</button>
+      <button class="mnav-btn" data-mtab="edit"><span class="ico">✏️</span>ویرایش</button>
+    </nav>
+  </div>
+
+  <!-- MODAL 1: AUTH & PROFILE + SUPABASE CLOUD SETUP -->
+  <div class="modal-backdrop" id="modalAuth">
+    <div class="modal">
+      <div class="modal-head">
+        <span>👤 حساب کاربری و ذخیره ابری</span>
+        <button data-close="modalAuth">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span class="badge-pill" id="cloudStatusBadge">ذخیره محلی (آماده اتصال به Supabase)</span>
+          <button id="btnToggleSbSetup" style="font-size:11px;padding:4px 8px;">⚙️ اتصال ابری رایگان</button>
+        </div>
+
+        <!-- Logged-in View -->
+        <div id="authLoggedIn" style="display:none;flex-direction:column;gap:10px;">
+          <div class="card">
+            <div style="font-weight:700;font-size:14px;" id="profName">—</div>
+            <div class="hint" id="profEmail">—</div>
+          </div>
+          <button id="btnSignOut" class="danger">خروج از حساب کاربری</button>
+        </div>
+
+        <!-- Login / Register Form -->
+        <div id="authFormWrap" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="pill-row-2">
+            <button id="authTabLogin" class="active">ورود</button>
+            <button id="authTabSignup">ثبت‌نام جدید</button>
+          </div>
+          <div class="field" id="authNameField" style="display:none;"><label>نام شما</label><input type="text" id="authName" placeholder="مثلاً علیرضا" /></div>
+          <div class="field"><label>ایمیل</label><input type="email" id="authEmail" placeholder="name@example.com" dir="ltr" /></div>
+          <div class="field"><label>رمز عبور</label><input type="password" id="authPass" placeholder="حداقل ۶ کاراکتر" dir="ltr" /></div>
+          <button id="btnAuthSubmit" class="primary">ورود به پروفایل</button>
+          <div class="hint" id="authMsg" style="color:var(--danger);"></div>
+        </div>
+
+        <!-- Optional Free Supabase Cloud Config -->
+        <div id="sbSetupBox" class="card" style="display:none;">
+          <div class="card-title">☁️ اتصال رایگان به Supabase (لاگین و دیتابیس ابری واقعی)</div>
+          <div class="hint">یک پروژه رایگان در <b>supabase.com</b> بسازید، فایل <code>supabase/schema.sql</code> رو در SQL Editor اجرا کنید و URL و Anon Key را اینجا وارد کنید:</div>
+          <div class="field"><label>Supabase Project URL</label><input type="text" id="inSbUrl" placeholder="https://xxxx.supabase.co" dir="ltr" /></div>
+          <div class="field"><label>Supabase Anon Key</label><input type="text" id="inSbKey" placeholder="eyJhbGciOi..." dir="ltr" /></div>
+          <button id="btnSaveSb" class="accent">ذخیره و اتصال به Supabase</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: MULTI-PROJECT MANAGER -->
+  <div class="modal-backdrop" id="modalProjects">
+    <div class="modal">
+      <div class="modal-head">
+        <span>📂 نقشه‌های من</span>
+        <button data-close="modalProjects">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="pill-row-2">
+          <button id="btnNewDefaultProj" class="primary">+ نقشه جدید (بر اساس خونه ما)</button>
+          <button id="btnNewBlankProj">+ نقشه خام از صفر</button>
+        </div>
+        <div class="field">
+          <label>تغییر نام نقشه فعلی:</label>
+          <div style="display:flex;gap:6px;">
+            <input type="text" id="inRenameProj" />
+            <button id="btnRenameProj">ذخیره نام</button>
+          </div>
+        </div>
+        <div class="item-list" id="projectsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: SHARE & EXPORT -->
+  <div class="modal-backdrop" id="modalShare">
+    <div class="modal">
+      <div class="modal-head">
+        <span>🔗 اشتراک‌گذاری و خروجی نقشه</span>
+        <button data-close="modalShare">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="card">
+          <div class="card-title">لینک اختصاصی اشتراک‌گذاری</div>
+          <div class="hint">هر کسی این لینک رو باز کنه دقیقاً همین نقشه، دیوارها، مبلمان و نمای 3D شما رو می‌بینه!</div>
+          <input type="text" id="shareUrlInput" readonly dir="ltr" style="padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);" />
+          <div class="pill-row-2">
+            <button id="btnCopyShare" class="primary">📋 کپی لینک</button>
+            <button id="btnNativeShare" class="accent">📤 ارسال مستقیم (تلگرام/واتساپ)</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">خروجی فایل و عکس</div>
+          <div class="pill-row-2">
+            <button id="btnExportPng">📸 دانلود عکس 2D (PNG)</button>
+            <button id="btnExport3dPng">📸 دانلود عکس 3D (PNG)</button>
+            <button id="btnSaveJson">⬇️ ذخیره فایل پروژه (.json)</button>
+            <button id="btnLoadJson">⬆️ باز کردن فایل (.json)</button>
+          </div>
+          <input type="file" id="fileLoadJson" accept=".json" style="display:none" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: REAL AI RENDER STUDIO (GEMINI + OPENAI) -->
+  <div class="modal-backdrop" id="modalReal">
+    <div class="modal" style="max-width:600px;">
+      <div class="modal-head">
+        <span>✨ استودیو خروجی Real (رندر واقعی با هوش مصنوعی)</span>
+        <button data-close="modalReal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="card">
+          <div class="card-title">
+            <span>۱. زاویه فعلی نقشه شما (اسنپ‌شات 3D/2D)</span>
+            <button id="btnRefreshSnap" style="font-size:11px;padding:3px 8px;">🔄 بروزرسانی</button>
+          </div>
+          <div class="render-preview" style="max-height:170px;">
+            <img id="aiSnapPreview" alt="پیش‌نمایش زاویه" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>۲. انتخاب عکس‌های مرجع (مبلمان، آشپزخانه، فرش)</span>
+            <button id="btnUploadRef" style="font-size:11px;padding:3px 8px;">+ آپلود عکس جدید</button>
+          </div>
+          <input type="file" id="fileUploadRef" accept="image/*" multiple style="display:none" />
+          <div class="ref-grid" id="aiRefGrid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">۳. تنظیمات سرویس هوش مصنوعی (کلید فقط در مرورگر شما می‌ماند)</div>
+          <div class="field-grid">
+            <div class="field">
+              <label>سرویس هوش مصنوعی</label>
+              <select id="aiProvider">
+                <option value="gemini">Google Gemini (Nano Banana)</option>
+                <option value="openai">OpenAI (GPT Image 1)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>کلید API (ذخیره محلی و امن)</label>
+              <input type="password" id="aiApiKey" placeholder="AIza... یا sk-..." dir="ltr" />
+            </div>
+          </div>
+          <div class="field">
+            <label>توضیح اضافی (اختیاری — مثلاً نور شب، پرده کرم، فرش سلطان‌آباد...)</label>
+            <input type="text" id="aiUserNote" placeholder="مثلاً: نور روز طبیعی، پرده حریر سفید کنار پنجره..." />
+          </div>
+          <button id="btnRunRealRender" class="primary" style="padding:10px;">✨ تولید عکس واقعی (Real Render)</button>
+          <div class="hint" id="aiStatusText"></div>
+        </div>
+
+        <div id="aiResultCard" class="card" style="display:none;">
+          <div class="card-title">
+            <span>🎉 خروجی Real آماده شد!</span>
+            <a id="aiDownloadLink" download="real-render.png" style="color:var(--primary);font-weight:700;text-decoration:none;">⬇️ دانلود باکیفیت</a>
+          </div>
+          <div class="render-preview">
+            <img id="aiResultImg" alt="خروجی رندر واقعی" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
