@@ -4,7 +4,8 @@
 const MODELS = [
   'gemini-2.5-flash-image',
   'gemini-2.5-flash-image-preview',
-  'gemini-2.0-flash-exp-image-generation'
+  'gemini-3.1-flash-image-preview',
+  'gemini-3-pro-image-preview'
 ];
 
 function setCors(res) {
@@ -21,10 +22,23 @@ module.exports = async function handler(req, res) {
   }
 
   if (req.method === 'GET') {
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    if (req.query && req.query.models === '1' && apiKey) {
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+        const data = await r.json().catch(() => ({}));
+        const list = (data.models || [])
+          .filter(m => /image|imagen|flash/i.test(m.name || ''))
+          .map(m => ({ name: m.name, methods: m.supportedGenerationMethods }));
+        return res.status(200).json({ ok: true, configured: true, count: list.length, models: list });
+      } catch (e) {
+        return res.status(500).json({ ok: false, error: String(e && e.message ? e.message : e) });
+      }
+    }
     return res.status(200).json({
       ok: true,
       service: 'Home Studio 3D Render Proxy (Vercel)',
-      configured: Boolean(process.env.GEMINI_API_KEY)
+      configured: Boolean(apiKey)
     });
   }
 
@@ -67,7 +81,7 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    let lastErr = 'مدل Gemini تصویری برنگرداند.';
+    const errors = [];
 
     for (const model of MODELS) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -82,7 +96,8 @@ module.exports = async function handler(req, res) {
 
       const json = await upstream.json().catch(() => ({}));
       if (!upstream.ok) {
-        lastErr = (json && json.error && json.error.message) || `HTTP ${upstream.status} (${model})`;
+        const msg = (json && json.error && json.error.message) || `HTTP ${upstream.status}`;
+        errors.push(`${model}: ${msg}`);
         continue;
       }
 
@@ -99,12 +114,10 @@ module.exports = async function handler(req, res) {
       }
 
       const textPart = cParts.find(p => p.text);
-      if (textPart && textPart.text) {
-        lastErr = textPart.text.slice(0, 240);
-      }
+      errors.push(`${model}: ${(textPart && textPart.text ? textPart.text.slice(0, 140) : 'No image returned')}`);
     }
 
-    return res.status(502).json({ error: lastErr });
+    return res.status(502).json({ error: errors.join(' | ') || 'مدل Gemini تصویری برنگرداند.' });
   } catch (err) {
     return res.status(500).json({
       error: err && err.message ? err.message : String(err)
