@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Home Studio 2D/3D — طراح نقشه، سه‌بعدی و رندر واقعی خانه</title>
   <link rel="stylesheet" href="./css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
   <script type="importmap">
     {
       "imports": {
@@ -24,54 +25,60 @@
           <button id="mode2D" class="mode-btn active">2D</button>
           <button id="mode3D" class="mode-btn">3D</button>
         </div>
-        <button id="btnOpenProjects" class="proj-name-btn" title="پروژه‌های من"><span id="projNameText">پذیرایی ۵×۱۱</span><span class="proj-caret">▾</span></button>
+        <button id="btnOpenProjects" class="proj-name-btn" title="پروژه‌های من"><span id="projNameText">پذیرایی ۵×۱۱</span><i data-lucide="chevron-down" class="ico-xs proj-caret"></i></button>
       </div>
 
       <!-- Top-Right Vertical Obsidian Capsule (Profile Avatar + White Real AI Trigger — WILD OS Signature!) -->
       <div class="wild-profile-capsule">
-        <button id="btnAuth" class="wild-avatar-btn" title="حساب کاربری / ورود گوگل">👤</button>
+        <button id="btnAuth" class="wild-avatar-btn" title="حساب کاربری / ورود گوگل"><i data-lucide="user" class="ico-sm"></i></button>
         <div class="wild-user-name" id="authLabel">ورود</div>
-        <button id="modeReal" class="wild-spark-btn" title="تولید خروجی Real با هوش مصنوعی">✨</button>
+        <button id="modeReal" class="wild-spark-btn" title="تولید خروجی Real با هوش مصنوعی"><i data-lucide="sparkles" class="ico-sm"></i></button>
       </div>
 
-      <!-- Right-Edge Sculpted Black Side Dock (Flush with screen edge, right under your thumb!) -->
+      <!-- Right-Edge Sculpted Black Side Dock for 2D Tools -->
       <div class="wild-side-dock" id="sideDock2D">
-        <button id="btnSelectTool" class="side-btn active" title="انتخاب و جابجایی">👆</button>
-        <button id="btnWallTool" class="side-btn" title="رسم دیوار">🧱</button>
-        <button id="btnMeasure" class="side-btn" title="خط‌کش">📏</button>
+        <button id="btnSelectTool" class="side-btn active" title="انتخاب و جابجایی"><i data-lucide="mouse-pointer-2" class="ico-sm"></i></button>
+        <button id="btnWallTool" class="side-btn" title="رسم دیوار"><i data-lucide="brick-wall" class="ico-sm"></i></button>
+        <button id="btnMeasure" class="side-btn" title="خط‌کش"><i data-lucide="ruler" class="ico-sm"></i></button>
         <div class="side-sep"></div>
-        <button id="btnUndo" class="side-btn" title="بازگشت" disabled>↶</button>
-        <button id="btnRedo" class="side-btn" title="جلو" disabled>↷</button>
+        <button id="btnUndo" class="side-btn" title="بازگشت" disabled><i data-lucide="undo-2" class="ico-sm"></i></button>
+        <button id="btnRedo" class="side-btn" title="جلو" disabled><i data-lucide="redo-2" class="ico-sm"></i></button>
         <div class="side-sep"></div>
-        <button id="btnShare" class="side-btn" title="اشتراک‌گذاری لینک">🔗</button>
-        <button id="btnViewOpts" class="side-btn" title="تنظیمات نمایش">⚙️</button>
+        <button id="btnShare" class="side-btn" title="اشتراک‌گذاری لینک"><i data-lucide="share-2" class="ico-sm"></i></button>
+        <button id="btnViewOpts" class="side-btn" title="تنظیمات نمایش"><i data-lucide="sliders-horizontal" class="ico-sm"></i></button>
       </div>
 
-      <!-- Right-Edge Sculpted Black Side Dock for 3D Mode -->
+      <!-- Dedicated Left-Edge 3D View / Camera Category Side Dock -->
+      <div class="wild-view-dock" id="viewDock3D" style="display:none;">
+        <div class="vdock-label">نما</div>
+        <button id="btnWalkMode" class="side-btn" title="حالت قدم زدن"><i data-lucide="footprints" class="ico-sm"></i></button>
+        <button data-cam="eye-dining" class="side-btn active" title="نمای چشم ناظر"><i data-lucide="eye" class="ico-sm"></i></button>
+        <button data-cam="orbit" class="side-btn" title="نمای آزاد ۳۶۰°"><i data-lucide="globe" class="ico-sm"></i></button>
+        <button data-cam="top" class="side-btn" title="نمای بالا"><i data-lucide="arrow-down-to-dot" class="ico-sm"></i></button>
+      </div>
+
+      <!-- Right-Edge Sculpted Black Side Dock for 3D Actions -->
       <div class="wild-side-dock" id="sideDock3D" style="display:none;">
-        <button id="btnWalkMode" class="side-btn" title="حالت قدم زدن 🚶">🚶</button>
-        <button data-cam="eye-dining" class="side-btn" title="نمای چشم ناظر به TV">👁️</button>
-        <button data-cam="orbit" class="side-btn" title="نمای آزاد سه‌بعدی">🌐</button>
-        <button data-cam="top" class="side-btn" title="نمای بالا">⬇️</button>
+        <button id="btnToggleCeiling" class="side-btn" title="سقف / عکس هوایی"><i data-lucide="lamp-ceiling" class="ico-sm"></i></button>
+        <button id="btnShare3D" class="side-btn" title="اشتراک‌گذاری"><i data-lucide="share-2" class="ico-sm"></i></button>
         <div class="side-sep"></div>
-        <button id="btnToggleCeiling" class="side-btn" title="روشن/خاموش کردن سقف">💡</button>
-        <button id="btnSnapToReal" class="side-btn accent-active" title="خروجی Real این زاویه">✨</button>
+        <button id="btnSnapToReal" class="side-btn accent-active" title="خروجی Real این زاویه"><i data-lucide="sparkles" class="ico-sm"></i></button>
       </div>
 
       <!-- View Options Popover next to right side dock -->
       <div class="view-popover" id="viewPopover">
         <label class="pop-row"><span>شبکه ۵ سانتی</span><input type="checkbox" id="chkSnap" checked /></label>
         <label class="pop-row"><span>نمایش فواصل</span><input type="checkbox" id="chkDims" checked /></label>
-        <div class="pop-row" id="btnOpenGuidePop"><span>💡 اصول و بررسی چیدمان</span><span>←</span></div>
-        <div class="pop-row" id="btnZoomFitPop"><span>تنظیم نمای کامل</span><span>⛶</span></div>
-        <div class="pop-row" id="btnTheme"><span>حالت شب / روز</span><span id="themeIcon">🌙</span></div>
+        <div class="pop-row" id="btnOpenGuidePop"><span>اصول و بررسی چیدمان</span><i data-lucide="lightbulb" class="ico-xs"></i></div>
+        <div class="pop-row" id="btnZoomFitPop"><span>تنظیم نمای کامل</span><i data-lucide="maximize-2" class="ico-xs"></i></div>
+        <div class="pop-row" id="btnTheme"><span>حالت شب / روز</span><span id="themeIcon"><i data-lucide="moon" class="ico-xs"></i></span></div>
       </div>
 
       <!-- Subtle Contextual Design Hint Pill (Adapts live to Rug / Furniture / Kitchen / Garden!) -->
       <button id="contextGuidePill" class="context-guide-pill" type="button" title="مشاهده قوانین و استانداردهای چیدمان">
-        <span class="cgp-dot">💡</span>
+        <i data-lucide="lightbulb" class="ico-xs cgp-dot"></i>
         <span id="contextGuideText">نکته فرش: ۲۰ سانت پایه مبل روی فرش</span>
-        <span class="cgp-cta">قوانین ◂</span>
+        <span class="cgp-cta">قوانین <i data-lucide="chevron-left" class="ico-xxs"></i></span>
       </button>
 
       <!-- Full-Bleed 2D & 3D Viewport -->
@@ -83,35 +90,36 @@
       <!-- Contextual Selection Pill (floats above bottom bar in BOTH 2D & 3D) -->
       <div class="selected-bar hidden" id="selectedBar">
         <span class="sel-name" id="selBarName">—</span>
+        <button id="qNextLayer" class="overlap-btn" style="display:none;" title="انتخاب لایه زیرین"><i data-lucide="layers" class="ico-xs"></i> <span id="qLayerLabel">زیرین</span></button>
         <button id="qWallMinus" style="display:none;">−۱۰</button>
         <button id="qWallPlus" style="display:none;">+۱۰</button>
-        <button id="qMoveL" class="nudge3d" style="display:none;">◀</button>
-        <button id="qMoveR" class="nudge3d" style="display:none;">▶</button>
-        <button id="qMoveU" class="nudge3d" style="display:none;">▲</button>
-        <button id="qMoveD" class="nudge3d" style="display:none;">▼</button>
-        <button id="qEdit">ابعاد</button>
-        <button id="qRot90">↻ ۹۰°</button>
+        <button id="qMoveR" class="nudge3d" style="display:none;" title="راست"><i data-lucide="chevron-right" class="ico-xs"></i></button>
+        <button id="qMoveL" class="nudge3d" style="display:none;" title="چپ"><i data-lucide="chevron-left" class="ico-xs"></i></button>
+        <button id="qMoveU" class="nudge3d" style="display:none;" title="بالا"><i data-lucide="chevron-up" class="ico-xs"></i></button>
+        <button id="qMoveD" class="nudge3d" style="display:none;" title="پایین"><i data-lucide="chevron-down" class="ico-xs"></i></button>
+        <button id="qEdit"><i data-lucide="sliders-horizontal" class="ico-xs"></i> ابعاد</button>
+        <button id="qRot90"><i data-lucide="rotate-cw" class="ico-xs"></i> ۹۰°</button>
         <button id="qRot15">۱۵°</button>
-        <button id="qLock">قفل</button>
-        <button id="qDup">کپی</button>
-        <button id="qDel" class="danger">حذف</button>
+        <button id="qLock"><i data-lucide="lock" class="ico-xs"></i> قفل</button>
+        <button id="qDup"><i data-lucide="copy" class="ico-xs"></i> کپی</button>
+        <button id="qDel" class="danger"><i data-lucide="trash-2" class="ico-xs"></i> حذف</button>
       </div>
 
-      <!-- 3D Walk Mode Hint & Ergonomic Thumbpad -->
-      <div class="walk-hint" id="walkHint">صفحه را بکشید تا بچرخید • با کلیدها راه بروید 🚶</div>
-      <div class="walk-pad" id="walkPad">
-        <div></div><button data-walk="fwd">▲</button><div></div>
-        <button data-walk="left">◀</button><button id="btnWalkExit" style="font-size:11px;">✕</button><button data-walk="right">▶</button>
-        <div></div><button data-walk="back">▼</button><div></div>
+      <!-- 3D Walk Mode Hint & Ergonomic Thumbpad (dir="ltr" so Left/Right arrows are physically accurate!) -->
+      <div class="walk-hint" id="walkHint">صفحه را بکشید تا بچرخید • با کلیدها راه بروید</div>
+      <div class="walk-pad" id="walkPad" dir="ltr">
+        <div></div><button data-walk="fwd" title="جلو"><i data-lucide="chevron-up" class="ico-sm"></i></button><div></div>
+        <button data-walk="left" title="چپ"><i data-lucide="chevron-left" class="ico-sm"></i></button><button id="btnWalkExit" title="خروج"><i data-lucide="x" class="ico-xs"></i></button><button data-walk="right" title="راست"><i data-lucide="chevron-right" class="ico-sm"></i></button>
+        <div></div><button data-walk="back" title="عقب"><i data-lucide="chevron-down" class="ico-sm"></i></button><div></div>
       </div>
 
       <!-- Bottom Pure-White Floating Bar (Mobile — WILD OS Style!) -->
       <div class="wild-bottom-bar-wrap">
         <nav class="wild-bottom-bar" id="mobileNav">
-          <button class="wbar-btn" data-mtab="rug">🧶 فرش</button>
-          <button class="wbar-btn" data-mtab="furn">🛋️ مبلمان</button>
-          <button class="wbar-btn" data-mtab="arch">🧱 نقشه</button>
-          <button class="wbar-btn" data-mtab="edit">✏️ ویرایش</button>
+          <button class="wbar-btn" data-mtab="rug"><i data-lucide="grid-2x2" class="ico-xs"></i> فرش</button>
+          <button class="wbar-btn" data-mtab="furn"><i data-lucide="armchair" class="ico-xs"></i> چیدمان</button>
+          <button class="wbar-btn" data-mtab="arch"><i data-lucide="building-2" class="ico-xs"></i> فضا</button>
+          <button class="wbar-btn" data-mtab="edit"><i data-lucide="sliders" class="ico-xs"></i> ویرایش</button>
         </nav>
       </div>
     </div>
@@ -125,10 +133,10 @@
         </div>
 
         <div class="tabs">
-          <button class="tab-btn active" data-tab="rug"><span>🧶</span>فرش</button>
-          <button class="tab-btn" data-tab="furn"><span>🛋️</span>چیدمان</button>
-          <button class="tab-btn" data-tab="arch"><span>🧱</span>فضا</button>
-          <button class="tab-btn" data-tab="edit"><span>✏️</span>ویرایش</button>
+          <button class="tab-btn active" data-tab="rug"><i data-lucide="grid-2x2" class="ico-xs"></i>فرش</button>
+          <button class="tab-btn" data-tab="furn"><i data-lucide="armchair" class="ico-xs"></i>چیدمان</button>
+          <button class="tab-btn" data-tab="arch"><i data-lucide="building-2" class="ico-xs"></i>فضا</button>
+          <button class="tab-btn" data-tab="edit"><i data-lucide="sliders" class="ico-xs"></i>ویرایش</button>
         </div>
 
         <div class="panel-body">
@@ -626,12 +634,12 @@
           </div>
         </div>
 
-        <!-- Wizard Footer -->
+        <!-- Wizard Footer (Fixed RTL arrow direction!) -->
         <div class="ob-footer">
-          <button type="button" id="obBtnPrev" style="display:none;">→ مرحله قبل</button>
+          <button type="button" id="obBtnPrev" style="display:none;"><i data-lucide="arrow-right" class="ico-xs"></i> مرحله قبل</button>
           <div style="flex:1;"></div>
-          <button type="button" id="obBtnNext" class="primary">مرحله بعد ←</button>
-          <button type="button" id="obBtnFinish" class="accent" style="display:none;">🚀 ساخت نقشه و شروع طراحی</button>
+          <button type="button" id="obBtnNext" class="primary">مرحله بعد <i data-lucide="arrow-left" class="ico-xs"></i></button>
+          <button type="button" id="obBtnFinish" class="accent" style="display:none;"><i data-lucide="check" class="ico-xs"></i> ساخت نقشه و شروع طراحی</button>
         </div>
       </div>
     </div>
@@ -722,12 +730,12 @@
         </div>
       </div>
       <div class="modal-body">
-        <!-- Single Full View -->
+        <!-- Single Full View (Fixed RTL arrow direction: prev=right, next=left!) -->
         <div id="galSingleWrap" class="gal-single">
           <div class="gal-stage">
             <img id="galMainImg" alt="نمای واقعی فرش در پذیرایی" />
-            <button id="galPrev" class="gal-nav gal-prev" title="قبلی">❯</button>
-            <button id="galNext" class="gal-nav gal-next" title="بعدی">❮</button>
+            <button id="galPrev" class="gal-nav gal-prev" title="قبلی"><i data-lucide="chevron-right" class="ico-md"></i></button>
+            <button id="galNext" class="gal-nav gal-next" title="بعدی"><i data-lucide="chevron-left" class="ico-md"></i></button>
           </div>
           <div class="gal-caption-bar">
             <div>

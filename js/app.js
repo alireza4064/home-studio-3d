@@ -98,6 +98,8 @@ async function setViewMode(m) {
   document.getElementById('mode3D').classList.toggle('active', m === '3d');
   document.getElementById('sideDock2D').style.display = m === '2d' ? 'flex' : 'none';
   document.getElementById('sideDock3D').style.display = m === '3d' ? 'flex' : 'none';
+  const vDock = document.getElementById('viewDock3D');
+  if (vDock) vDock.style.display = m === '3d' ? 'flex' : 'none';
   container3D.classList.toggle('active', m === '3d');
   canvas2D.style.display = m === '2d' ? 'block' : 'none';
 
@@ -150,9 +152,12 @@ document.querySelectorAll('[data-walk]').forEach(btn => {
 document.querySelectorAll('[data-cam]').forEach(btn => {
   btn.onclick = () => {
     setWalkUI(false);
+    document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('active', b === btn));
     viewer3D.setCameraPreset(btn.dataset.cam, plan);
   };
 });
+const btnShare3D = document.getElementById('btnShare3D');
+if (btnShare3D) btnShare3D.onclick = () => document.getElementById('btnShare').click();
 document.getElementById('btnToggleCeiling').onclick = e => {
   if (plan.spaceType === 'garden' && plan.groundImage) {
     plan.showSatelliteIn3D = !plan.showSatelliteIn3D;
@@ -324,6 +329,8 @@ function syncEditorPanel() {
     const wl = (plan.walls || []).find(w => w.id === sel.id);
     if (!wl) return;
     document.querySelectorAll('.nudge3d').forEach(b => b.style.display = 'none');
+    const qNextLayer = document.getElementById('qNextLayer');
+    if (qNextLayer) qNextLayer.style.display = 'none';
     const len = Math.hypot(wl.x2 - wl.x1, wl.y2 - wl.y1);
     bar.classList.remove('hidden');
     wMinus.style.display = 'inline-flex';
@@ -348,6 +355,18 @@ function syncEditorPanel() {
   if (!it) return;
   document.querySelectorAll('.nudge3d').forEach(b => b.style.display = (viewMode === '3d' && !it.locked) ? 'inline-flex' : 'none');
   if (viewMode === '3d') viewer3D.setSelectedId(it.id);
+  const qNextLayer = document.getElementById('qNextLayer');
+  const qLayerLabel = document.getElementById('qLayerLabel');
+  if (qNextLayer) {
+    const hits = editor2D.overlapHits || [];
+    if (viewMode === '2d' && hits.length > 1) {
+      const idx = Math.max(0, hits.findIndex(h => h.id === it.id));
+      qNextLayer.style.display = 'inline-flex';
+      if (qLayerLabel) qLayerLabel.textContent = `لایه زیرین (${idx + 1}/${hits.length})`;
+    } else {
+      qNextLayer.style.display = 'none';
+    }
+  }
   bar.classList.remove('hidden');
   document.getElementById('selBarName').textContent = `${it.locked ? '🔒 ' : ''}${it.name} (${it.w.toFixed(2)}×${it.h.toFixed(2)}m)`;
   document.getElementById('qLock').textContent = it.locked ? '🔒 باز کن' : '🔓 قفل';
@@ -526,6 +545,8 @@ function nudgeSelected(dx, dy) {
   it.y = +(it.y + dy).toFixed(2);
   commitChange(); syncUI(); editor2D.draw();
 }
+const qNextLayerBtn = document.getElementById('qNextLayer');
+if (qNextLayerBtn) qNextLayerBtn.onclick = () => editor2D.cycleOverlap();
 document.getElementById('qMoveL').onclick = () => nudgeSelected(-0.15, 0);
 document.getElementById('qMoveR').onclick = () => nudgeSelected(0.15, 0);
 document.getElementById('qMoveU').onclick = () => nudgeSelected(0, -0.15);
@@ -1158,6 +1179,7 @@ document.getElementById('btnWelcomeGuest').onclick = () => {
 };
 
 async function boot() {
+  if (window.lucide) window.lucide.createIcons();
   await cloud.init();
   syncAuthUI();
   const shared = await cloud.loadSharedFromUrl();

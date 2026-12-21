@@ -818,16 +818,33 @@ export class Editor2D {
     return Math.hypot(px - hx, py - hy) <= 20;
   }
 
-  _hitItem(mx, my) {
-    const sorted = [...this.cb.getState().items].filter(i => i.visible !== false).sort((a, b) => (b.z || 1) - (a.z || 1));
+  _hitAllItems(mx, my) {
+    const sorted = [...this.cb.getState().items]
+      .filter(i => i.visible !== false && !i.type.startsWith('zone-'))
+      .sort((a, b) => (b.z || 1) - (a.z || 1));
+    const hits = [];
     for (const it of sorted) {
       const dx = mx - it.x, dy = my - it.y;
       const rad = -(it.angle || 0) * Math.PI / 180;
       const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
       const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
-      if (Math.abs(lx) <= it.w / 2 + 0.14 && Math.abs(ly) <= it.h / 2 + 0.14) return it;
+      if (Math.abs(lx) <= it.w / 2 + 0.12 && Math.abs(ly) <= it.h / 2 + 0.12) hits.push(it);
     }
-    return null;
+    return hits;
+  }
+
+  _hitItem(mx, my) {
+    return this._hitAllItems(mx, my)[0] || null;
+  }
+
+  cycleOverlap() {
+    if (!this.overlapHits || this.overlapHits.length < 2) return;
+    const curIdx = this.overlapHits.findIndex(it => it.id === this.selected?.id);
+    const next = this.overlapHits[(curIdx + 1) % this.overlapHits.length];
+    if (!next) return;
+    this.selected = { kind: 'item', id: next.id };
+    this.cb.onSelect?.(this.selected);
+    this.draw();
   }
 
   _getPx(e) { const r = this.canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
@@ -857,13 +874,20 @@ export class Editor2D {
       if (this._hitItemResize(p.x, p.y, lay)) { const sel = this.cb.getState().items.find(i => i.id === this.selected.id); this.gesture = 'resize-item'; this.origObj = { ...sel }; c.classList.add('dragging'); return; }
       const hw = this._hitWallSegment(m.x, m.y);
       if (hw) { this.selected = { kind: 'wall', id: hw.id }; this.gesture = 'drag-wall'; this.dragStartM = m; this.origObj = { ...hw }; c.classList.add('dragging'); this.cb.onSelect?.(this.selected); this.draw(); return; }
-      const hi = this._hitItem(m.x, m.y);
-      if (hi) {
+      const hits = this._hitAllItems(m.x, m.y);
+      this.overlapHits = hits;
+      if (hits.length > 0) {
+        // Sticky-drag: if an already-selected item is among the overlapping hits, keep it selected so you can drag underneath items!
+        const alreadySel = hits.find(it => this.selected?.kind === 'item' && it.id === this.selected.id);
+        const hi = alreadySel || hits[0];
+        this._wasAlreadySelectedOnDown = Boolean(alreadySel && hits.length > 1);
+        this._downPx = p;
         this.selected = { kind: 'item', id: hi.id };
         if (!hi.locked) { this.gesture = 'drag-item'; this.dragStartM = m; this.origObj = { ...hi }; c.classList.add('dragging'); }
         else { this.gesture = 'pan'; this.dragStartPx = p; this.panStart = { ...this.pan }; }
         this.cb.onSelect?.(this.selected); this.draw(); return;
       }
+      this.overlapHits = [];
       this.gesture = 'pan'; this.dragStartPx = p; this.panStart = { ...this.pan }; c.classList.add('dragging');
     });
 
@@ -929,7 +953,15 @@ export class Editor2D {
         }
         this.draftWall = null; this.draw();
       } else if (['drag-item', 'resize-item', 'drag-wall', 'drag-wall-p1', 'drag-wall-p2'].includes(this.gesture)) {
-        this.cb.onCommit?.();
+        const upPx = this._getPx(e);
+        const movedPx = this._downPx ? Math.hypot(upPx.x - this._downPx.x, upPx.y - this._downPx.y) : 99;
+        if (this.gesture === 'drag-item' && this._wasAlreadySelectedOnDown && movedPx < 6 && this.overlapHits?.length > 1) {
+          // Quick tap on same overlapping stack cycles cleanly to the item underneath!
+          this.cycleOverlap();
+        } else {
+          this.cb.onCommit?.();
+        }
+        this._wasAlreadySelectedOnDown = false;
       }
       if (this.activePointers.size === 0) { this.gesture = null; this.pinchStart = null; c.classList.remove('dragging'); }
     };

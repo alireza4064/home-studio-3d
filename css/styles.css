@@ -949,6 +949,46 @@ body.dark .context-guide-pill {
 }
 .tile-btn span { font-size: 16px; line-height: 1; }
 .tile-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+
+/* === LUCIDE SVG ICON PACK SIZING === */
+.ico-xxs { width: 12px; height: 12px; stroke-width: 2.2; flex-shrink: 0; }
+.ico-xs  { width: 14px; height: 14px; stroke-width: 2;   flex-shrink: 0; }
+.ico-sm  { width: 17px; height: 17px; stroke-width: 1.9; flex-shrink: 0; }
+.ico-md  { width: 20px; height: 20px; stroke-width: 2;   flex-shrink: 0; }
+
+/* === DEDICATED LEFT-EDGE 3D VIEW CATEGORY SIDE DOCK === */
+.wild-view-dock {
+  position: absolute;
+  left: 0;
+  top: 54%;
+  transform: translateY(-50%);
+  z-index: 21;
+  background: var(--obsidian);
+  border-radius: 0 22px 22px 0;
+  padding: 10px 6px 10px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 6px 0 24px rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-left: none;
+}
+.vdock-label {
+  font-size: 9px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.55);
+  letter-spacing: 0.3px;
+  padding-bottom: 2px;
+}
+
+/* Overlap Layer Switcher Chip in Selection Bar */
+.selected-bar button.overlap-btn {
+  background: var(--primary);
+  color: #ffffff;
+  font-weight: 700;
+}
+.selected-bar button.overlap-btn:hover { background: var(--primary-hover); }
 .badge-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
 
 /* Toast */
