@@ -1,6 +1,6 @@
 // Main App Controller — Connects 2D Editor, 3D Viewer, Cloud/Local Profiles, Sharing & Real AI Render
 
-import { createDefaultPlan, createBlankPlan, ensureEditableWalls, TEMPLATES, DEFAULT_REFS } from './state.js';
+import { createDefaultPlan, createBlankPlan, ensureEditableWalls, TEMPLATES, DEFAULT_REFS, RUG_CATALOG } from './state.js';
 import { Editor2D } from './editor2d.js';
 import { Viewer3D } from './viewer3d.js';
 import { CloudService } from './cloud.js';
@@ -401,9 +401,39 @@ document.querySelectorAll('#rugThemeSwatches .color-dot').forEach(d => {
   d.onclick = () => {
     const rug = getMainRug(); if (!rug) return;
     rug.rugStyle = d.dataset.rugStyle;
+    rug.rugImage = null;
+    rug.rugCrop = null;
+    renderRealRugGallery();
     commitChange(); syncRugStats(); editor2D.draw();
   };
 });
+
+function renderRealRugGallery() {
+  const wrap = document.getElementById('realRugGallery');
+  if (!wrap) return;
+  const rug = getMainRug();
+  wrap.innerHTML = '';
+  for (const item of RUG_CATALOG) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'rug-photo-card' + (rug && rug.rugImage === item.url ? ' active' : '');
+    btn.innerHTML = `<img src="${item.url}" alt="${item.label}" loading="lazy" /><span>${item.label}</span>`;
+    btn.onclick = () => {
+      const r = getMainRug(); if (!r) return;
+      r.rugImage = item.url;
+      r.rugCrop = item.crop;
+      r.visible = true;
+      // Auto-sync selected rug in Real AI Studio references!
+      RUG_CATALOG.forEach(rc => selectedRefs.delete(rc.refId));
+      selectedRefs.add(item.refId);
+      renderRealRugGallery();
+      commitChange(); syncRugStats(); editor2D.draw();
+      showToast(`${item.label} روی نقشه اعمال شد 🧶`);
+    };
+    wrap.appendChild(btn);
+  }
+}
+renderRealRugGallery();
 document.getElementById('chkRugVisible').onchange = e => { const r = getMainRug(); if (r) { r.visible = e.target.checked; commitChange(); editor2D.draw(); } };
 document.getElementById('btnRugSwap').onclick = () => { const r = getMainRug(); if (r) { [r.w, r.h] = [r.h, r.w]; commitChange(); syncUI(); editor2D.draw(); } };
 document.getElementById('btnRugCenter').onclick = () => { const r = getMainRug(); if (r) { r.x = +(plan.room.w / 2).toFixed(2); r.y = +(plan.room.h - 2.95).toFixed(2); commitChange(); syncUI(); editor2D.draw(); } };

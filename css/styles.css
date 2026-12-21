@@ -805,6 +805,23 @@ body.dark .guide-tab.active { background: #fff; color: #0d0f12; border-color: #f
   background: var(--primary-soft); color: var(--primary);
 }
 .guide-rule-desc { font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+
+/* Real Rug Photo Picker in Rug Tab */
+.rug-photo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+.rug-photo-card {
+  position: relative;
+  display: flex; flex-direction: column; align-items: stretch;
+  border-radius: 12px; overflow: hidden; padding: 0;
+  border: 2px solid var(--border); background: var(--surface);
+  cursor: pointer; transition: border-color 0.14s, transform 0.12s;
+}
+.rug-photo-card:hover { border-color: var(--primary); }
+.rug-photo-card.active { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.rug-photo-card img { width: 100%; height: 78px; object-fit: cover; display: block; }
+.rug-photo-card span {
+  font-size: 10.5px; font-weight: 700; color: var(--text);
+  padding: 5px 6px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .badge-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
 
 /* Toast */

@@ -486,7 +486,26 @@ export class Viewer3D {
         slab.position.y = -0.05; slab.receiveShadow = true;
         grp.add(slab);
       } else if (it.type === 'rug') {
-        const rugMat = new THREE.MeshStandardMaterial({ map: this._makeRugTexture(it.rugStyle), roughness: 0.95 });
+        let rugTex = this._makeRugTexture(it.rugStyle);
+        const rugMat = new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.95 });
+        if (it.rugImage) {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            const [cx, cy, cw, ch] = Array.isArray(it.rugCrop) ? it.rugCrop : [0, 0, 1, 1];
+            const c = document.createElement('canvas'); c.width = 768; c.height = 1024;
+            const g = c.getContext('2d');
+            g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+            g.drawImage(img, img.naturalWidth * cx, img.naturalHeight * cy, img.naturalWidth * cw, img.naturalHeight * ch, 0, 0, 768, 1024);
+            const t = new THREE.CanvasTexture(c);
+            t.colorSpace = THREE.SRGBColorSpace;
+            t.anisotropy = this.renderer ? Math.min(16, this.renderer.capabilities.getMaxAnisotropy()) : 8;
+            rugMat.map = t;
+            rugMat.needsUpdate = true;
+            if (this.renderer && this.scene && this.camera) this.renderer.render(this.scene, this.camera);
+          };
+          img.src = it.rugImage;
+        }
         const rug = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.02, it.h), rugMat);
         rug.position.y = 0.01; rug.receiveShadow = true;
         grp.add(rug);

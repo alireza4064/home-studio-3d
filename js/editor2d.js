@@ -338,6 +338,32 @@ export class Editor2D {
     }
     ctx.stroke();
 
+    // If user selected a real rug photo, render the cropped real rug cleanly!
+    if (it.rugImage) {
+      if (!this._rugImgCache) this._rugImgCache = new Map();
+      let img = this._rugImgCache.get(it.rugImage);
+      if (!img) {
+        img = new Image();
+        img.onload = () => this.draw();
+        img.src = it.rugImage;
+        this._rugImgCache.set(it.rugImage, img);
+      }
+      if (img.complete && img.naturalWidth > 0) {
+        const [cx, cy, cw, ch] = Array.isArray(it.rugCrop) ? it.rugCrop : [0, 0, 1, 1];
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(
+          img,
+          img.naturalWidth * cx, img.naturalHeight * cy,
+          img.naturalWidth * cw, img.naturalHeight * ch,
+          -w / 2, -h / 2, w, h
+        );
+        ctx.restore();
+        return;
+      }
+    }
+
     // Ornate double Persian border
     const b1 = Math.min(11, Math.min(w, h) * 0.085);
     const b2 = b1 + Math.min(6, Math.min(w, h) * 0.045);

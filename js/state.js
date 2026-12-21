@@ -1,14 +1,24 @@
 // Project state, freeform wall segments, multi-project storage & URL sharing codec
 
+export const RUG_CATALOG = [
+  { id: 'rug-vintage-cypress', refId: 'ref-6',          label: 'فرش ۱: وینتیج سرو',  url: './assets/refs/ref-6.jpg',      crop: [0.16, 0.06, 0.67, 0.77] },
+  { id: 'rug-afshan',          refId: 'ref-rug-afshan', label: 'فرش ۲: افشان گل‌ریز', url: './assets/refs/rug-afshan.jpg', crop: [0.08, 0.05, 0.79, 0.85] },
+  { id: 'rug-patina',          refId: 'ref-rug-patina', label: 'فرش ۳: پتینه خردلی',  url: './assets/refs/rug-patina.jpg', crop: [0.07, 0.06, 0.77, 0.82] },
+  { id: 'rug-peach',           refId: 'ref-rug-peach',  label: 'فرش ۴: هلویی-آجری',   url: './assets/refs/rug-peach.jpg',  crop: [0.36, 0.08, 0.56, 0.87] }
+];
+
 export const DEFAULT_REFS = [
-  { id: 'ref-1', label: 'میز وسط و مبل', url: './assets/refs/ref-1.jpg' },
-  { id: 'ref-2', label: 'تک‌نفره آجری', url: './assets/refs/ref-2.jpg' },
-  { id: 'ref-3', label: 'مبل روشن واقعی', url: './assets/refs/ref-3.jpg' },
-  { id: 'ref-4', label: 'پذیرایی و پنجره', url: './assets/refs/ref-4.jpg' },
-  { id: 'ref-5', label: 'آشپزخانه و جزیره', url: './assets/refs/ref-5.jpg' },
-  { id: 'ref-6', label: 'فرش انتخابی', url: './assets/refs/ref-6.jpg' },
-  { id: 'ref-7', label: 'نمای فضا ۱', url: './assets/refs/ref-7.jpg' },
-  { id: 'ref-8', label: 'نمای فضا ۲', url: './assets/refs/ref-8.jpg' }
+  { id: 'ref-1',          label: 'میز وسط و مبل',       url: './assets/refs/ref-1.jpg' },
+  { id: 'ref-2',          label: 'تک‌نفره آجری',         url: './assets/refs/ref-2.jpg' },
+  { id: 'ref-3',          label: 'مبل روشن واقعی',       url: './assets/refs/ref-3.jpg' },
+  { id: 'ref-4',          label: 'پذیرایی واقعی',        url: './assets/refs/ref-4.jpg' },
+  { id: 'ref-5',          label: 'آشپزخانه و جزیره',     url: './assets/refs/ref-5.jpg' },
+  { id: 'ref-6',          label: 'فرش ۱: وینتیج سرو',   url: './assets/refs/ref-6.jpg' },
+  { id: 'ref-rug-afshan', label: 'فرش ۲: افشان گل‌ریز',  url: './assets/refs/rug-afshan.jpg' },
+  { id: 'ref-rug-patina', label: 'فرش ۳: پتینه خردلی',   url: './assets/refs/rug-patina.jpg' },
+  { id: 'ref-rug-peach',  label: 'فرش ۴: هلویی-آجری',    url: './assets/refs/rug-peach.jpg' },
+  { id: 'ref-7',          label: 'دیوار تلویزیون',       url: './assets/refs/ref-7.jpg' },
+  { id: 'ref-8',          label: 'ناهارخوری و تراس',     url: './assets/refs/ref-8.jpg' }
 ];
 
 export function createDefaultPlan(name = 'پذیرایی ۵×۱۱') {
