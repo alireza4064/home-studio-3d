@@ -51,54 +51,57 @@ export function createDefaultPlan(name = 'پذیرایی ۵×۱۱') {
       { id: 'w-hall-right', name: 'دیوار پنجره‌ها (راست)',  x1: 5.0,  y1: 0,    x2: 5.0,  y2: 11.3, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
       { id: 'w-hall-tv',    name: 'دیوار تلویزیون (پایین)', x1: 0,    y1: 11.3, x2: 5.0,  y2: 11.3, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
       { id: 'w-hall-left',  name: 'دیوار چپ ناهارخوری',     x1: 0,    y1: 0,    x2: 0,    y2: 4.45, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
-      // Entrance Hallway & Complete Private Wing Walls (WC behind coffee bar/fridge + 3 Bedrooms + Master Bath + Main Bath!)
-      { id: 'w-entry-top',   name: 'دیوار درب ورودی و راهرو', x1: -6.2, y1: 4.45, x2: 0,    y2: 4.45, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
-      { id: 'w-hall-end',    name: 'دیوار انتهای راهرو',      x1: -6.2, y1: 4.45, x2: -6.2, y2: 6.3,  thickness: 0.16, height: 2.95, color: '#f3f1ec' },
-      { id: 'w-hall-bot',    name: 'دیوار راهرو سمت سرویس',   x1: -6.2, y1: 6.3,  x2: -3.5, y2: 6.3,  thickness: 0.16, height: 2.95, color: '#f3f1ec' },
+      // Entrance Hallway & Exact L-Shaped Private Wing Walls (calibrated directly from user's exact sketch!)
+      { id: 'w-entry-top',   name: 'دیوار درب ورودی و راهرو',  x1: -7.8,  y1: 4.45, x2: 0,     y2: 4.45, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
       // Kitchen perimeter walls (x from -3.5 to 0, y from 6.3 to 11.3 — open to hallway!)
-      { id: 'w-kit-left',    name: 'دیوار یخچال و کافی‌بار',  x1: -3.5, y1: 6.3,  x2: -3.5, y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
-      { id: 'w-kit-bot',     name: 'دیوار گاز و سینک',        x1: -3.5, y1: 11.3, x2: 0,    y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
-      // WC (پشت کافی‌بار و یخچال) & Dirty Kitchen (مطبخ)
-      { id: 'w-wc-left',     name: 'دیوار بین دستشویی و حمام', x1: -5.1, y1: 6.3,  x2: -5.1, y2: 8.8,  thickness: 0.14, height: 2.95, color: '#e5e2dc' },
-      { id: 'w-dirty-top',   name: 'دیوار بین دستشویی و مطبخ', x1: -5.1, y1: 8.8,  x2: -3.5, y2: 8.8,  thickness: 0.14, height: 2.95, color: '#e5e2dc' },
-      { id: 'w-dirty-left',  name: 'دیوار چپ مطبخ',            x1: -5.1, y1: 8.8,  x2: -5.1, y2: 11.3, thickness: 0.14, height: 2.95, color: '#e5e2dc' },
-      { id: 'w-dirty-bot',   name: 'دیوار پایین مطبخ',         x1: -5.1, y1: 11.3, x2: -3.5, y2: 11.3, thickness: 0.14, height: 2.95, color: '#e5e2dc' },
-      // Private Wing Outer Perimeter (Master Bedroom right/top + Smaller Center Bedroom + Main Bath & Large 3rd Bedroom left/bottom)
-      { id: 'w-wing-top',    name: 'دیوار بالای اتاق مستر',    x1: -9.8, y1: 0,    x2: -5.1, y2: 0,    thickness: 0.18, height: 2.95, color: '#f3f1ec' },
-      { id: 'w-wing-right',  name: 'دیوار سمت راست مستر',      x1: -5.1, y1: 0,    x2: -5.1, y2: 4.45, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
-      { id: 'w-wing-far',    name: 'دیوار انتهای اتاق‌ها',     x1: -9.8, y1: 0,    x2: -9.8, y2: 11.3, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
-      { id: 'w-wing-bot',    name: 'دیوار پایین اتاق بزرگ',    x1: -9.8, y1: 11.3, x2: -5.1, y2: 11.3, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
-      // Internal Bedroom & Bath Dividers
-      { id: 'w-div-master',  name: 'دیوار بین مستر و اتاق وسط', x1: -9.8, y1: 4.45, x2: -6.2, y2: 4.45, thickness: 0.14, height: 2.95, color: '#f3f1ec' },
-      { id: 'w-div-mbath',   name: 'دیوار حمام مستر',           x1: -6.9, y1: 0,    x2: -6.9, y2: 2.2,  thickness: 0.14, height: 2.95, color: '#e5e2dc' },
-      { id: 'w-div-mbath-b', name: 'دیوار پایین حمام مستر',     x1: -6.9, y1: 2.2,  x2: -5.1, y2: 2.2,  thickness: 0.14, height: 2.95, color: '#e5e2dc' },
-      { id: 'w-div-mid',     name: 'دیوار بین اتاق وسط و بزرگ', x1: -9.8, y1: 7.45, x2: -6.8, y2: 7.45, thickness: 0.14, height: 2.95, color: '#f3f1ec' },
-      { id: 'w-div-bath-l',  name: 'دیوار چپ حمام اصلی',        x1: -6.8, y1: 6.3,  x2: -6.8, y2: 8.8,  thickness: 0.14, height: 2.95, color: '#e5e2dc' },
-      { id: 'w-div-bath-b',  name: 'دیوار پایین حمام اصلی',     x1: -6.8, y1: 8.8,  x2: -5.1, y2: 8.8,  thickness: 0.14, height: 2.95, color: '#e5e2dc' }
+      { id: 'w-kit-left',    name: 'دیوار یخچال و کافی‌بار',   x1: -3.5,  y1: 6.3,  x2: -3.5,  y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-kit-bot',     name: 'دیوار گاز و سینک',         x1: -3.5,  y1: 11.3, x2: 0,     y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
+      // WC (پشت کافی‌بار و یخچال) & Dirty Kitchen (مطبخ) — x: -5.6..-3.5
+      { id: 'w-wc-top',      name: 'دیوار بالای دستشویی',      x1: -5.6,  y1: 6.3,  x2: -4.4,  y2: 6.3,  thickness: 0.14, height: 2.95, color: '#e5e2dc' },
+      { id: 'w-wc-left',     name: 'دیوار چپ دستشویی و مطبخ',  x1: -5.6,  y1: 6.3,  x2: -5.6,  y2: 11.3, thickness: 0.16, height: 2.95, color: '#e5e2dc' },
+      { id: 'w-dirty-top',   name: 'دیوار بین دستشویی و مطبخ', x1: -5.6,  y1: 8.8,  x2: -3.5,  y2: 8.8,  thickness: 0.14, height: 2.95, color: '#e5e2dc' },
+      { id: 'w-dirty-bot',   name: 'دیوار پایین مطبخ',         x1: -5.6,  y1: 11.3, x2: -3.5,  y2: 11.3, thickness: 0.16, height: 2.95, color: '#e5e2dc' },
+      // Lightwell / Patio gap (x: -7.8..-5.6, y: 6.3..11.3) -> Lower Hallway & Bath right wall at x = -7.8
+      { id: 'w-patio-top',   name: 'دیوار بالای نورگیر',       x1: -7.8,  y1: 6.3,  x2: -5.6,  y2: 6.3,  thickness: 0.16, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-hall-v-r',    name: 'دیوار راست راهروی عمودی و حمام', x1: -7.8, y1: 6.3, x2: -7.8, y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
+      // Top-Left Master Bedroom + Master Bath (x: -11.8..-7.8, y: 0.6..4.45)
+      { id: 'w-master-top',  name: 'دیوار بالای اتاق مستر',    x1: -11.8, y1: 0.6,  x2: -7.8,  y2: 0.6,  thickness: 0.18, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-master-r',    name: 'دیوار راست اتاق مستر',     x1: -7.8,  y1: 0.6,  x2: -7.8,  y2: 4.45, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-master-bot',  name: 'دیوار پایین اتاق مستر',    x1: -11.8, y1: 4.45, x2: -8.8,  y2: 4.45, thickness: 0.14, height: 2.95, color: '#f3f1ec' },
+      // Far-Left Outer Wall (x = -11.8, y = 0.6..11.3) & Bottom Outer Wall (x = -11.8..-7.8, y = 11.3)
+      { id: 'w-wing-far',    name: 'دیوار انتهایی اتاق‌ها',    x1: -11.8, y1: 0.6,  x2: -11.8, y2: 11.3, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-wing-bot',    name: 'دیوار پایین اتاق و حمام',  x1: -11.8, y1: 11.3, x2: -7.8,  y2: 11.3, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
+      // Center Smaller Bedroom (x: -11.8..-9.5, y: 4.45..7.75) & Bottom-Left Large Bedroom (x: -11.8..-9.5, y: 7.75..11.3)
+      { id: 'w-mid-r1',      name: 'دیوار راست اتاق وسط (بالا)', x1: -9.5, y1: 4.45, x2: -9.5, y2: 5.75, thickness: 0.14, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-mid-r2',      name: 'دیوار راست اتاق وسط (پایین)', x1: -9.5, y1: 6.75, x2: -9.5, y2: 7.75, thickness: 0.14, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-mid-bot',     name: 'دیوار بین اتاق وسط و بزرگ', x1: -11.8, y1: 7.75, x2: -9.5, y2: 7.75, thickness: 0.14, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-bed3-r',      name: 'دیوار بین اتاق بزرگ و حمام', x1: -9.5, y1: 8.75, x2: -9.5, y2: 11.3, thickness: 0.14, height: 2.95, color: '#f3f1ec' }
     ],
     items: [
       // Background Zones (z = -2)
       { id: 'zone-kitchen',     type: 'zone-kitchen', name: 'آشپزخانه',               x: -1.75, y: 8.8,   w: 3.5, h: 5.0,  angle: 0, color: '#f3ede3', stroke: '#9c9282', visible: true, locked: true, z: -2 },
       { id: 'zone-terrace',     type: 'zone-terrace', name: 'تراس',                   x: 5.65,  y: 2.75,  w: 1.3, h: 4.8,  angle: 0, color: '#e6e2d8', stroke: '#7b7870', visible: true, locked: true, z: -2 },
-      { id: 'zone-hallway',     type: 'zone-room',    name: 'راهرو و ورودی',          x: -3.1,  y: 5.38,  w: 6.2, h: 1.85, angle: 0, color: '#eaedf0', stroke: '#64748b', visible: true, locked: true, z: -2 },
-      { id: 'zone-wc',          type: 'zone-room',    name: 'دستشویی',                x: -4.3,  y: 7.55,  w: 1.6, h: 2.5,  angle: 0, color: '#e2ecf0', stroke: '#64748b', visible: true, locked: true, z: -2 },
-      { id: 'zone-dirty',       type: 'zone-kitchen', name: 'مطبخ',                   x: -4.3,  y: 10.05, w: 1.6, h: 2.5,  angle: 0, color: '#e5e0d8', stroke: '#64748b', visible: true, locked: true, z: -2 },
-      { id: 'zone-master',      type: 'zone-room',    name: 'اتاق خواب اصلی (مستر)',  x: -8.35, y: 2.22,  w: 2.9, h: 4.45, angle: 0, color: '#eef2f5', stroke: '#64748b', visible: true, locked: true, z: -2 },
-      { id: 'zone-master-bath', type: 'zone-room',    name: 'حمام مستر',              x: -6.0,  y: 1.1,   w: 1.8, h: 2.2,  angle: 0, color: '#e2ecf0', stroke: '#64748b', visible: true, locked: true, z: -2 },
-      { id: 'zone-bed-mid',     type: 'zone-room',    name: 'اتاق وسط (کوچک‌تر)',      x: -8.0,  y: 5.95,  w: 3.6, h: 3.0,  angle: 0, color: '#f0f3f6', stroke: '#64748b', visible: true, locked: true, z: -2 },
-      { id: 'zone-bath-main',   type: 'zone-room',    name: 'حمام اصلی',              x: -5.95, y: 7.55,  w: 1.7, h: 2.5,  angle: 0, color: '#e2ecf0', stroke: '#64748b', visible: true, locked: true, z: -2 },
-      { id: 'zone-bed-large',   type: 'zone-room',    name: 'اتاق خواب بزرگ',         x: -7.45, y: 9.38,  w: 4.7, h: 3.85, angle: 0, color: '#eef2f5', stroke: '#64748b', visible: true, locked: true, z: -2 },
+      { id: 'zone-hallway',     type: 'zone-room',    name: 'راهرو و ورودی',          x: -4.75, y: 5.38,  w: 9.5, h: 1.85, angle: 0, color: '#eaedf0', stroke: '#64748b', visible: true, locked: true, z: -2 },
+      { id: 'zone-hallway-v',   type: 'zone-room',    name: 'راهروی اتاق‌ها',         x: -8.65, y: 7.55,  w: 1.7, h: 2.5,  angle: 0, color: '#eaedf0', stroke: '#64748b', visible: true, locked: true, z: -2 },
+      { id: 'zone-wc',          type: 'zone-room',    name: 'دستشویی',                x: -4.55, y: 7.55,  w: 2.1, h: 2.5,  angle: 0, color: '#e2ecf0', stroke: '#64748b', visible: true, locked: true, z: -2 },
+      { id: 'zone-dirty',       type: 'zone-kitchen', name: 'مطبخ',                   x: -4.55, y: 10.05, w: 2.1, h: 2.5,  angle: 0, color: '#e5e0d8', stroke: '#64748b', visible: true, locked: true, z: -2 },
+      { id: 'zone-master',      type: 'zone-room',    name: 'اتاق بزرگ (مستر)',       x: -9.8,  y: 2.52,  w: 4.0, h: 3.85, angle: 0, color: '#eef2f5', stroke: '#64748b', visible: true, locked: true, z: -2 },
+      { id: 'zone-master-bath', type: 'zone-room',    name: 'حمام مستر',              x: -8.7,  y: 1.65,  w: 1.7, h: 1.9,  angle: 0, color: '#e2ecf0', stroke: '#64748b', visible: true, locked: true, z: -2 },
+      { id: 'zone-bed-mid',     type: 'zone-room',    name: 'اتاق وسط',               x: -10.65, y: 6.1,  w: 2.3, h: 3.3,  angle: 0, color: '#f0f3f6', stroke: '#64748b', visible: true, locked: true, z: -2 },
+      { id: 'zone-bed-large',   type: 'zone-room',    name: 'اتاق بزرگ',              x: -10.65, y: 9.52, w: 2.3, h: 3.55, angle: 0, color: '#eef2f5', stroke: '#64748b', visible: true, locked: true, z: -2 },
+      { id: 'zone-bath-main',   type: 'zone-room',    name: 'حمام',                   x: -8.65, y: 10.05, w: 1.7, h: 2.5,  angle: 0, color: '#e2ecf0', stroke: '#64748b', visible: true, locked: true, z: -2 },
 
       // Structural Columns / Piers seen in actual apartment photos
       { id: 'col-win-pier', type: 'column', name: 'ستون بین پنجره‌ها', x: 4.84,  y: 6.15, w: 0.36, h: 1.65, angle: 0, color: '#f3f1ec', stroke: '#94a3b8', visible: true, locked: true, z: 4 },
       { id: 'col-entry',    type: 'column', name: 'ستون ورودی',        x: -0.38, y: 4.08, w: 0.76, h: 0.76, angle: 0, color: '#f3f1ec', stroke: '#94a3b8', visible: true, locked: true, z: 4 },
 
-      // Doors along the Hallway (Entrance + WC + Master + Center Bedroom + Main Bath + Large 3rd Bedroom)
+      // Doors along the L-Shaped Hallway
       { id: 'entry-door',  type: 'glass-door', name: 'درب ورودی آپارتمان', x: -1.25, y: 4.45, w: 1.05, h: 0.16, angle: 0,   color: '#374151', stroke: '#111827', visible: true, locked: true, z: 4 },
-      { id: 'door-wc',     type: 'door',       name: 'درب دستشویی',        x: -4.30, y: 6.30, w: 0.75, h: 0.75, angle: 0,   color: '#cbd5e1', stroke: '#64748b', visible: true, locked: true, z: 4 },
-      { id: 'door-master', type: 'door',       name: 'درب اتاق مستر',      x: -5.80, y: 4.45, w: 0.85, h: 0.85, angle: 180, color: '#cbd5e1', stroke: '#64748b', visible: true, locked: true, z: 4 },
-      { id: 'door-mid',    type: 'door',       name: 'درب اتاق وسط',       x: -6.20, y: 5.35, w: 0.85, h: 0.85, angle: 90,  color: '#cbd5e1', stroke: '#64748b', visible: true, locked: true, z: 4 },
-      { id: 'door-bath',   type: 'door',       name: 'درب حمام اصلی',      x: -5.85, y: 6.30, w: 0.75, h: 0.75, angle: 0,   color: '#cbd5e1', stroke: '#64748b', visible: true, locked: true, z: 4 },
+      { id: 'door-wc',     type: 'door',       name: 'درب دستشویی',        x: -3.95, y: 6.30, w: 0.75, h: 0.75, angle: 0,   color: '#cbd5e1', stroke: '#64748b', visible: true, locked: true, z: 4 },
+      { id: 'door-master', type: 'door',       name: 'درب اتاق مستر',      x: -8.30, y: 4.45, w: 0.85, h: 0.85, angle: 180, color: '#cbd5e1', stroke: '#64748b', visible: true, locked: true, z: 4 },
+      { id: 'door-mid',    type: 'door',       name: 'درب اتاق وسط',       x: -9.50, y: 6.25, w: 0.85, h: 0.85, angle: 90,  color: '#cbd5e1', stroke: '#64748b', visible: true, locked: true, z: 4 },
+      { id: 'door-bed3',   type: 'door',       name: 'درب اتاق بزرگ',      x: -9.50, y: 8.25, w: 0.85, h: 0.85, angle: 90,  color: '#cbd5e1', stroke: '#64748b', visible: true, locked: true, z: 4 },
+      { id: 'door-bath',   type: 'door',       name: 'درب حمام',           x: -8.65, y: 8.80, w: 0.75, h: 0.75, angle: 0,   color: '#cbd5e1', stroke: '#64748b', visible: true, locked: true, z: 4 },
 
       // Kitchen Cabinetry (exact layout: stove/sink wall + fridge/oven/coffee-bar back wall + dirty kitchen opening)
       { id: 'cab-stove', type: 'cabinet', name: 'گاز و سینک + کمد کنار TV', x: -1.75, y: 10.95, w: 3.4, h: 0.65, angle: 0, color: '#d8cfc0', stroke: '#8c7d6b', visible: true, locked: true, z: 1 },
