@@ -898,6 +898,8 @@ async function captureCurrentForAI() {
   currentSnapUrl = snap;
   const img = document.getElementById('aiSnapPreview');
   if (img && snap) img.src = snap;
+  const dl = document.getElementById('btnDownloadSnap');
+  if (dl && snap) dl.href = snap;
 }
 
 function openRealStudio() {

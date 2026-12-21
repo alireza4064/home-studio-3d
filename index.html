@@ -432,81 +432,88 @@
     </div>
   </div>
 
-  <!-- MODAL 4: REAL AI RENDER STUDIO (GEMINI + OPENAI) -->
+  <!-- MODAL 4: REAL AI RENDER STUDIO (COMING SOON + PRO PROMPT COPY FLOW) -->
   <div class="modal-backdrop" id="modalReal">
-    <div class="modal" style="max-width:600px;">
+    <div class="modal" style="max-width:580px;">
       <div class="modal-head">
-        <span>✨ استودیو خروجی Real (رندر واقعی با هوش مصنوعی)</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <i data-lucide="sparkles" class="ico-sm"></i>
+          <span>استودیو خروجی Real</span>
+          <span class="badge-pill">رندر مستقیم: به‌زودی</span>
+        </div>
         <button data-close="modalReal">✕</button>
       </div>
       <div class="modal-body">
         <button id="btnOpenGalleryFromReal" class="guide-banner-btn">
-          <span>🖼️ مشاهده گالری ۹ رندر واقعی آماده (مقایسه دوتایی فرش‌ها)</span>
-          <span>←</span>
+          <span><i data-lucide="images" class="ico-xs" style="vertical-align:middle;margin-left:5px;"></i> مشاهده گالری ۹ رندر واقعی آماده (مقایسه دوتایی فرش‌ها)</span>
+          <i data-lucide="chevron-left" class="ico-xs"></i>
         </button>
 
-        <div class="card">
+        <div class="card compact-card">
           <div class="card-title">
-            <span>۱. زاویه فعلی نقشه شما (اسنپ‌شات 3D/2D)</span>
-            <button id="btnRefreshSnap" style="font-size:11px;padding:3px 8px;">🔄 بروزرسانی</button>
+            <span>۱. ذخیره زاویه فعلی نقشه (برای ارسال به AI)</span>
+            <div style="display:flex;gap:5px;">
+              <button id="btnRefreshSnap" style="font-size:11px;padding:4px 8px;"><i data-lucide="refresh-cw" class="ico-xxs"></i> ثبت مجدد</button>
+              <a id="btnDownloadSnap" download="layout-snapshot.jpg" class="primary" style="font-size:11px;padding:4px 9px;border-radius:10px;text-decoration:none;display:inline-flex;align-items:center;gap:4px;"><i data-lucide="download" class="ico-xxs"></i> دانلود عکس</a>
+            </div>
           </div>
-          <div class="render-preview" style="max-height:170px;">
+          <div class="render-preview" style="max-height:175px;">
             <img id="aiSnapPreview" alt="پیش‌نمایش زاویه" />
           </div>
         </div>
 
-        <div class="card">
+        <div class="card compact-card">
           <div class="card-title">
-            <span>۲. انتخاب عکس‌های مرجع (مبلمان، آشپزخانه، فرش)</span>
-            <button id="btnUploadRef" style="font-size:11px;padding:3px 8px;">+ آپلود عکس جدید</button>
+            <span>۲. چه عکس‌هایی را همراه پرامپت به هوش مصنوعی بفرستید؟</span>
           </div>
-          <input type="file" id="fileUploadRef" accept="image/*" multiple style="display:none" />
-          <div class="ref-grid" id="aiRefGrid"></div>
+          <div class="hint" style="line-height:1.7;">
+            برای گرفتن خروجی کاملاً واقعی در <b>Gemini</b> یا <b>ChatGPT</b>، پرامپت زیر را کپی کنید و این عکس‌ها را همراهش پیوست کنید:
+            <br/>• <b>عکس ۱:</b> تصویر زاویه فعلی نقشه همین بالا (دکمه «دانلود عکس»)
+            <br/>• <b>عکس ۲:</b> عکس واقعی <b>فرش</b> انتخابی شما
+            <br/>• <b>عکس ۳:</b> عکس واقعی <b>مبلمان</b> (کاناپه، تک‌نفره و میز وسط)
+            <br/>• <b>عکس ۴:</b> عکس واقعی <b>فضای خانه و آشپزخانه</b> (در صورت وجود)
+          </div>
+          <details class="mini-details">
+            <summary>مشاهده و دانلود عکس‌های مرجع آماده</summary>
+            <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+              <div class="ref-grid" id="aiRefGrid"></div>
+              <button id="btnUploadRef" style="font-size:11px;display:none;">+ آپلود</button>
+              <input type="file" id="fileUploadRef" accept="image/*" multiple style="display:none" />
+            </div>
+          </details>
         </div>
 
-        <div class="card">
+        <div class="card compact-card">
           <div class="card-title">
-            <span>۳. تولید عکس واقعی با هوش مصنوعی</span>
-            <button id="btnToggleAiAdv" style="font-size:11px;padding:3px 8px;">⚙️</button>
+            <span>۳. کپی پرامپت تخصصی معماری</span>
           </div>
-
           <div class="field">
-            <label>جزئیات دلخواه (نور، پرده، فرش، رنگ...)</label>
-            <input type="text" id="aiUserNote" placeholder="مثلاً: نور روز طبیعی، پرده حریر سفید، فرش سلطان‌آباد..." />
+            <label>جزئیات دلخواه اضافه (نور، پرده، نوع فرش...)</label>
+            <input type="text" id="aiUserNote" placeholder="مثلاً: نور روز طبیعی، پرده حریر سفید، فرش سلطان‌آباد حاشیه لاکی..." />
           </div>
 
-          <button id="btnRunRealRender" class="accent" style="padding:12px;font-size:13.5px;">✨ تولید عکس واقعی (رایگان)</button>
-          <div class="hint" id="aiStatusText">بدون نیاز به کلید API — مستقیم داخل برنامه تصویر واقعی از فضای شما تولید می‌شود.</div>
+          <button id="btnCopyAiPrompt" class="primary" style="padding:11px;font-size:13px;">
+            <i data-lucide="copy" class="ico-xs"></i> کپی پرامپت دقیق برای Gemini / ChatGPT
+          </button>
 
-          <!-- Hidden Advanced Settings (Backend Proxy URL or Personal API Key) -->
-          <div id="aiAdvBox" style="display:none;flex-direction:column;gap:8px;padding-top:8px;border-top:1px dashed var(--border);">
-            <div class="hint">اتصال به سرور پراکسی رایگان (Cloudflare Worker + Gemini) یا کلید شخصی:</div>
-            <div class="field-grid">
-              <div class="field">
-                <label>موتور رندر</label>
-                <select id="aiProvider">
-                  <option value="free">رایگان داخلی (بدون کلید)</option>
-                  <option value="gemini">Google Gemini (کلید شخصی)</option>
-                  <option value="openai">OpenAI GPT Image (کلید شخصی)</option>
-                </select>
-              </div>
-              <div class="field">
-                <label>کلید API شخصی</label>
-                <input type="password" id="aiApiKey" placeholder="اختیاری..." dir="ltr" />
-              </div>
-            </div>
-            <div class="field">
-              <label>آدرس Cloudflare Worker</label>
-              <input type="text" id="aiProxyUrl" placeholder="https://your-worker.workers.dev" dir="ltr" />
-            </div>
-            <button id="btnCopyAiPrompt" style="font-size:11.5px;">📋 کپی پرامپت دقیق</button>
+          <button id="btnRunRealRender" disabled style="opacity:0.55;cursor:not-allowed;padding:10px;font-size:12px;">
+            <i data-lucide="sparkles" class="ico-xs"></i> رندر مستقیم داخل اپلیکیشن (به‌زودی با کیفیت HD)
+          </button>
+          <div class="hint" id="aiStatusText" style="text-align:center;">برای بهترین کیفیت فعلاً پرامپت را کپی کرده و همراه عکس‌ها در Gemini یا ChatGPT ارسال کنید.</div>
+
+          <!-- Hidden legacy settings kept dormant so zero JS breakage -->
+          <div id="aiAdvBox" style="display:none;">
+            <button id="btnToggleAiAdv" style="display:none;"></button>
+            <select id="aiProvider"><option value="free">free</option></select>
+            <input type="password" id="aiApiKey" />
+            <input type="text" id="aiProxyUrl" />
           </div>
         </div>
 
         <div id="aiResultCard" class="card" style="display:none;">
           <div class="card-title">
-            <span>🎉 خروجی Real آماده شد!</span>
-            <a id="aiDownloadLink" download="real-render.png" style="color:var(--primary);font-weight:700;text-decoration:none;">⬇️ دانلود باکیفیت</a>
+            <span>خروجی Real آماده شد!</span>
+            <a id="aiDownloadLink" download="real-render.png" style="color:var(--primary);font-weight:700;text-decoration:none;">دانلود</a>
           </div>
           <div class="render-preview">
             <img id="aiResultImg" alt="خروجی رندر واقعی" />
