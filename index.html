@@ -155,9 +155,9 @@
                 <button class="pill-btn" data-rug-preset="3,4">۱۲ متری<small>۳×۴</small></button>
               </div>
               <div class="pill-row">
-                <button id="btnRugSwap" style="font-size:11px;">↻ ۹۰°</button>
-                <button id="btnRugCenter" style="font-size:11px;">🎯 مرکز</button>
-                <button id="btnAddSecondRug" style="font-size:11px;">+ فرش دوم</button>
+                <button id="btnRugSwap" style="font-size:11px;"><i data-lucide="rotate-cw" class="ico-xs"></i> ۹۰°</button>
+                <button id="btnRugCenter" style="font-size:11px;"><i data-lucide="crosshair" class="ico-xs"></i> مرکز</button>
+                <button id="btnAddSecondRug" style="font-size:11px;"><i data-lucide="plus" class="ico-xs"></i> فرش دوم</button>
               </div>
               <details class="mini-details">
                 <summary>ابعاد دقیق دستی (عرض × طول)</summary>
@@ -189,66 +189,66 @@
               <span id="rugAdvice" style="display:none;"></span>
             </div>
 
-            <button id="btnOpenRugGallery" class="primary">🖼️ مقایسه واقعی ۹ فرش در خانه</button>
+            <button id="btnOpenRugGallery" class="primary"><i data-lucide="images" class="ico-xs"></i> مقایسه واقعی ۹ فرش در خانه</button>
           </section>
 
-          <!-- TAB 2: FURNITURE & LAYOUTS (Clean 3-col Grid — Zero Scroll!) -->
+          <!-- TAB 2: FURNITURE & LAYOUTS (Clean 3-col Grid — Pure Lucide Icons!) -->
           <section id="tab-furn" class="tab-panel" style="display:none;flex-direction:column;gap:9px;">
             <div class="card compact-card">
               <div class="card-title">چیدمان آماده نشیمن</div>
               <div class="pill-row-2">
-                <button id="btnLayoutParallel">🛋️ روبروی هم (موازی)</button>
-                <button id="btnLayoutL">📐 ال‌شکل باز</button>
+                <button id="btnLayoutParallel"><i data-lucide="columns-2" class="ico-xs"></i> روبروی هم (موازی)</button>
+                <button id="btnLayoutL"><i data-lucide="corner-down-left" class="ico-xs"></i> ال‌شکل باز</button>
               </div>
             </div>
 
             <div class="card compact-card">
               <div class="card-title">افزودن مبلمان و دکور</div>
               <div class="grid-3">
-                <button class="tile-btn" data-add="sofa-console"><span>🛋️</span>کنسول‌دار</button>
-                <button class="tile-btn" data-add="sofa"><span>🛋️</span>۳ نفره</button>
-                <button class="tile-btn" data-add="armchair"><span>🪑</span>تک‌نفره</button>
-                <button class="tile-btn" data-add="coffee"><span>☕</span>میز وسط</button>
-                <button class="tile-btn" data-add="dining"><span>🍽️</span>ناهارخوری</button>
-                <button class="tile-btn" data-add="tv"><span>📺</span>تلویزیون</button>
-                <button class="tile-btn" data-add="stool"><span>🪑</span>صندلی اپن</button>
-                <button class="tile-btn" data-add="console"><span>🗄️</span>کنسول</button>
-                <button class="tile-btn" data-add="plant"><span>🌿</span>گلدان</button>
-                <button class="tile-btn" data-add="lamp"><span>💡</span>آباژور</button>
-                <button class="tile-btn" data-add="bed"><span>🛏️</span>تخت</button>
-                <button class="tile-btn" data-add="rug"><span>🧶</span>فرش اضافه</button>
+                <button class="tile-btn" data-add="sofa-console"><i data-lucide="sofa" class="ico-md"></i>کنسول‌دار</button>
+                <button class="tile-btn" data-add="sofa"><i data-lucide="sofa" class="ico-md"></i>۳ نفره</button>
+                <button class="tile-btn" data-add="armchair"><i data-lucide="armchair" class="ico-md"></i>تک‌نفره</button>
+                <button class="tile-btn" data-add="coffee"><i data-lucide="circle-dot" class="ico-md"></i>میز وسط</button>
+                <button class="tile-btn" data-add="dining"><i data-lucide="utensils" class="ico-md"></i>ناهارخوری</button>
+                <button class="tile-btn" data-add="tv"><i data-lucide="tv" class="ico-md"></i>تلویزیون</button>
+                <button class="tile-btn" data-add="stool"><i data-lucide="disc" class="ico-md"></i>صندلی اپن</button>
+                <button class="tile-btn" data-add="console"><i data-lucide="archive" class="ico-md"></i>کنسول</button>
+                <button class="tile-btn" data-add="plant"><i data-lucide="flower-2" class="ico-md"></i>گلدان</button>
+                <button class="tile-btn" data-add="lamp"><i data-lucide="lamp-floor" class="ico-md"></i>آباژور</button>
+                <button class="tile-btn" data-add="bed"><i data-lucide="bed-double" class="ico-md"></i>تخت</button>
+                <button class="tile-btn" data-add="rug"><i data-lucide="grid-2x2" class="ico-md"></i>فرش اضافه</button>
               </div>
             </div>
           </section>
 
-          <!-- TAB 3: SPACE & ARCHITECTURE (Context-Aware: Interior vs Garden!) -->
+          <!-- TAB 3: SPACE & ARCHITECTURE (Context-Aware — Pure Lucide Icons!) -->
           <section id="tab-arch" class="tab-panel" style="display:none;flex-direction:column;gap:9px;">
-            <button id="btnWallToolPanel" class="primary">🧱 رسم دیوار جدید (نقطه به نقطه)</button>
+            <button id="btnWallToolPanel" class="primary"><i data-lucide="brick-wall" class="ico-xs"></i> رسم دیوار جدید (نقطه به نقطه)</button>
 
             <div id="archGardenBox" class="card compact-card" style="display:none;">
-              <div class="card-title">🌳 عناصر باغ و محوطه‌سازی</div>
+              <div class="card-title">عناصر باغ و محوطه‌سازی</div>
               <div class="grid-3">
-                <button class="tile-btn" data-add="villa"><span>🏡</span>ویلا</button>
-                <button class="tile-btn" data-add="pool"><span>🏊</span>استخر</button>
-                <button class="tile-btn" data-add="gazebo"><span>⛺</span>آلاچیق</button>
-                <button class="tile-btn" data-add="tree"><span>🌳</span>درخت</button>
-                <button class="tile-btn" data-add="path"><span>🪨</span>سنگفرش</button>
-                <button class="tile-btn" data-add="label"><span>📝</span>برچسب</button>
+                <button class="tile-btn" data-add="villa"><i data-lucide="home" class="ico-md"></i>ویلا</button>
+                <button class="tile-btn" data-add="pool"><i data-lucide="waves" class="ico-md"></i>استخر</button>
+                <button class="tile-btn" data-add="gazebo"><i data-lucide="tent" class="ico-md"></i>آلاچیق</button>
+                <button class="tile-btn" data-add="tree"><i data-lucide="trees" class="ico-md"></i>درخت</button>
+                <button class="tile-btn" data-add="path"><i data-lucide="footprints" class="ico-md"></i>سنگفرش</button>
+                <button class="tile-btn" data-add="label"><i data-lucide="type" class="ico-md"></i>برچسب</button>
               </div>
             </div>
 
             <div id="archInteriorBox" class="card compact-card">
               <div class="card-title">عناصر معماری خانه</div>
               <div class="grid-3">
-                <button class="tile-btn" data-add="zone-room"><span>🏠</span>اتاق</button>
-                <button class="tile-btn" data-add="zone-terrace"><span>🌤️</span>تراس</button>
-                <button class="tile-btn" data-add="column"><span>⬛</span>ستون</button>
-                <button class="tile-btn" data-add="door"><span>🚪</span>درب</button>
-                <button class="tile-btn" data-add="window-terrace"><span>🪟</span>پنجره قدی</button>
-                <button class="tile-btn" data-add="window"><span>🪟</span>پنجره</button>
-                <button class="tile-btn" data-add="island"><span>🏝️</span>جزیره</button>
-                <button class="tile-btn" data-add="cabinet"><span>🗄️</span>کابینت</button>
-                <button class="tile-btn" data-add="label"><span>📝</span>برچسب</button>
+                <button class="tile-btn" data-add="zone-room"><i data-lucide="square" class="ico-md"></i>اتاق</button>
+                <button class="tile-btn" data-add="zone-terrace"><i data-lucide="sun" class="ico-md"></i>تراس</button>
+                <button class="tile-btn" data-add="column"><i data-lucide="box" class="ico-md"></i>ستون</button>
+                <button class="tile-btn" data-add="door"><i data-lucide="door-open" class="ico-md"></i>درب</button>
+                <button class="tile-btn" data-add="window-terrace"><i data-lucide="panel-top" class="ico-md"></i>پنجره قدی</button>
+                <button class="tile-btn" data-add="window"><i data-lucide="app-window" class="ico-md"></i>پنجره</button>
+                <button class="tile-btn" data-add="island"><i data-lucide="rectangle-horizontal" class="ico-md"></i>جزیره</button>
+                <button class="tile-btn" data-add="cabinet"><i data-lucide="archive" class="ico-md"></i>کابینت</button>
+                <button class="tile-btn" data-add="label"><i data-lucide="type" class="ico-md"></i>برچسب</button>
               </div>
             </div>
 
@@ -286,9 +286,9 @@
                   </div>
                 </details>
                 <div class="pill-row">
-                  <button id="edRot90">↻ ۹۰°</button>
-                  <button id="edDup">📄 کپی</button>
-                  <button id="edDel" class="danger">🗑️ حذف</button>
+                  <button id="edRot90"><i data-lucide="rotate-cw" class="ico-xs"></i> ۹۰°</button>
+                  <button id="edDup"><i data-lucide="copy" class="ico-xs"></i> کپی</button>
+                  <button id="edDel" class="danger"><i data-lucide="trash-2" class="ico-xs"></i> حذف</button>
                 </div>
               </div>
 
@@ -299,7 +299,7 @@
                   <div class="field"><label>ضخامت (متر)</label><input type="number" id="edWallThick" step="0.02" min="0.06" max="0.6" /></div>
                 </div>
                 <div class="field"><label>ارتفاع در 3D (متر)</label><input type="number" id="edWallH" step="0.05" min="0.5" max="6" /></div>
-                <button id="edWallDel" class="danger">🗑️ حذف این دیوار</button>
+                <button id="edWallDel" class="danger"><i data-lucide="trash-2" class="ico-xs"></i> حذف این دیوار</button>
               </div>
 
               <div id="edContextTip" class="context-tip" style="display:none;"></div>
