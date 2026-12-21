@@ -52,7 +52,12 @@ const viewer3D = new Viewer3D(container3D, {
 let saveTimer = null;
 function scheduleSave() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => cloud.saveProject(plan), 650);
+  saveTimer = setTimeout(async () => {
+    await cloud.saveProject(plan);
+    if (cloud.lastSyncError) {
+      showToast('⚠️ خطای همگام‌سازی ابری — دسترسی جدول Supabase را بررسی کنید');
+    }
+  }, 650);
 }
 
 function commitChange() {

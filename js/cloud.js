@@ -155,16 +155,44 @@ export class CloudService {
     return 'hs_projects_' + (this.user ? this.user.id : 'guest');
   }
 
-  // === PROJECTS CRUD ===
+  // === PROJECTS CRUD (Cloud-First Sync across all devices!) ===
   async listProjects() {
+    this.lastSyncError = null;
     if (this.mode === 'cloud' && this.sb && this.user) {
       const { data, error } = await this.sb
         .from('projects')
         .select('id, name, data, is_public, updated_at')
         .eq('user_id', this.user.id)
         .order('updated_at', { ascending: false });
-      if (!error && data && data.length > 0) {
-        return data.map(row => ({ ...row.data, id: row.id, name: row.name, isPublic: row.is_public, updatedAt: row.updated_at }));
+
+      if (error) {
+        console.warn('Supabase listProjects error:', error);
+        this.lastSyncError = error.message || 'خطا در خواندن از کلود';
+      } else if (data && data.length > 0) {
+        const cloudPlans = data.map(row => ({
+          ...row.data,
+          id: row.id,
+          name: row.name,
+          isPublic: row.is_public,
+          updatedAt: row.updated_at
+        }));
+        try { localStorage.setItem(this._localProjectsKey(), JSON.stringify(cloudPlans)); } catch {}
+        return cloudPlans;
+      } else {
+        // Cloud account has 0 projects yet -> migrate any local/guest plan into Cloud immediately!
+        let localSeed = [];
+        try {
+          const own = JSON.parse(localStorage.getItem(this._localProjectsKey()) || '[]');
+          const guest = JSON.parse(localStorage.getItem('hs_projects_guest') || '[]');
+          localSeed = (Array.isArray(own) && own.length) ? own : (Array.isArray(guest) ? guest : []);
+        } catch {}
+        if (localSeed.length > 0) {
+          const migrated = [];
+          for (const p of localSeed.slice(0, 5)) {
+            migrated.push(await this.saveProject({ ...p }));
+          }
+          return migrated;
+        }
       }
     }
 
@@ -179,14 +207,7 @@ export class CloudService {
 
   async saveProject(plan) {
     plan.updatedAt = new Date().toISOString();
-
-    // Always mirror locally for instant offline resilience
-    try {
-      const list = JSON.parse(localStorage.getItem(this._localProjectsKey()) || '[]');
-      const idx = list.findIndex(p => p.id === plan.id);
-      if (idx >= 0) list[idx] = plan; else list.unshift(plan);
-      localStorage.setItem(this._localProjectsKey(), JSON.stringify(list));
-    } catch {}
+    const oldId = plan.id;
 
     if (this.mode === 'cloud' && this.sb && this.user) {
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(plan.id);
@@ -200,10 +221,23 @@ export class CloudService {
       if (isUuid) payload.id = plan.id;
 
       const { data, error } = await this.sb.from('projects').upsert(payload).select('id').single();
-      if (!error && data?.id) {
+      if (error) {
+        console.warn('Supabase saveProject error:', error);
+        this.lastSyncError = error.message || 'خطا در ذخیره ابری';
+      } else if (data?.id) {
+        this.lastSyncError = null;
         plan.id = data.id;
       }
     }
+
+    // Mirror locally (replacing old non-UUID id cleanly so no duplicates ever appear!)
+    try {
+      const list = JSON.parse(localStorage.getItem(this._localProjectsKey()) || '[]')
+        .filter(p => p.id !== oldId && p.id !== plan.id);
+      list.unshift(plan);
+      localStorage.setItem(this._localProjectsKey(), JSON.stringify(list));
+    } catch {}
+
     return plan;
   }
 
