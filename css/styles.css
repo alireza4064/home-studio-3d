@@ -833,10 +833,15 @@ body.dark .guide-tab.active { background: #fff; color: #0d0f12; border-color: #f
 .gal-stage img { width: 100%; height: auto; display: block; max-height: 52dvh; object-fit: contain; background: #14171c; }
 .gal-nav {
   position: absolute; top: 50%; transform: translateY(-50%);
-  width: 38px; height: 38px; border-radius: 50%; border: none;
-  background: rgba(13,15,18,0.72); color: #fff; font-size: 16px; padding: 0;
+  width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(13,15,18,0.78); color: #fff; font-size: 16px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 8; cursor: pointer;
   backdrop-filter: blur(8px);
 }
+.gal-nav:hover { background: rgba(13,15,18,0.92); }
+.gal-nav:active { transform: translateY(-50%) scale(0.92); }
+.gal-nav svg { pointer-events: none; }
 .gal-prev { right: 10px; }
 .gal-next { left: 10px; }
 .gal-caption-bar {
@@ -864,6 +869,37 @@ body.dark .guide-tab.active { background: #fff; color: #0d0f12; border-color: #f
 .gal-thumb span {
   font-size: 10px; font-weight: 700; padding: 4px 5px; color: var(--text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
+}
+
+/* === INTERACTIVE SKETCH-TO-3D MODAL === */
+.sketch-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.sketch-tool-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.sk-btn { padding: 6px 10px; font-size: 11.5px; border-radius: 10px; min-height: 32px; }
+.sk-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 700; }
+.sketch-scale-sel {
+  padding: 5px 9px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); font-size: 11.5px; font-family: inherit;
+}
+.sketch-stamps {
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+}
+.sketch-stamps-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+.sk-stamp {
+  padding: 4px 10px; border-radius: 999px; font-size: 11px; min-height: 26px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.sk-stamp.active { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 700; }
+.sketch-canvas-wrap {
+  width: 100%; border-radius: 14px; overflow: hidden;
+  border: 1.5px solid var(--border); background: var(--surface-2);
+}
+.sketch-canvas-wrap canvas {
+  width: 100%; height: auto; display: block; cursor: crosshair; touch-action: none;
+}
+.sketch-footer-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
 }
 @media (max-width: 720px) {
   .gal-compare { grid-template-columns: 1fr; }

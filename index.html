@@ -223,7 +223,10 @@
 
           <!-- TAB 3: SPACE & ARCHITECTURE (Context-Aware — Pure Lucide Icons!) -->
           <section id="tab-arch" class="tab-panel" style="display:none;flex-direction:column;gap:9px;">
-            <button id="btnWallToolPanel" class="primary"><i data-lucide="brick-wall" class="ico-xs"></i> رسم دیوار جدید (نقطه به نقطه)</button>
+            <div class="pill-row-2">
+              <button id="btnWallToolPanel" class="primary"><i data-lucide="brick-wall" class="ico-xs"></i> رسم دیوار</button>
+              <button id="btnOpenSketchArch"><i data-lucide="pen-tool" class="ico-xs"></i> اسکچ سریع نقشه</button>
+            </div>
 
             <div id="archGardenBox" class="card compact-card" style="display:none;">
               <div class="card-title">عناصر باغ و محوطه‌سازی</div>
@@ -389,6 +392,7 @@
           <button id="btnNewBlankProj" class="primary">✨ طراحی فضای جدید</button>
           <button id="btnNewDefaultProj">🏠 نمونه پذیرایی آماده</button>
         </div>
+        <button id="btnNewSketchProj" style="width:100%;"><i data-lucide="pen-tool" class="ico-xs"></i> رسم آزاد نقشه با قلم (تبدیل به ۲بعدی و ۳بعدی)</button>
         <div class="field">
           <label>نام این پروژه:</label>
           <div style="display:flex;gap:6px;">
@@ -564,6 +568,7 @@
               <small>چیدمان پلان اداری و تجاری</small>
             </button>
           </div>
+          <button type="button" class="ob-blank-link" id="btnOnboardingSketch" style="border-color:var(--primary);color:var(--primary);font-weight:700;">✏️ نقشه رو سریع با قلم بکش (اسکچ آزاد ← تبدیل به ۳بعدی)</button>
           <button type="button" class="ob-blank-link" data-ob-type="blank">📄 یا مستقیم یک صفحه کاملاً خام و خالی باز کن</button>
         </div>
 
@@ -692,6 +697,13 @@
               <small>انتخاب دقیق زمین از عکس ماهواره‌ای</small>
             </div>
           </button>
+          <button id="btnWelcomeSketch" class="welcome-card-btn">
+            <span class="wc-ico">✏️</span>
+            <div>
+              <b>رسم آزاد نقشه (اسکچ سریع)</b>
+              <small>دیوارها و اتاق‌ها رو راحت بکش تا ۳بعدی بشه</small>
+            </div>
+          </button>
         </div>
 
         <button id="btnWelcomeGuest" class="welcome-skip-btn">فعلاً نمونه آماده رو ببینم ←</button>
@@ -739,10 +751,10 @@
       <div class="modal-body">
         <!-- Single Full View (Fixed RTL arrow direction: prev=right, next=left!) -->
         <div id="galSingleWrap" class="gal-single">
-          <div class="gal-stage">
+          <div class="gal-stage" id="galStage">
             <img id="galMainImg" alt="نمای واقعی فرش در پذیرایی" />
-            <button id="galPrev" class="gal-nav gal-prev" title="قبلی"><i data-lucide="chevron-right" class="ico-md"></i></button>
-            <button id="galNext" class="gal-nav gal-next" title="بعدی"><i data-lucide="chevron-left" class="ico-md"></i></button>
+            <button type="button" id="galPrev" class="gal-nav gal-prev" title="قبلی"><i data-lucide="chevron-right" class="ico-md"></i></button>
+            <button type="button" id="galNext" class="gal-nav gal-next" title="بعدی"><i data-lucide="chevron-left" class="ico-md"></i></button>
           </div>
           <div class="gal-caption-bar">
             <div>
@@ -767,6 +779,68 @@
 
         <!-- Thumbnail Strip -->
         <div id="galThumbs" class="gal-thumbs"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 9: INTERACTIVE SKETCH-TO-2D/3D FLOOR PLAN DRAWER -->
+  <div class="modal-backdrop" id="modalSketchpad">
+    <div class="modal modal-xl">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span><i data-lucide="pen-tool" class="ico-sm" style="vertical-align:middle;"></i> رسم سریع نقشه (اسکچ ← ۲بعدی و ۳بعدی)</span>
+        </div>
+        <button data-close="modalSketchpad">✕</button>
+      </div>
+      <div class="modal-body" style="gap:9px;">
+        <div class="sketch-toolbar">
+          <div class="sketch-tool-group">
+            <button type="button" class="sk-btn active" data-sk-tool="line"><i data-lucide="minus" class="ico-xs"></i> دیوار صاف</button>
+            <button type="button" class="sk-btn" data-sk-tool="door"><i data-lucide="door-open" class="ico-xs"></i> درب</button>
+            <button type="button" class="sk-btn" data-sk-tool="window"><i data-lucide="app-window" class="ico-xs"></i> پنجره</button>
+            <button type="button" class="sk-btn" id="btnSketchUndo"><i data-lucide="undo-2" class="ico-xs"></i> بازگشت</button>
+            <button type="button" class="sk-btn danger" id="btnSketchClear"><i data-lucide="trash-2" class="ico-xs"></i> پاک</button>
+          </div>
+          <select id="sketchScale" class="sketch-scale-sel" title="مقیاس شبکه">
+            <option value="0.5" selected>هر خانه = ۰.۵ متر (آپارتمان)</option>
+            <option value="1">هر خانه = ۱ متر (ویلا / فضای بزرگ)</option>
+          </select>
+        </div>
+
+        <div class="sketch-stamps">
+          <span class="sketch-stamps-lbl">برچسب اتاق (بزنید و روی نقشه کلیک کنید):</span>
+          <button type="button" class="sk-stamp" data-sk-stamp="پذیرایی">پذیرایی</button>
+          <button type="button" class="sk-stamp" data-sk-stamp="آشپزخانه">آشپزخانه</button>
+          <button type="button" class="sk-stamp" data-sk-stamp="اتاق مستر">اتاق مستر</button>
+          <button type="button" class="sk-stamp" data-sk-stamp="اتاق خواب">اتاق خواب</button>
+          <button type="button" class="sk-stamp" data-sk-stamp="حمام مستر">حمام مستر</button>
+          <button type="button" class="sk-stamp" data-sk-stamp="حمام">حمام</button>
+          <button type="button" class="sk-stamp" data-sk-stamp="دستشویی">دستشویی</button>
+          <button type="button" class="sk-stamp" data-sk-stamp="مطبخ">مطبخ</button>
+          <button type="button" class="sk-stamp" data-sk-stamp="تراس">تراس</button>
+          <button type="button" class="sk-stamp" data-sk-stamp="راهرو">راهرو</button>
+          <button type="button" class="sk-stamp" data-sk-stamp="درب ورودی">درب ورودی</button>
+        </div>
+
+        <div class="sketch-canvas-wrap">
+          <canvas id="sketchCanvas" width="760" height="400"></canvas>
+        </div>
+
+        <div class="sketch-footer-row">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <input type="text" id="sketchProjName" placeholder="نام نقشه (اختیاری)..." style="max-width:190px;padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px;" />
+            <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;cursor:pointer;">
+              <input type="checkbox" id="sketchAutoFurn" checked /> چیدمان اولیه مبل، تخت و فرش
+            </label>
+          </div>
+          <span id="sketchStats" class="hint" style="margin:0;">۰ دیوار • ۰ درب • ۰ فضا</span>
+        </div>
+
+        <div class="ob-footer" style="margin-top:2px;">
+          <button type="button" id="btnSketchPng"><i data-lucide="download" class="ico-xs"></i> ذخیره عکس اسکچ (PNG)</button>
+          <div style="flex:1;"></div>
+          <button type="button" id="btnSketchBuild" class="accent"><i data-lucide="box" class="ico-xs"></i> تبدیل به نقشه ۲بعدی و ۳بعدی</button>
+        </div>
       </div>
     </div>
   </div>

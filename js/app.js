@@ -6,6 +6,7 @@ import { Viewer3D } from './viewer3d.js';
 import { CloudService } from './cloud.js';
 import { getAISettings, saveAISettings, generateRealRender, buildArchitecturalPrompt, MANAGED_RENDER_PROXY_URL } from './ai-render.js';
 import { initOnboarding } from './onboarding.js';
+import { initSketchpad } from './sketchpad.js';
 import { GUIDE_CATEGORIES, getTipForSelection, auditPlan } from './design-guide.js';
 
 const cloud = new CloudService();
@@ -1050,19 +1051,73 @@ document.getElementById('btnOpenGalleryFromReal').onclick = () => {
   closeModal('modalReal');
   openRugGallery();
 };
-document.getElementById('galPrev').onclick = () => {
-  galIdx = (galIdx - 1 + REAL_GALLERY.length) % REAL_GALLERY.length;
+function stepGallery(delta) {
+  galIdx = (galIdx + delta + REAL_GALLERY.length) % REAL_GALLERY.length;
   renderGalleryModal();
+}
+document.getElementById('galPrev').onclick = e => {
+  e.preventDefault(); e.stopPropagation();
+  stepGallery(-1);
 };
-document.getElementById('galNext').onclick = () => {
-  galIdx = (galIdx + 1) % REAL_GALLERY.length;
-  renderGalleryModal();
+document.getElementById('galNext').onclick = e => {
+  e.preventDefault(); e.stopPropagation();
+  stepGallery(1);
 };
+// Touch swipe left/right & keyboard arrows inside Gallery Modal
+const galStage = document.getElementById('galStage');
+if (galStage) {
+  let swipeX = null;
+  galStage.addEventListener('pointerdown', e => {
+    if (e.target.closest('.gal-nav')) return;
+    swipeX = e.clientX;
+  });
+  galStage.addEventListener('pointerup', e => {
+    if (swipeX === null) return;
+    const dx = e.clientX - swipeX;
+    swipeX = null;
+    if (Math.abs(dx) > 40) stepGallery(dx > 0 ? -1 : 1);
+  });
+}
+window.addEventListener('keydown', e => {
+  const galModal = document.getElementById('modalGallery');
+  if (!galModal || !galModal.classList.contains('open') || galCompare) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); stepGallery(1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); stepGallery(-1); }
+});
 document.getElementById('btnGalCompareToggle').onclick = () => {
   galCompare = !galCompare;
   initCompareSelects();
   renderGalleryModal();
 };
+
+// === INTERACTIVE SKETCH-TO-2D/3D FLOOR PLAN DRAWER ===
+const sketchpad = initSketchpad({
+  onToast: showToast,
+  onComplete: async newPlan => {
+    closeModal('modalSketchpad');
+    await cloud.saveProject(newPlan);
+    projects = await cloud.listProjects();
+    loadPlanIntoWorkspace(newPlan);
+    showToast(`نقشه «${newPlan.name}» ساخته شد! حالا می‌تونید در ۲بعدی یا ۳بعدی ویرایشش کنید`);
+  }
+});
+
+function openSketchpadModal() {
+  closeModal('modalOnboarding');
+  closeModal('modalProjects');
+  closeModal('modalWelcome');
+  if (window.innerWidth <= 880) sidebar.classList.remove('open');
+  sketchpad.open();
+  openModal('modalSketchpad');
+}
+
+['btnOpenSketchArch', 'btnNewSketchProj', 'btnOnboardingSketch', 'btnWelcomeSketch'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.onclick = () => {
+    if (id === 'btnWelcomeSketch') markWelcomed();
+    openSketchpadModal();
+  };
+});
 
 let currentContextGuideCat = 'rug';
 function updateContextGuidePill() {
