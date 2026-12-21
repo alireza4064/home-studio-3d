@@ -19,53 +19,61 @@ export function createDefaultPlan(name = 'پذیرایی ۵×۱۱') {
     room: { w: 5.0, h: 11.3, ceilingH: 2.95 },
     snap: true,
     showDims: true,
-    // ALL walls (including main hall perimeter walls!) are freely editable & resizable!
+    // Exact apartment geometry calibrated from the 12 finished photos (1.20m floor tile grid!)
     walls: [
       // Main 5.0m x 11.3m Hall Perimeter Walls
-      { id: 'w-hall-top',   name: 'دیوار بالای ناهارخوری', x1: 0, y1: 0,    x2: 5.0, y2: 0,    thickness: 0.18, height: 2.95, color: '#f3f1ec' },
-      { id: 'w-hall-right', name: 'دیوار پنجره‌ها (راست)',  x1: 5.0, y1: 0,  x2: 5.0, y2: 11.3, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
-      { id: 'w-hall-tv',    name: 'دیوار تلویزیون (پایین)', x1: 0, y1: 11.3, x2: 5.0, y2: 11.3, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
-      { id: 'w-hall-left',  name: 'دیوار چپ ناهارخوری',     x1: 0, y1: 0,    x2: 0,   y2: 4.7,  thickness: 0.18, height: 2.95, color: '#f3f1ec' },
-      // Kitchen perimeter walls (left recess: x from -3.3 to 0, y from 6.0 to 11.3)
-      { id: 'w-kit-top',    name: 'دیوار بالای آشپزخانه',   x1: -3.3, y1: 6.0,  x2: 0,    y2: 6.0,  thickness: 0.16, height: 2.95, color: '#f3f1ec' },
-      { id: 'w-kit-left',   name: 'دیوار چپ آشپزخانه',      x1: -3.3, y1: 6.0,  x2: -3.3, y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
-      { id: 'w-kit-bot',    name: 'دیوار گاز و سینک',       x1: -3.3, y1: 11.3, x2: 0,    y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
-      // Dirty kitchen walls behind kitchen
-      { id: 'w-dirty-top',  name: 'دیوار بالای مطبخ',       x1: -4.6, y1: 8.3,  x2: -3.3, y2: 8.3,  thickness: 0.14, height: 2.95, color: '#e5e2dc' },
-      { id: 'w-dirty-left', name: 'دیوار چپ مطبخ',          x1: -4.6, y1: 8.3,  x2: -4.6, y2: 11.3, thickness: 0.14, height: 2.95, color: '#e5e2dc' },
-      { id: 'w-dirty-bot',  name: 'دیوار پایین مطبخ',       x1: -4.6, y1: 11.3, x2: -3.3, y2: 11.3, thickness: 0.14, height: 2.95, color: '#e5e2dc' }
+      { id: 'w-hall-top',   name: 'دیوار بالای ناهارخوری', x1: 0,    y1: 0,    x2: 5.0,  y2: 0,    thickness: 0.18, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-hall-right', name: 'دیوار پنجره‌ها (راست)',  x1: 5.0,  y1: 0,    x2: 5.0,  y2: 11.3, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-hall-tv',    name: 'دیوار تلویزیون (پایین)', x1: 0,    y1: 11.3, x2: 5.0,  y2: 11.3, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-hall-left',  name: 'دیوار چپ ناهارخوری',     x1: 0,    y1: 0,    x2: 0,    y2: 4.45, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
+      // Entrance Hallway Wall (with dark gray entry door — NO wall separating hallway from kitchen!)
+      { id: 'w-entry-top',  name: 'دیوار درب ورودی',        x1: -3.5, y1: 4.45, x2: 0,    y2: 4.45, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
+      // Kitchen perimeter walls (x from -3.5 to 0, y from 6.3 to 11.3 — open to hallway!)
+      { id: 'w-kit-left',   name: 'دیوار یخچال و کافی‌بار', x1: -3.5, y1: 6.3,  x2: -3.5, y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-kit-bot',    name: 'دیوار گاز و سینک',       x1: -3.5, y1: 11.3, x2: 0,    y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
+      // Dirty kitchen (مطبخ) behind kitchen left corner
+      { id: 'w-dirty-top',  name: 'دیوار بالای مطبخ',       x1: -4.9, y1: 8.8,  x2: -3.5, y2: 8.8,  thickness: 0.14, height: 2.95, color: '#e5e2dc' },
+      { id: 'w-dirty-left', name: 'دیوار چپ مطبخ',          x1: -4.9, y1: 8.8,  x2: -4.9, y2: 11.3, thickness: 0.14, height: 2.95, color: '#e5e2dc' },
+      { id: 'w-dirty-bot',  name: 'دیوار پایین مطبخ',       x1: -4.9, y1: 11.3, x2: -3.5, y2: 11.3, thickness: 0.14, height: 2.95, color: '#e5e2dc' }
     ],
     items: [
       // Background Zones (z = -2)
-      { id: 'zone-kitchen', type: 'zone-kitchen', name: 'آشپزخانه', x: -1.65, y: 8.65, w: 3.3, h: 5.3, angle: 0, color: '#f3ede3', stroke: '#9c9282', visible: true, locked: true, z: -2 },
-      { id: 'zone-terrace', type: 'zone-terrace', name: 'تراس', x: 5.65, y: 3.15, w: 1.3, h: 5.8, angle: 0, color: '#e6e2d8', stroke: '#7b7870', visible: true, locked: true, z: -2 },
-      { id: 'zone-hallway', type: 'zone-room', name: 'ورودی / راهرو', x: -1.0, y: 5.35, w: 2.0, h: 1.3, angle: 0, color: '#eaedf0', stroke: '#64748b', visible: true, locked: true, z: -2 },
-      { id: 'zone-dirty', type: 'zone-kitchen', name: 'مطبخ', x: -3.95, y: 9.8, w: 1.3, h: 3.0, angle: 0, color: '#e5e0d8', stroke: '#64748b', visible: true, locked: true, z: -2 },
+      { id: 'zone-kitchen', type: 'zone-kitchen', name: 'آشپزخانه', x: -1.75, y: 8.8,  w: 3.5, h: 5.0,  angle: 0, color: '#f3ede3', stroke: '#9c9282', visible: true, locked: true, z: -2 },
+      { id: 'zone-terrace', type: 'zone-terrace', name: 'تراس',     x: 5.65,  y: 2.75, w: 1.3, h: 4.8,  angle: 0, color: '#e6e2d8', stroke: '#7b7870', visible: true, locked: true, z: -2 },
+      { id: 'zone-hallway', type: 'zone-room',    name: 'راهرو و ورودی', x: -1.75, y: 5.38, w: 3.5, h: 1.85, angle: 0, color: '#eaedf0', stroke: '#64748b', visible: true, locked: true, z: -2 },
+      { id: 'zone-dirty',   type: 'zone-kitchen', name: 'مطبخ',     x: -4.2,  y: 10.05, w: 1.4, h: 2.5, angle: 0, color: '#e5e0d8', stroke: '#64748b', visible: true, locked: true, z: -2 },
 
-      // Kitchen Cabinetry
-      { id: 'cab-stove', type: 'cabinet', name: 'گاز و سینک', x: -1.65, y: 10.95, w: 3.2, h: 0.65, angle: 0, color: '#d8cfc0', stroke: '#8c7d6b', visible: true, locked: true, z: 1 },
-      { id: 'cab-right', type: 'cabinet', name: 'یخچال و کافی‌بار', x: -2.95, y: 7.45, w: 0.65, h: 2.9, angle: 0, color: '#d8cfc0', stroke: '#8c7d6b', visible: true, locked: true, z: 1 },
-      { id: 'dirty-door', type: 'glass-door', name: 'درب دودی مطبخ', x: -3.3, y: 9.75, w: 0.16, h: 1.0, angle: 0, color: '#1e293b', stroke: '#0f172a', visible: true, locked: true, z: 4 },
+      // Structural Columns / Piers seen in actual apartment photos
+      { id: 'col-win-pier', type: 'column', name: 'ستون بین پنجره‌ها', x: 4.84, y: 6.15, w: 0.36, h: 1.65, angle: 0, color: '#f3f1ec', stroke: '#94a3b8', visible: true, locked: true, z: 4 },
+      { id: 'col-entry',    type: 'column', name: 'ستون ورودی',        x: -0.38, y: 4.08, w: 0.76, h: 0.76, angle: 0, color: '#f3f1ec', stroke: '#94a3b8', visible: true, locked: true, z: 4 },
 
-      // Right wall windows
-      { id: 'win-terrace', type: 'window-terrace', name: 'پنجره قدی تراس', x: 5.0, y: 3.15, w: 0.18, h: 5.8, angle: 0, color: '#0ea5e9', stroke: '#0369a1', visible: true, locked: true, z: 4 },
-      { id: 'win-std', type: 'window', name: 'پنجره عادی', x: 5.0, y: 8.85, w: 0.18, h: 4.0, angle: 0, color: '#38bdf8', stroke: '#0284c7', visible: true, locked: true, z: 4 },
+      // Dark Anthracite Entrance Door
+      { id: 'entry-door', type: 'glass-door', name: 'درب ورودی آپارتمان', x: -1.25, y: 4.45, w: 1.05, h: 0.16, angle: 0, color: '#374151', stroke: '#111827', visible: true, locked: true, z: 4 },
 
-      // Main Living Rug
-      { id: 'rug-main', type: 'rug', name: 'فرش نشیمن', x: 2.6, y: 8.35, w: 2.5, h: 3.5, angle: 0, color: '#ebe4d4', stroke: '#9b8d70', rugStyle: 'vintage-sage', visible: true, locked: false, z: 0 },
+      // Kitchen Cabinetry (exact layout: stove/sink wall + fridge/oven/coffee-bar back wall + dirty kitchen opening)
+      { id: 'cab-stove', type: 'cabinet', name: 'گاز و سینک + کمد کنار TV', x: -1.75, y: 10.95, w: 3.4, h: 0.65, angle: 0, color: '#d8cfc0', stroke: '#8c7d6b', visible: true, locked: true, z: 1 },
+      { id: 'cab-right', type: 'cabinet', name: 'فر، یخچال و کافی‌بار',    x: -3.15, y: 7.95,  w: 0.65, h: 3.2, angle: 0, color: '#d8cfc0', stroke: '#8c7d6b', visible: true, locked: true, z: 1 },
+      { id: 'dirty-door', type: 'glass-door', name: 'ورودی مطبخ',          x: -3.5,  y: 10.15, w: 0.16, h: 1.05, angle: 0, color: '#1e293b', stroke: '#0f172a', visible: true, locked: true, z: 4 },
+
+      // Exact Right Wall Windows (4.8m floor-to-ceiling terrace glass + 1.65m pier + 2.6m living room window)
+      { id: 'win-terrace', type: 'window-terrace', name: 'پنجره قدی تراس', x: 5.0, y: 2.75, w: 0.18, h: 4.80, angle: 0, color: '#0ea5e9', stroke: '#0369a1', visible: true, locked: true, z: 4 },
+      { id: 'win-std',     type: 'window',         name: 'پنجره نشیمن',    x: 5.0, y: 8.55, w: 0.18, h: 2.60, angle: 0, color: '#38bdf8', stroke: '#0284c7', visible: true, locked: true, z: 4 },
+
+      // Main Living Rug (9m² default: 2.5 x 3.5m)
+      { id: 'rug-main', type: 'rug', name: 'فرش نشیمن', x: 2.55, y: 8.35, w: 2.5, h: 3.5, angle: 0, color: '#ebe4d4', stroke: '#9b8d70', rugStyle: 'vintage-sage', visible: true, locked: false, z: 0 },
 
       // Exact Furniture
-      { id: 'tv', type: 'tv', name: 'میز تلویزیون', x: 2.5, y: 11.02, w: 2.3, h: 0.45, angle: 0, color: '#8c5a36', stroke: '#54351e', visible: true, locked: false, z: 2 },
-      { id: 'sofa-console', type: 'sofa-console', name: 'کاناپه کنسول‌دار', x: 4.25, y: 8.35, w: 0.92, h: 2.75, angle: 0, color: '#f4f0e6', stroke: '#8c8070', visible: true, locked: false, z: 2 },
-      { id: 'sofa-2', type: 'sofa', name: 'کاناپه سه‌نفره', x: 1.05, y: 8.35, w: 0.92, h: 2.25, angle: 0, color: '#f4f0e6', stroke: '#8c8070', visible: true, locked: false, z: 2 },
-      { id: 'arm-1', type: 'armchair', name: 'تک‌نفره آجری ۱', x: 1.85, y: 6.35, w: 0.80, h: 0.80, angle: -15, color: '#d4653f', stroke: '#8e3b1f', visible: true, locked: false, z: 3 },
-      { id: 'arm-2', type: 'armchair', name: 'تک‌نفره آجری ۲', x: 3.35, y: 6.35, w: 0.80, h: 0.80, angle: 15, color: '#d4653f', stroke: '#8e3b1f', visible: true, locked: false, z: 3 },
-      { id: 'coffee', type: 'coffee', name: 'میز وسط دوتکه', x: 2.6, y: 8.45, w: 1.15, h: 0.80, angle: 0, color: '#c85a32', stroke: '#7a3b1e', visible: true, locked: false, z: 3 },
-      { id: 'dining', type: 'dining', name: 'ناهارخوری ۸ نفره', x: 2.5, y: 2.45, w: 2.35, h: 1.05, angle: 0, color: '#9c6840', stroke: '#664022', visible: true, locked: false, z: 2 },
-      { id: 'island', type: 'island', name: 'جزیره آشپزخانه', x: -0.35, y: 8.2, w: 0.92, h: 3.50, angle: 0, color: '#b47b4e', stroke: '#7a4f2d', visible: true, locked: false, z: 2 },
-      { id: 'stool-1', type: 'stool', name: 'صندلی جزیره ۱', x: 0.28, y: 7.35, w: 0.44, h: 0.44, angle: 0, color: '#d4653f', stroke: '#8e3b1f', visible: true, locked: false, z: 3 },
-      { id: 'stool-2', type: 'stool', name: 'صندلی جزیره ۲', x: 0.28, y: 8.20, w: 0.44, h: 0.44, angle: 0, color: '#d4653f', stroke: '#8e3b1f', visible: true, locked: false, z: 3 },
-      { id: 'plant-1', type: 'plant', name: 'گلدان کنار پنجره', x: 4.55, y: 10.65, w: 0.55, h: 0.55, angle: 0, color: '#4d7c5b', stroke: '#2c4f37', visible: true, locked: false, z: 3 }
+      { id: 'tv',           type: 'tv',           name: 'میز تلویزیون',     x: 2.45, y: 11.02, w: 2.3,  h: 0.45, angle: 0,   color: '#8c5a36', stroke: '#54351e', visible: true, locked: false, z: 2 },
+      { id: 'sofa-console', type: 'sofa-console', name: 'کاناپه کنسول‌دار', x: 4.18, y: 8.45,  w: 0.92, h: 2.75, angle: 0,   color: '#f4f0e6', stroke: '#8c8070', visible: true, locked: false, z: 2 },
+      { id: 'sofa-2',       type: 'sofa',         name: 'کاناپه سه‌نفره',   x: 1.02, y: 8.45,  w: 0.92, h: 2.25, angle: 0,   color: '#f4f0e6', stroke: '#8c8070', visible: true, locked: false, z: 2 },
+      { id: 'arm-1',        type: 'armchair',     name: 'تک‌نفره آجری ۱',   x: 1.80, y: 6.40,  w: 0.80, h: 0.80, angle: -15, color: '#d4653f', stroke: '#8e3b1f', visible: true, locked: false, z: 3 },
+      { id: 'arm-2',        type: 'armchair',     name: 'تک‌نفره آجری ۲',   x: 3.30, y: 6.40,  w: 0.80, h: 0.80, angle: 15,  color: '#d4653f', stroke: '#8e3b1f', visible: true, locked: false, z: 3 },
+      { id: 'coffee',       type: 'coffee',       name: 'میز وسط دوتکه',    x: 2.55, y: 8.50,  w: 1.15, h: 0.80, angle: 0,   color: '#c85a32', stroke: '#7a3b1e', visible: true, locked: false, z: 3 },
+      { id: 'dining',       type: 'dining',       name: 'ناهارخوری ۸ نفره', x: 2.50, y: 2.35,  w: 2.35, h: 1.05, angle: 0,   color: '#9c6840', stroke: '#664022', visible: true, locked: false, z: 2 },
+      { id: 'island',       type: 'island',       name: 'جزیره آشپزخانه',   x: -0.45, y: 8.35, w: 0.95, h: 2.85, angle: 0,   color: '#b47b4e', stroke: '#7a4f2d', visible: true, locked: false, z: 2 },
+      { id: 'stool-1',      type: 'stool',        name: 'صندلی جزیره ۱',    x: 0.22, y: 7.75,  w: 0.44, h: 0.44, angle: 0,   color: '#d4653f', stroke: '#8e3b1f', visible: true, locked: false, z: 3 },
+      { id: 'stool-2',      type: 'stool',        name: 'صندلی جزیره ۲',    x: 0.22, y: 8.55,  w: 0.44, h: 0.44, angle: 0,   color: '#d4653f', stroke: '#8e3b1f', visible: true, locked: false, z: 3 },
+      { id: 'plant-1',      type: 'plant',        name: 'گلدان کنار پنجره', x: 4.50, y: 10.65, w: 0.55, h: 0.55, angle: 0,   color: '#4d7c5b', stroke: '#2c4f37', visible: true, locked: false, z: 3 }
     ]
   };
 }
