@@ -67,6 +67,13 @@
         <div class="pop-row" id="btnTheme"><span>حالت شب / روز</span><span id="themeIcon">🌙</span></div>
       </div>
 
+      <!-- Subtle Contextual Design Hint Pill (Adapts live to Rug / Furniture / Kitchen / Garden!) -->
+      <button id="contextGuidePill" class="context-guide-pill" type="button" title="مشاهده قوانین و استانداردهای چیدمان">
+        <span class="cgp-dot">💡</span>
+        <span id="contextGuideText">نکته فرش: ۲۰ سانت پایه مبل روی فرش</span>
+        <span class="cgp-cta">قوانین ◂</span>
+      </button>
+
       <!-- Full-Bleed 2D & 3D Viewport -->
       <div class="viewport-container">
         <canvas id="planCanvas"></canvas>
@@ -119,171 +126,157 @@
 
         <div class="tabs">
           <button class="tab-btn active" data-tab="rug"><span>🧶</span>فرش</button>
-          <button class="tab-btn" data-tab="furn"><span>🛋️</span>مبلمان</button>
-          <button class="tab-btn" data-tab="arch"><span>🧱</span>معماری</button>
+          <button class="tab-btn" data-tab="furn"><span>🛋️</span>چیدمان</button>
+          <button class="tab-btn" data-tab="arch"><span>🧱</span>فضا</button>
           <button class="tab-btn" data-tab="edit"><span>✏️</span>ویرایش</button>
         </div>
 
         <div class="panel-body">
-          <!-- TAB 1: RUG -->
-          <section id="tab-rug" class="tab-panel" style="display:flex;flex-direction:column;gap:10px;">
-            <div class="card">
+          <!-- TAB 1: RUG (Clean Zero-Scroll IA!) -->
+          <section id="tab-rug" class="tab-panel" style="display:flex;flex-direction:column;gap:9px;">
+            <div class="card compact-card">
               <div class="card-title">
-                <span>سایز سریع فرش نشیمن</span>
+                <span>سایز و جایگذاری فرش</span>
                 <label style="font-weight:400;font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer;">
                   <input type="checkbox" id="chkRugVisible" checked /> نمایش
                 </label>
               </div>
               <div class="pill-row">
-                <button class="pill-btn" data-rug-preset="2,3">۶ متری<small>۲ × ۳</small></button>
-                <button class="pill-btn active" data-rug-preset="2.5,3.5">۹ متری ⭐<small>۲.۵ × ۳.۵</small></button>
-                <button class="pill-btn" data-rug-preset="3,4">۱۲ متری<small>۳ × ۴</small></button>
+                <button class="pill-btn" data-rug-preset="2,3">۶ متری<small>۲×۳</small></button>
+                <button class="pill-btn active" data-rug-preset="2.5,3.5">۹ متری ⭐<small>۲.۵×۳.۵</small></button>
+                <button class="pill-btn" data-rug-preset="3,4">۱۲ متری<small>۳×۴</small></button>
               </div>
-              <div class="pill-row-2">
-                <button id="btnRugSwap">↻ چرخش ۹۰° فرش</button>
-                <button id="btnRugCenter">🎯 مرکزچین نشیمن</button>
+              <div class="pill-row">
+                <button id="btnRugSwap" style="font-size:11px;">↻ ۹۰°</button>
+                <button id="btnRugCenter" style="font-size:11px;">🎯 مرکز</button>
+                <button id="btnAddSecondRug" style="font-size:11px;">+ فرش دوم</button>
               </div>
-              <div class="field-grid">
-                <div class="field"><label>عرض فرش (متر)</label><input type="number" id="inRugW" step="0.05" min="0.5" max="7" /></div>
-                <div class="field"><label>طول فرش (متر)</label><input type="number" id="inRugH" step="0.05" min="0.5" max="9" /></div>
-              </div>
-              <div class="field">
-                <label>فرش‌های واقعی شما (نمایش مستقیم در 2D، 3D و رندر Real):</label>
-                <div class="rug-photo-grid" id="realRugGallery"></div>
-              </div>
-              <div class="field">
-                <label>یا رنگ‌بندی ساده (2D و 3D):</label>
-                <div class="swatch-row" id="rugThemeSwatches">
-                  <div class="color-dot active" data-rug-style="vintage-sage" style="background:linear-gradient(135deg,#ebe4d4 55%,#5f7a68 55%)" title="کرم وینتیج + سبز سدری"></div>
-                  <div class="color-dot" data-rug-style="sultan-terra" style="background:linear-gradient(135deg,#f0e7d6 55%,#c85a32 55%)" title="سلطان‌آباد کرم + آجری"></div>
-                  <div class="color-dot" data-rug-style="ivory-minimal" style="background:linear-gradient(135deg,#f5f2ea 60%,#c9bfb0 60%)" title="استخوانی خلوت"></div>
-                  <div class="color-dot" data-rug-style="sage-modern" style="background:linear-gradient(135deg,#d3ddd4 55%,#6d8773 55%)" title="سبز سدری مدرن"></div>
-                  <div class="color-dot" data-rug-style="warm-greige" style="background:linear-gradient(135deg,#ddd8cf 55%,#8f8578 55%)" title="بژ-طوسی وینتیج"></div>
+              <details class="mini-details">
+                <summary>ابعاد دقیق دستی (عرض × طول)</summary>
+                <div class="field-grid" style="margin-top:7px;">
+                  <div class="field"><label>عرض (متر)</label><input type="number" id="inRugW" step="0.05" min="0.5" max="7" /></div>
+                  <div class="field"><label>طول (متر)</label><input type="number" id="inRugH" step="0.05" min="0.5" max="9" /></div>
+                </div>
+              </details>
+            </div>
+
+            <div class="card compact-card">
+              <div class="card-title">
+                <span>انتخاب طرح فرش (2D و 3D)</span>
+                <div class="swatch-row" id="rugThemeSwatches" style="gap:5px;">
+                  <div class="color-dot active" data-rug-style="vintage-sage" style="width:18px;height:18px;background:linear-gradient(135deg,#ebe4d4 55%,#5f7a68 55%)" title="کرم وینتیج"></div>
+                  <div class="color-dot" data-rug-style="sultan-terra" style="width:18px;height:18px;background:linear-gradient(135deg,#f0e7d6 55%,#c85a32 55%)" title="آجری"></div>
+                  <div class="color-dot" data-rug-style="ivory-minimal" style="width:18px;height:18px;background:linear-gradient(135deg,#f5f2ea 60%,#c9bfb0 60%)" title="استخوانی"></div>
                 </div>
               </div>
+              <div class="rug-photo-strip" id="realRugGallery"></div>
             </div>
 
-            <div class="card">
-              <div class="card-title">📊 آمار و فواصل فرش</div>
-              <div class="bento-stats">
-                <div class="kpi-tile"><span class="kpi-label">مساحت فرش</span><span class="kpi-val" id="stArea">8.75 m²</span></div>
-                <div class="kpi-tile"><span class="kpi-label">سهم از عرض</span><span class="kpi-val" id="stWidthPct">50%</span></div>
-                <div class="kpi-tile"><span class="kpi-label">فاصله پنجره</span><span class="kpi-val" id="stRight">125 cm</span></div>
-                <div class="kpi-tile"><span class="kpi-label">فاصله تلویزیون</span><span class="kpi-val" id="stBottom">120 cm</span></div>
-              </div>
+            <div class="kpi-inline-strip">
+              <div class="kpi-mini"><span>مساحت</span><b id="stArea">8.75 m²</b></div>
+              <div class="kpi-mini"><span>پنجره</span><b id="stRight">125 cm</b></div>
+              <div class="kpi-mini"><span>تلویزیون</span><b id="stBottom">120 cm</b></div>
+              <span id="stWidthPct" style="display:none;">50%</span>
               <span id="stLeft" style="display:none;">125 cm</span>
-              <div class="hint" id="rugAdvice"></div>
+              <span id="rugAdvice" style="display:none;"></span>
             </div>
-            <button id="btnOpenRugGallery" class="primary">🖼️ گالری مقایسه واقعی فرش‌ها (۹ مدل آماده)</button>
-            <button id="btnAddSecondRug" class="accent">+ افزودن فرش دوم (زیر ناهارخوری)</button>
-            <button type="button" class="guide-banner-btn" data-open-guide="rug">
-              <span>💡 قوانین طلایی انتخاب سایز و جایگذاری فرش</span>
-              <span>←</span>
-            </button>
+
+            <button id="btnOpenRugGallery" class="primary">🖼️ مقایسه واقعی ۹ فرش در خانه</button>
           </section>
 
-          <!-- TAB 2: FURNITURE -->
-          <section id="tab-furn" class="tab-panel" style="display:none;flex-direction:column;gap:10px;">
-            <div class="card">
+          <!-- TAB 2: FURNITURE & LAYOUTS (Clean 3-col Grid — Zero Scroll!) -->
+          <section id="tab-furn" class="tab-panel" style="display:none;flex-direction:column;gap:9px;">
+            <div class="card compact-card">
+              <div class="card-title">چیدمان آماده نشیمن</div>
+              <div class="pill-row-2">
+                <button id="btnLayoutParallel">🛋️ روبروی هم (موازی)</button>
+                <button id="btnLayoutL">📐 ال‌شکل باز</button>
+              </div>
+            </div>
+
+            <div class="card compact-card">
               <div class="card-title">افزودن مبلمان و دکور</div>
-              <div class="pill-row-2">
-                <button data-add="sofa-console">+ کاناپه کنسول‌دار</button>
-                <button data-add="sofa">+ کاناپه ۳ نفره</button>
-                <button data-add="armchair">+ تک‌نفره آجری</button>
-                <button data-add="coffee">+ میز وسط دوتکه</button>
-                <button data-add="dining">+ ناهارخوری ۸ نفره</button>
-                <button data-add="tv">+ میز تلویزیون</button>
-                <button data-add="stool">+ صندلی جزیره</button>
-                <button data-add="console">+ کنسول / بوفه</button>
-                <button data-add="plant">+ گلدان طبیعی 🌿</button>
-                <button data-add="lamp">+ آباژور 💡</button>
-                <button data-add="bed">+ تخت دونفره 🛏️</button>
-                <button data-add="rug">+ فرش اضافه 🧶</button>
+              <div class="grid-3">
+                <button class="tile-btn" data-add="sofa-console"><span>🛋️</span>کنسول‌دار</button>
+                <button class="tile-btn" data-add="sofa"><span>🛋️</span>۳ نفره</button>
+                <button class="tile-btn" data-add="armchair"><span>🪑</span>تک‌نفره</button>
+                <button class="tile-btn" data-add="coffee"><span>☕</span>میز وسط</button>
+                <button class="tile-btn" data-add="dining"><span>🍽️</span>ناهارخوری</button>
+                <button class="tile-btn" data-add="tv"><span>📺</span>تلویزیون</button>
+                <button class="tile-btn" data-add="stool"><span>🪑</span>صندلی اپن</button>
+                <button class="tile-btn" data-add="console"><span>🗄️</span>کنسول</button>
+                <button class="tile-btn" data-add="plant"><span>🌿</span>گلدان</button>
+                <button class="tile-btn" data-add="lamp"><span>💡</span>آباژور</button>
+                <button class="tile-btn" data-add="bed"><span>🛏️</span>تخت</button>
+                <button class="tile-btn" data-add="rug"><span>🧶</span>فرش اضافه</button>
               </div>
-            </div>
-            <div class="card">
-              <div class="card-title">چیدمان‌های سریع نشیمن</div>
-              <div class="pill-row-2">
-                <button id="btnLayoutParallel">چیدمان ۱: روبروی هم</button>
-                <button id="btnLayoutL">چیدمان ۲: ال‌شکل باز</button>
-              </div>
-            </div>
-            <div class="card guide-mini-card">
-              <div class="card-title">💡 اعداد طلایی چیدمان مبلمان</div>
-              <div class="hint">• فاصله مبل تا میز وسط: <b>۴۰ تا ۵۰ سانت</b><br/>• فاصله نشیمن تا TV: <b>۲.۵ تا ۳.۵ متر</b><br/>• مسیر رفت‌وآمد آزاد: <b>حداقل ۸۰ سانت</b></div>
-              <button type="button" class="guide-banner-btn" data-open-guide="living">
-                <span>🔍 بررسی خودکار نقشه و الگوهای کامل چیدمان</span>
-                <span>←</span>
-              </button>
             </div>
           </section>
 
-          <!-- TAB 3: ARCHITECTURE & WALL DRAWING -->
-          <section id="tab-arch" class="tab-panel" style="display:none;flex-direction:column;gap:10px;">
-            <div class="card">
-              <div class="card-title">ابعاد پذیرایی اصلی</div>
-              <div class="field-grid">
-                <div class="field"><label>عرض سالن (متر)</label><input type="number" id="inRoomW" step="0.1" min="2" max="20" /></div>
-                <div class="field"><label>طول سالن (متر)</label><input type="number" id="inRoomH" step="0.1" min="3" max="30" /></div>
-              </div>
-              <div class="field"><label>ارتفاع سقف در نمای 3D (متر)</label><input type="number" id="inCeilH" step="0.05" min="2.2" max="5" value="2.95" /></div>
-            </div>
+          <!-- TAB 3: SPACE & ARCHITECTURE (Context-Aware: Interior vs Garden!) -->
+          <section id="tab-arch" class="tab-panel" style="display:none;flex-direction:column;gap:9px;">
+            <button id="btnWallToolPanel" class="primary">🧱 رسم دیوار جدید (نقطه به نقطه)</button>
 
-            <div class="card">
-              <div class="card-title">رسم دیوار و تکمیل نقشه خانه</div>
-              <button id="btnWallToolPanel" class="primary">🧱 رسم دیوار جدید (نقطه به نقطه روی نقشه)</button>
-              <div class="hint">برای تغییر سایز هر دیوار، روش بزنید و دو سر دایره‌ایش رو بکشید یا در تب «ویرایش» طول دقیقش رو وارد کنید.</div>
-              <div class="pill-row-2">
-                <button data-add="zone-room">+ اتاق / فضای جدید</button>
-                <button data-add="zone-terrace">+ تراس / بالکن</button>
-                <button data-add="column">+ ستون</button>
-                <button data-add="door">+ درب بازشو 🚪</button>
-                <button data-add="glass-door">+ درب شیشه‌ای دودی</button>
-                <button data-add="window-terrace">+ پنجره قدی</button>
-                <button data-add="window">+ پنجره عادی</button>
-                <button data-add="island">+ جزیره آشپزخانه</button>
-                <button data-add="cabinet">+ ردیف کابینت</button>
-                <button data-add="radiator">+ رادیاتور</button>
-                <button data-add="label">+ برچسب متنی 📝</button>
+            <div id="archGardenBox" class="card compact-card" style="display:none;">
+              <div class="card-title">🌳 عناصر باغ و محوطه‌سازی</div>
+              <div class="grid-3">
+                <button class="tile-btn" data-add="villa"><span>🏡</span>ویلا</button>
+                <button class="tile-btn" data-add="pool"><span>🏊</span>استخر</button>
+                <button class="tile-btn" data-add="gazebo"><span>⛺</span>آلاچیق</button>
+                <button class="tile-btn" data-add="tree"><span>🌳</span>درخت</button>
+                <button class="tile-btn" data-add="path"><span>🪨</span>سنگفرش</button>
+                <button class="tile-btn" data-add="label"><span>📝</span>برچسب</button>
               </div>
             </div>
 
-            <div class="card">
-              <div class="card-title">عناصر باغ، ویلا و محوطه‌سازی 🌳</div>
-              <div class="pill-row-2">
-                <button data-add="villa">+ بنای ویلا 🏡</button>
-                <button data-add="pool">+ استخر 🏊</button>
-                <button data-add="gazebo">+ آلاچیق ⛺</button>
-                <button data-add="tree">+ درخت باغی 🌳</button>
-                <button data-add="path">+ مسیر سنگفرش 🪨</button>
+            <div id="archInteriorBox" class="card compact-card">
+              <div class="card-title">عناصر معماری خانه</div>
+              <div class="grid-3">
+                <button class="tile-btn" data-add="zone-room"><span>🏠</span>اتاق</button>
+                <button class="tile-btn" data-add="zone-terrace"><span>🌤️</span>تراس</button>
+                <button class="tile-btn" data-add="column"><span>⬛</span>ستون</button>
+                <button class="tile-btn" data-add="door"><span>🚪</span>درب</button>
+                <button class="tile-btn" data-add="window-terrace"><span>🪟</span>پنجره قدی</button>
+                <button class="tile-btn" data-add="window"><span>🪟</span>پنجره</button>
+                <button class="tile-btn" data-add="island"><span>🏝️</span>جزیره</button>
+                <button class="tile-btn" data-add="cabinet"><span>🗄️</span>کابینت</button>
+                <button class="tile-btn" data-add="label"><span>📝</span>برچسب</button>
               </div>
-              <button type="button" class="guide-banner-btn" data-open-guide="garden">
-                <span>🌳 اصول طراحی باغ، استخر و ویلا</span>
-                <span>←</span>
-              </button>
             </div>
+
+            <details class="mini-details card compact-card">
+              <summary>ابعاد کلی فضا و ارتفاع سقف</summary>
+              <div class="field-grid" style="margin-top:8px;">
+                <div class="field"><label>عرض (متر)</label><input type="number" id="inRoomW" step="0.1" min="2" max="100" /></div>
+                <div class="field"><label>طول (متر)</label><input type="number" id="inRoomH" step="0.1" min="3" max="100" /></div>
+              </div>
+              <div class="field" style="margin-top:6px;"><label>ارتفاع سقف 3D (متر)</label><input type="number" id="inCeilH" step="0.05" min="2.2" max="6" value="2.95" /></div>
+            </details>
           </section>
 
-          <!-- TAB 4: EDIT SELECTED (ITEM OR WALL) -->
-          <section id="tab-edit" class="tab-panel" style="display:none;flex-direction:column;gap:10px;">
-            <div class="card">
+          <!-- TAB 4: EDIT SELECTED (Clean Inspector + Collapsible Layers!) -->
+          <section id="tab-edit" class="tab-panel" style="display:none;flex-direction:column;gap:9px;">
+            <div class="card compact-card">
               <div class="card-title">
                 <span id="edTitle">یک وسیله یا دیوار انتخاب کنید</span>
                 <button id="edLockBtn" style="padding:3px 8px;font-size:11px;display:none;">🔓 آزاد</button>
               </div>
 
               <!-- Item Editor -->
-              <div id="edItemControls" style="display:none;flex-direction:column;gap:8px;">
+              <div id="edItemControls" style="display:none;flex-direction:column;gap:7px;">
                 <div class="field"><label>نام</label><input type="text" id="edName" /></div>
                 <div class="field-grid">
                   <div class="field"><label>عرض (متر)</label><input type="number" id="edW" step="0.05" min="0.1" max="18" /></div>
                   <div class="field"><label>طول / عمق (متر)</label><input type="number" id="edH" step="0.05" min="0.1" max="18" /></div>
                 </div>
                 <div class="field"><label>زاویه: <span id="edAngleVal">0°</span></label><input type="range" id="edAngle" min="-180" max="180" step="5" /></div>
-                <div class="field-grid">
-                  <div class="field"><label>X (متر)</label><input type="number" id="edX" step="0.05" /></div>
-                  <div class="field"><label>Y (متر)</label><input type="number" id="edY" step="0.05" /></div>
-                </div>
+                <details class="mini-details">
+                  <summary>مختصات دقیق (X / Y)</summary>
+                  <div class="field-grid" style="margin-top:6px;">
+                    <div class="field"><label>X (متر)</label><input type="number" id="edX" step="0.05" /></div>
+                    <div class="field"><label>Y (متر)</label><input type="number" id="edY" step="0.05" /></div>
+                  </div>
+                </details>
                 <div class="pill-row">
                   <button id="edRot90">↻ ۹۰°</button>
                   <button id="edDup">📄 کپی</button>
@@ -292,23 +285,23 @@
               </div>
 
               <!-- Wall Editor -->
-              <div id="edWallControls" style="display:none;flex-direction:column;gap:8px;">
+              <div id="edWallControls" style="display:none;flex-direction:column;gap:7px;">
                 <div class="field-grid">
-                  <div class="field"><label>طول دیوار (متر)</label><input type="number" id="edWallLen" step="0.05" min="0.2" max="20" /></div>
+                  <div class="field"><label>طول دیوار (متر)</label><input type="number" id="edWallLen" step="0.05" min="0.2" max="80" /></div>
                   <div class="field"><label>ضخامت (متر)</label><input type="number" id="edWallThick" step="0.02" min="0.06" max="0.6" /></div>
                 </div>
-                <div class="field"><label>ارتفاع در 3D (متر)</label><input type="number" id="edWallH" step="0.05" min="0.5" max="5" /></div>
+                <div class="field"><label>ارتفاع در 3D (متر)</label><input type="number" id="edWallH" step="0.05" min="0.5" max="6" /></div>
                 <button id="edWallDel" class="danger">🗑️ حذف این دیوار</button>
               </div>
 
               <div id="edContextTip" class="context-tip" style="display:none;"></div>
-              <div id="edEmptyHint" class="hint">روی هر مبل، فرش یا دیوار کلیک/لمس کنید تا مشخصات و نکات استانداردش اینجا نمایش داده بشه.</div>
+              <div id="edEmptyHint" class="hint">روی هر مبل، فرش یا دیوار ضربه بزنید تا ابزار ویرایش همینجا باز شود.</div>
             </div>
 
-            <div class="card">
-              <div class="card-title">لایه‌ها و دیوارها (<span id="itemCount">0</span>)</div>
-              <div class="item-list" id="itemList"></div>
-            </div>
+            <details class="mini-details card compact-card">
+              <summary>لایه‌ها و دیوارها (<span id="itemCount">0</span>)</summary>
+              <div class="item-list" id="itemList" style="margin-top:8px;max-height:220px;overflow-y:auto;"></div>
+            </details>
           </section>
         </div>
       </aside>

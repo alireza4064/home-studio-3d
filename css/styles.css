@@ -868,6 +868,87 @@ body.dark .guide-tab.active { background: #fff; color: #0d0f12; border-color: #f
 @media (max-width: 720px) {
   .gal-compare { grid-template-columns: 1fr; }
 }
+
+/* === SUBTLE FLOATING CONTEXTUAL DESIGN HINT PILL ON MAIN CANVAS === */
+.context-guide-pill {
+  position: absolute;
+  top: calc(56px + var(--safe-top));
+  left: 12px;
+  z-index: 19;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  color: #334155;
+  font-size: 11px;
+  font-weight: 600;
+  max-width: calc(100% - 88px);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  transition: background 0.15s, border-color 0.15s, transform 0.12s;
+}
+.context-guide-pill:hover {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: var(--primary);
+}
+body.dark .context-guide-pill {
+  background: rgba(18, 22, 29, 0.76);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+}
+.cgp-dot { font-size: 12px; flex-shrink: 0; }
+#contextGuideText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cgp-cta {
+  flex-shrink: 0;
+  color: var(--primary);
+  font-weight: 800;
+  font-size: 10.5px;
+  padding-right: 4px;
+  border-right: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+/* === CLEAN ZERO-SCROLL COMPACT IA COMPONENTS === */
+.compact-card { padding: 10px 11px; gap: 8px; }
+.mini-details { font-size: 11.5px; color: var(--muted); }
+.mini-details summary {
+  cursor: pointer; font-weight: 700; color: var(--text);
+  list-style: none; display: flex; align-items: center; justify-content: space-between;
+}
+.mini-details summary::after { content: '▾'; font-size: 11px; opacity: 0.6; }
+.mini-details[open] summary::after { content: '▴'; }
+
+.rug-photo-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+.rug-photo-strip .rug-photo-card { border-radius: 10px; }
+.rug-photo-strip .rug-photo-card img { height: 56px; object-fit: cover; }
+.rug-photo-strip .rug-photo-card span { font-size: 9px; padding: 3px 2px; }
+
+.kpi-inline-strip {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+}
+.kpi-mini {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 7px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.kpi-mini span { font-size: 10px; color: var(--muted); }
+.kpi-mini b { font-size: 12.5px; font-weight: 800; direction: ltr; color: var(--text); }
+
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tile-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; padding: 9px 4px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+  font-size: 10.5px; font-weight: 700; color: var(--text);
+}
+.tile-btn span { font-size: 16px; line-height: 1; }
+.tile-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
 .badge-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
 
 /* Toast */

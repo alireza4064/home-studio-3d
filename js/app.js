@@ -228,7 +228,7 @@ document.getElementById('btnTheme').onclick = () => {
 
 // === TABS & MOBILE BOTTOM SHEET ===
 const sidebar = document.getElementById('sidebar');
-const TAB_TITLES = { rug: '🧶 تنظیمات فرش', furn: '🛋️ مبلمان و دکور', arch: '🧱 معماری و رسم دیوار', edit: '✏️ ویرایش و لایه‌ها' };
+const TAB_TITLES = { rug: '🧶 فرش', furn: '🛋️ چیدمان', arch: '🧱 فضا', edit: '✏️ ویرایش' };
 function openTab(tabName, openSheetOnMobile = true) {
   activeTab = tabName;
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
@@ -236,6 +236,7 @@ function openTab(tabName, openSheetOnMobile = true) {
   document.querySelectorAll('.tab-panel').forEach(p => p.style.display = p.id === 'tab-' + tabName ? 'flex' : 'none');
   document.getElementById('mobileSheetTitle').textContent = TAB_TITLES[tabName];
   if (openSheetOnMobile && window.innerWidth <= 880) sidebar.classList.add('open');
+  updateContextGuidePill();
 }
 document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => openTab(b.dataset.tab, false));
 document.querySelectorAll('.wbar-btn').forEach(b => b.onclick = () => {
@@ -393,6 +394,12 @@ function syncUI() {
   document.getElementById('inCeilH').value = plan.room.ceilingH || 2.95;
   document.getElementById('chkSnap').checked = plan.snap;
   document.getElementById('chkDims').checked = plan.showDims;
+  const isGarden = plan.spaceType === 'garden';
+  const gBox = document.getElementById('archGardenBox');
+  const iBox = document.getElementById('archInteriorBox');
+  if (gBox) gBox.style.display = isGarden ? 'flex' : 'none';
+  if (iBox) iBox.style.display = isGarden ? 'none' : 'flex';
+  updateContextGuidePill();
   syncRugStats();
   syncEditorPanel();
   syncItemList();
@@ -1030,6 +1037,44 @@ document.getElementById('btnGalCompareToggle').onclick = () => {
   initCompareSelects();
   renderGalleryModal();
 };
+
+let currentContextGuideCat = 'rug';
+function updateContextGuidePill() {
+  const pill = document.getElementById('contextGuidePill');
+  const txt = document.getElementById('contextGuideText');
+  if (!pill || !txt) return;
+
+  const sel = editor2D.selected;
+  const selItem = sel?.kind === 'item' ? (plan.items || []).find(i => i.id === sel.id) : null;
+
+  let cat = 'living';
+  let hint = 'نکته چیدمان: فاصله مبل تا میز ۴۰–۵۰ سانت';
+
+  if (plan.spaceType === 'garden' || ['pool', 'villa', 'gazebo', 'tree', 'path'].includes(selItem?.type)) {
+    cat = 'garden';
+    hint = 'نکته باغ: فاصله استخر تا درختان حداقل ۲ متر';
+  } else if (selItem?.type === 'rug' || (!selItem && activeTab === 'rug')) {
+    cat = 'rug';
+    hint = 'نکته فرش: ۲۰ سانت پایه مبل روی فرش بیفتد';
+  } else if (['island', 'cabinet', 'stool', 'dining'].includes(selItem?.type)) {
+    cat = 'kitchen';
+    hint = 'نکته فضا: فاصله جزیره تا کابینت ۱۰۰–۱۲۰ سانت';
+  } else if (['sofa', 'sofa-console', 'armchair', 'coffee', 'tv'].includes(selItem?.type) || activeTab === 'furn') {
+    cat = 'living';
+    hint = 'نکته مبلمان: فاصله مبل تا میز ۴۰–۵۰ سانت';
+  } else if (activeTab === 'arch') {
+    cat = 'kitchen';
+    hint = 'نکته معماری: مسیر رفت‌وآمد اصلی ۸۰+ سانت';
+  }
+
+  currentContextGuideCat = cat;
+  txt.textContent = hint;
+}
+
+const contextGuidePill = document.getElementById('contextGuidePill');
+if (contextGuidePill) {
+  contextGuidePill.onclick = () => openDesignGuide(currentContextGuideCat);
+}
 
 // === ERGONOMIC DESIGN GUIDE & LIVE AUDIT MODAL ===
 let activeGuideCat = 'living';
