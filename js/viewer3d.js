@@ -60,7 +60,7 @@ export class Viewer3D {
     this.camera.position.set(2.5, 10.5, 15.5);
 
     const isMobile = window.innerWidth <= 880;
-    this.renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+    this.renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: isMobile ? 'low-power' : 'default', preserveDrawingBuffer: true });
     this.renderer.setSize(w, h);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
     this.renderer.shadowMap.enabled = true;
@@ -71,11 +71,14 @@ export class Viewer3D {
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.08;
+    this.controls.dampingFactor = 0.10;
     this.controls.maxPolarAngle = Math.PI / 2 - 0.02;
     this.controls.minDistance = 1.0;
     this.controls.maxDistance = 65;
     this.controls.target.set(2.5, 0.8, 6.0);
+    // Battery Saver: wake WebGL ONLY when camera/controls actually move!
+    this.controls.addEventListener('change', () => this.requestRender(500));
+    this.controls.addEventListener('start', () => this.requestRender(900));
 
     // Rich 3-Point Natural Architectural Daylight
     const hemi = new THREE.HemisphereLight(0xfffaf0, 0xd4cfc7, 1.05);
@@ -105,9 +108,15 @@ export class Viewer3D {
     this.raycaster = new THREE.Raycaster();
     this._bindInteractions();
 
+    // TRUE ON-DEMAND RENDER LOOP (0.0% GPU/Battery when idle!)
+    this._renderUntil = performance.now() + 800;
     let lastT = performance.now();
     const animate = now => {
-      if (!this.isActive) { this.animId = null; return; }
+      const walking = this.walkMode && (this.walkKeys.fwd || this.walkKeys.back || this.walkKeys.left || this.walkKeys.right || this._lookDrag);
+      if (!this.isActive || document.hidden || (!walking && now > this._renderUntil)) {
+        this.animId = null;
+        return;
+      }
       this.animId = requestAnimationFrame(animate);
       const dt = Math.min(0.05, (now - lastT) / 1000);
       lastT = now;
@@ -116,15 +125,26 @@ export class Viewer3D {
       this.renderer.render(this.scene, this.camera);
     };
     this._animateFn = animate;
-    animate(performance.now());
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && this.isActive) this.requestRender(400);
+    });
+
+    this.requestRender(800);
     return true;
+  }
+
+  requestRender(durationMs = 550) {
+    if (!this.initialized || !this.isActive) return;
+    this._renderUntil = Math.max(this._renderUntil || 0, performance.now() + durationMs);
+    if (!this.animId && this._animateFn) {
+      this._animateFn(performance.now());
+    }
   }
 
   setActive(active) {
     this.isActive = Boolean(active);
-    if (this.isActive && this.initialized && !this.animId && this._animateFn) {
-      this._animateFn(performance.now());
-    }
+    if (this.isActive) this.requestRender(600);
   }
 
   _bindInteractions() {
@@ -209,7 +229,12 @@ export class Viewer3D {
     }
   }
 
-  setWalkInput(dir, active) { if (dir in this.walkKeys) this.walkKeys[dir] = active; }
+  setWalkInput(dir, active) {
+    if (dir in this.walkKeys) {
+      this.walkKeys[dir] = active;
+      if (active) this.requestRender(1200);
+    }
+  }
 
   _applyWalkCameraLook() {
     const dir = new THREE.Vector3(Math.sin(this.walkYaw) * Math.cos(this.walkPitch), Math.sin(this.walkPitch), Math.cos(this.walkYaw) * Math.cos(this.walkPitch));
@@ -233,6 +258,7 @@ export class Viewer3D {
     const w = this.container.clientWidth, h = this.container.clientHeight;
     if (w < 2 || h < 2) return;
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.renderer.setSize(w, h);
+    this.requestRender(300);
   }
 
   setDark(isDark) {
@@ -240,6 +266,7 @@ export class Viewer3D {
     const col = isDark ? 0x0d1016 : 0xeae9e4;
     this.scene.background = new THREE.Color(col);
     this.scene.fog = new THREE.Fog(col, 45, 160);
+    this.requestRender(300);
   }
 
   setCeilingVisible(vis, state) { this.showCeiling = vis; if (state) this.rebuild(state); }
@@ -254,6 +281,7 @@ export class Viewer3D {
     else if (preset === 'eye-tv') { this.camera.position.set(rw * 0.5, 1.62, rh - Math.min(1.5, rh * 0.15)); this.controls.target.set(rw * 0.5, 1.1, rh * 0.2); }
     else if (preset === 'top') { this.camera.position.set(rw * 0.5, span * 1.45, rh * 0.5 + 0.01); this.controls.target.set(rw * 0.5, 0, rh * 0.5); }
     this.controls.update();
+    this.requestRender(500);
   }
 
   captureSnapshot() {
@@ -763,5 +791,6 @@ export class Viewer3D {
       this.sceneGroup.add(grp);
     }
     this._updateSelectionRing();
+    this.requestRender(500);
   }
 }

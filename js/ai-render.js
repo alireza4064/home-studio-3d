@@ -67,13 +67,13 @@ Style: Magazine-grade real architectural landscape photography, crisp sunlight, 
     ? `a ${rug.w.toFixed(1)}m x ${rug.h.toFixed(1)}m vintage Persian rug (${rug.rugStyle || 'ivory cream with muted sage-green and terracotta accents'})`
     : 'bare glossy light gray marble-veined porcelain floor tiles';
 
-  return `Create an ultra-realistic, natural daylight architectural interior photograph of this modern Iranian apartment (${plan.room.w.toFixed(1)}m wide x ${plan.room.h.toFixed(1)}m long) matching the 3D layout snapshot and reference photos.
-- Flooring: glossy large-format light gray marble-veined porcelain tiles; crisp white ceiling with recessed linear LED light tracks.
+  return `Edit and recreate an ultra-realistic, natural daylight architectural interior photograph strictly following the exact composition, lighting, camera angle, and visual style of our golden base-room reference photograph (modern Iranian apartment ${plan.room.w.toFixed(1)}m x ${plan.room.h.toFixed(1)}m) while reflecting the user's current 3D layout snapshot and selected rug/reference photos:
+- Flooring & Ceiling: glossy large-format light gray marble-veined porcelain tiles; crisp white ceiling with recessed linear LED light tracks.
 - Living Room Furniture: minimalist off-white textured woven sofas (one with an integrated warm walnut-tray middle console) with terracotta throw pillows, two curved warm-walnut-arm terracotta accent armchairs with off-white cushions, and a two-piece nested round coffee table (terracotta drum base with walnut tray top + open walnut frame table).
-- Rug: ${rugDesc}, laid flat under the seating group.
-- Open Kitchen: matte warm cream handleless cabinets, warm walnut upper cabinets, white marble backsplash, freestanding open-overhang wood-top island with terracotta bar stools, smoked-glass dirty-kitchen door, wood-framed fridge, and warm wood open-grid coffee bar.
-- Bright natural daylight streaming through dark-gray-framed floor-to-ceiling terrace glass doors and sheer white curtains.${userNote ? `\nCustom details: ${userNote}` : ''}
-Style: Magazine-grade 24mm architectural interior photography, realistic fabrics and rug weave, natural shadows, no text, no watermarks.`;
+- Rug: ${rugDesc}, laid flat in natural perspective under the seating group with realistic weave and soft contact shadows.
+- Open Kitchen: matte warm cream handleless cabinets, warm walnut upper cabinets, white marble backsplash, freestanding open-overhang wood-top island with terracotta bar stools, smoked-glass dirty-kitchen door, stainless fridge, and warm wood open-grid coffee bar.
+- Bright natural daylight streaming through dark-gray-framed floor-to-ceiling terrace glass doors and sheer white curtains on the left.${userNote ? `\nCustom details: ${userNote}` : ''}
+Style: Magazine-grade 24mm architectural interior photography matching our golden base render, realistic fabrics and rug weave, natural shadows, no text, no watermarks.`;
 }
 
 export async function generateRealRender({ mode, provider, apiKey, proxyUrl, snapshotDataUrl, refUrls, plan, userNote, onStatus }) {

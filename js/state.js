@@ -8,7 +8,20 @@ export const RUG_CATALOG = [
   { id: 'rug-sultanabad',      refId: 'ref-rug-sultanabad', label: 'فرش ۵: سلطان‌آباد لاکی',    url: './assets/refs/rug-sultanabad.jpg', crop: [0.02, 0.02, 0.96, 0.96] }
 ];
 
+export const REAL_GALLERY = [
+  { id: 'gal-1', title: 'فرش ۱: وینتیج سرو و گل (کرم-سبز سدری)',      tag: 'طرح اصلی',     url: './assets/renders/render-rug-1.jpg' },
+  { id: 'gal-2', title: 'فرش ۲: افشان گل‌ریز (کرم-آجری، حاشیه آبی)',  tag: 'زنده و شفاف',  url: './assets/renders/render-rug-2.jpg' },
+  { id: 'gal-3', title: 'فرش ۳: وینتیج پتینه (طوسی-کرم، حاشیه خردلی)', tag: 'مدرن و آرام',  url: './assets/renders/render-rug-3.jpg' },
+  { id: 'gal-4', title: 'فرش ۴: وینتیج هلویی-آجری (حاشیه کرم)',       tag: 'گرم و صمیمی',  url: './assets/renders/render-rug-4.jpg' },
+  { id: 'gal-5', title: 'فرش ۵: سلطان‌آباد (زمینه کرم، حاشیه لاکی)',   tag: 'اصیل و لوکس',  url: './assets/renders/render-rug-5.jpg' },
+  { id: 'gal-6', title: 'فرش ۶: وینتیج گل‌درشت (آبی-آجری)',           tag: 'متعادل',       url: './assets/renders/render-rug-6.jpg' },
+  { id: 'gal-7', title: 'فرش ۷: پتینه ترنج‌دار (آبی-طلایی)',           tag: 'کلاسیک مدرن',  url: './assets/renders/render-rug-7.jpg' },
+  { id: 'gal-8', title: 'فرش ۸: عشایری قشقایی (فیروزه‌ای-آجری)',      tag: 'خاص و هنری',   url: './assets/renders/render-rug-8.jpg' },
+  { id: 'gal-9', title: 'فرش ۹: گل‌فرنگ (کرم-آجری-سرمه‌ای)',          tag: 'پرنقش و گرم',  url: './assets/renders/render-rug-9.jpg' }
+];
+
 export const DEFAULT_REFS = [
+  { id: 'ref-base-room',      label: 'الگوی رندر خانه ما ⭐',     url: './assets/renders/render-rug-1.jpg' },
   { id: 'ref-1',              label: 'میز وسط و مبل',            url: './assets/refs/ref-1.jpg' },
   { id: 'ref-2',              label: 'تک‌نفره آجری',              url: './assets/refs/ref-2.jpg' },
   { id: 'ref-3',              label: 'مبل روشن واقعی',            url: './assets/refs/ref-3.jpg' },

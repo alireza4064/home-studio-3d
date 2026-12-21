@@ -174,6 +174,7 @@
               <span id="stLeft" style="display:none;">125 cm</span>
               <div class="hint" id="rugAdvice"></div>
             </div>
+            <button id="btnOpenRugGallery" class="primary">🖼️ گالری مقایسه واقعی فرش‌ها (۹ مدل آماده)</button>
             <button id="btnAddSecondRug" class="accent">+ افزودن فرش دوم (زیر ناهارخوری)</button>
             <button type="button" class="guide-banner-btn" data-open-guide="rug">
               <span>💡 قوانین طلایی انتخاب سایز و جایگذاری فرش</span>
@@ -438,6 +439,11 @@
         <button data-close="modalReal">✕</button>
       </div>
       <div class="modal-body">
+        <button id="btnOpenGalleryFromReal" class="guide-banner-btn">
+          <span>🖼️ مشاهده گالری ۹ رندر واقعی آماده (مقایسه دوتایی فرش‌ها)</span>
+          <span>←</span>
+        </button>
+
         <div class="card">
           <div class="card-title">
             <span>۱. زاویه فعلی نقشه شما (اسنپ‌شات 3D/2D)</span>
@@ -708,6 +714,51 @@
         </div>
 
         <div id="guideRulesList" class="guide-rules-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 8: REAL RUG COMPARISON GALLERY (SINGLE + SIDE-BY-SIDE COMPARE!) -->
+  <div class="modal-backdrop" id="modalGallery">
+    <div class="modal modal-xl">
+      <div class="modal-head">
+        <span>🖼️ گالری مقایسه واقعی فرش‌ها در پذیرایی</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="btnGalCompareToggle" style="font-size:11.5px;padding:5px 10px;">⚖️ مقایسه دوتایی</button>
+          <button data-close="modalGallery">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <!-- Single Full View -->
+        <div id="galSingleWrap" class="gal-single">
+          <div class="gal-stage">
+            <img id="galMainImg" alt="نمای واقعی فرش در پذیرایی" />
+            <button id="galPrev" class="gal-nav gal-prev" title="قبلی">❯</button>
+            <button id="galNext" class="gal-nav gal-next" title="بعدی">❮</button>
+          </div>
+          <div class="gal-caption-bar">
+            <div>
+              <b id="galMainTitle">—</b>
+              <span class="badge-pill" id="galMainTag" style="margin-right:6px;">—</span>
+            </div>
+            <a id="galMainDownload" download="living-room-rug.jpg" style="color:var(--primary);font-weight:700;text-decoration:none;font-size:12px;">⬇️ دانلود</a>
+          </div>
+        </div>
+
+        <!-- Side-by-Side Compare View -->
+        <div id="galCompareWrap" class="gal-compare" style="display:none;">
+          <div class="gal-cmp-col">
+            <select id="galSelA"></select>
+            <img id="galImgA" alt="فرش اول" />
+          </div>
+          <div class="gal-cmp-col">
+            <select id="galSelB"></select>
+            <img id="galImgB" alt="فرش دوم" />
+          </div>
+        </div>
+
+        <!-- Thumbnail Strip -->
+        <div id="galThumbs" class="gal-thumbs"></div>
       </div>
     </div>
   </div>

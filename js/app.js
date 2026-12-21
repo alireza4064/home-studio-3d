@@ -1,6 +1,6 @@
 // Main App Controller — Connects 2D Editor, 3D Viewer, Cloud/Local Profiles, Sharing & Real AI Render
 
-import { createDefaultPlan, createBlankPlan, ensureEditableWalls, TEMPLATES, DEFAULT_REFS, RUG_CATALOG } from './state.js';
+import { createDefaultPlan, createBlankPlan, ensureEditableWalls, TEMPLATES, DEFAULT_REFS, RUG_CATALOG, REAL_GALLERY } from './state.js';
 import { Editor2D } from './editor2d.js';
 import { Viewer3D } from './viewer3d.js';
 import { CloudService } from './cloud.js';
@@ -18,7 +18,7 @@ let viewMode = '2d'; // '2d' | '3d'
 let activeTab = 'rug';
 let authMode = 'login'; // 'login' | 'signup'
 let refGallery = [...DEFAULT_REFS];
-let selectedRefs = new Set(['ref-1', 'ref-2', 'ref-5', 'ref-6']);
+let selectedRefs = new Set(['ref-base-room', 'ref-1', 'ref-2', 'ref-6']);
 let currentSnapUrl = '';
 
 const toastEl = document.getElementById('toast');
@@ -954,6 +954,82 @@ window.addEventListener('resize', () => {
   editor2D.resize();
   viewer3D.resize();
 });
+
+// === REAL RUG COMPARISON GALLERY (SINGLE + SIDE-BY-SIDE COMPARE) ===
+let galIdx = 0;
+let galCompare = false;
+
+function renderGalleryModal() {
+  const item = REAL_GALLERY[galIdx] || REAL_GALLERY[0];
+  document.getElementById('galMainImg').src = item.url;
+  document.getElementById('galMainTitle').textContent = item.title;
+  document.getElementById('galMainTag').textContent = item.tag;
+  document.getElementById('galMainDownload').href = item.url;
+
+  document.getElementById('galSingleWrap').style.display = galCompare ? 'none' : 'flex';
+  document.getElementById('galCompareWrap').style.display = galCompare ? 'grid' : 'none';
+  document.getElementById('btnGalCompareToggle').classList.toggle('active', galCompare);
+
+  const thumbs = document.getElementById('galThumbs');
+  thumbs.innerHTML = '';
+  REAL_GALLERY.forEach((g, idx) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'gal-thumb' + (!galCompare && idx === galIdx ? ' active' : '');
+    b.innerHTML = `<img src="${g.url}" alt="${g.title}" loading="lazy" /><span>${g.title.split(':')[0]}</span>`;
+    b.onclick = () => {
+      if (galCompare) {
+        document.getElementById('galSelB').value = String(idx);
+        document.getElementById('galImgB').src = g.url;
+      } else {
+        galIdx = idx;
+        renderGalleryModal();
+      }
+    };
+    thumbs.appendChild(b);
+  });
+}
+
+function initCompareSelects() {
+  const selA = document.getElementById('galSelA');
+  const selB = document.getElementById('galSelB');
+  if (!selA || !selB || selA.options.length > 0) return;
+  REAL_GALLERY.forEach((g, idx) => {
+    selA.add(new Option(g.title, String(idx)));
+    selB.add(new Option(g.title, String(idx)));
+  });
+  selA.value = '0';
+  selB.value = '4';
+  document.getElementById('galImgA').src = REAL_GALLERY[0].url;
+  document.getElementById('galImgB').src = REAL_GALLERY[4].url;
+  selA.onchange = () => { document.getElementById('galImgA').src = REAL_GALLERY[Number(selA.value)].url; };
+  selB.onchange = () => { document.getElementById('galImgB').src = REAL_GALLERY[Number(selB.value)].url; };
+}
+
+function openRugGallery() {
+  initCompareSelects();
+  renderGalleryModal();
+  openModal('modalGallery');
+}
+
+document.getElementById('btnOpenRugGallery').onclick = openRugGallery;
+document.getElementById('btnOpenGalleryFromReal').onclick = () => {
+  closeModal('modalReal');
+  openRugGallery();
+};
+document.getElementById('galPrev').onclick = () => {
+  galIdx = (galIdx - 1 + REAL_GALLERY.length) % REAL_GALLERY.length;
+  renderGalleryModal();
+};
+document.getElementById('galNext').onclick = () => {
+  galIdx = (galIdx + 1) % REAL_GALLERY.length;
+  renderGalleryModal();
+};
+document.getElementById('btnGalCompareToggle').onclick = () => {
+  galCompare = !galCompare;
+  initCompareSelects();
+  renderGalleryModal();
+};
 
 // === ERGONOMIC DESIGN GUIDE & LIVE AUDIT MODAL ===
 let activeGuideCat = 'living';
