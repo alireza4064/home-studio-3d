@@ -35,6 +35,8 @@ export class Viewer3D {
     this.itemGroups = new Map();
     this.selRing = null;
     this.animId = null;
+    this.isActive = true;
+    this._texCache = new Map();
 
     this.walkYaw = 0;
     this.walkPitch = -0.05;
@@ -57,11 +59,12 @@ export class Viewer3D {
     this.camera = new THREE.PerspectiveCamera(50, w / h, 0.08, 100);
     this.camera.position.set(2.5, 10.5, 15.5);
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    const isMobile = window.innerWidth <= 880;
+    this.renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance', preserveDrawingBuffer: true });
     this.renderer.setSize(w, h);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
     this.container.appendChild(this.renderer.domElement);
@@ -71,7 +74,7 @@ export class Viewer3D {
     this.controls.dampingFactor = 0.08;
     this.controls.maxPolarAngle = Math.PI / 2 - 0.02;
     this.controls.minDistance = 1.0;
-    this.controls.maxDistance = 30;
+    this.controls.maxDistance = 65;
     this.controls.target.set(2.5, 0.8, 6.0);
 
     // Rich 3-Point Natural Architectural Daylight
@@ -81,7 +84,8 @@ export class Viewer3D {
     const sun = new THREE.DirectionalLight(0xfff1d6, 1.45);
     sun.position.set(13, 12, 3);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    const smSize = isMobile ? 1024 : 2048;
+    sun.shadow.mapSize.set(smSize, smSize);
     sun.shadow.camera.left = -12; sun.shadow.camera.right = 12;
     sun.shadow.camera.top = 14; sun.shadow.camera.bottom = -14;
     sun.shadow.bias = -0.0004;
@@ -103,6 +107,7 @@ export class Viewer3D {
 
     let lastT = performance.now();
     const animate = now => {
+      if (!this.isActive) { this.animId = null; return; }
       this.animId = requestAnimationFrame(animate);
       const dt = Math.min(0.05, (now - lastT) / 1000);
       lastT = now;
@@ -110,8 +115,16 @@ export class Viewer3D {
       else this.controls.update();
       this.renderer.render(this.scene, this.camera);
     };
+    this._animateFn = animate;
     animate(performance.now());
     return true;
+  }
+
+  setActive(active) {
+    this.isActive = Boolean(active);
+    if (this.isActive && this.initialized && !this.animId && this._animateFn) {
+      this._animateFn(performance.now());
+    }
   }
 
   _bindInteractions() {

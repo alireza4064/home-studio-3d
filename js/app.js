@@ -49,6 +49,12 @@ const viewer3D = new Viewer3D(container3D, {
   }
 });
 
+let saveTimer = null;
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => cloud.saveProject(plan), 650);
+}
+
 function commitChange() {
   const snap = JSON.stringify(plan);
   if (snap !== history[historyIdx]) {
@@ -58,7 +64,7 @@ function commitChange() {
     historyIdx = history.length - 1;
   }
   updateUndoBtns();
-  cloud.saveProject(plan);
+  scheduleSave();
   if (viewMode === '3d') viewer3D.rebuild(plan);
 }
 
@@ -97,6 +103,7 @@ async function setViewMode(m) {
       showToast('خطا در بارگذاری موتور 3D — اینترنت را چک کنید');
       return;
     }
+    viewer3D.setActive(true);
     viewer3D.setDark(document.body.classList.contains('dark'));
     viewer3D.resize();
     viewer3D.rebuild(plan);
@@ -104,6 +111,7 @@ async function setViewMode(m) {
     viewer3D.setCameraPreset(plan.spaceType === 'garden' ? 'orbit' : 'eye-dining', plan);
     syncEditorPanel();
   } else {
+    viewer3D.setActive(false);
     setWalkUI(false);
     editor2D.resize();
     syncEditorPanel();

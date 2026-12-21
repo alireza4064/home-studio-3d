@@ -1,24 +1,26 @@
 // Project state, freeform wall segments, multi-project storage & URL sharing codec
 
 export const RUG_CATALOG = [
-  { id: 'rug-vintage-cypress', refId: 'ref-6',          label: 'فرش ۱: وینتیج سرو',  url: './assets/refs/ref-6.jpg',      crop: [0.16, 0.06, 0.67, 0.77] },
-  { id: 'rug-afshan',          refId: 'ref-rug-afshan', label: 'فرش ۲: افشان گل‌ریز', url: './assets/refs/rug-afshan.jpg', crop: [0.08, 0.05, 0.79, 0.85] },
-  { id: 'rug-patina',          refId: 'ref-rug-patina', label: 'فرش ۳: پتینه خردلی',  url: './assets/refs/rug-patina.jpg', crop: [0.07, 0.06, 0.77, 0.82] },
-  { id: 'rug-peach',           refId: 'ref-rug-peach',  label: 'فرش ۴: هلویی-آجری',   url: './assets/refs/rug-peach.jpg',  crop: [0.36, 0.08, 0.56, 0.87] }
+  { id: 'rug-vintage-cypress', refId: 'ref-6',              label: 'فرش ۱: وینتیج سرو',       url: './assets/refs/ref-6.jpg',          crop: [0.16, 0.06, 0.67, 0.77] },
+  { id: 'rug-afshan',          refId: 'ref-rug-afshan',     label: 'فرش ۲: افشان گل‌ریز',      url: './assets/refs/rug-afshan.jpg',     crop: [0.08, 0.05, 0.79, 0.85] },
+  { id: 'rug-patina',          refId: 'ref-rug-patina',     label: 'فرش ۳: پتینه خردلی',       url: './assets/refs/rug-patina.jpg',     crop: [0.07, 0.06, 0.77, 0.82] },
+  { id: 'rug-peach',           refId: 'ref-rug-peach',      label: 'فرش ۴: هلویی-آجری',        url: './assets/refs/rug-peach.jpg',      crop: [0.36, 0.08, 0.56, 0.87] },
+  { id: 'rug-sultanabad',      refId: 'ref-rug-sultanabad', label: 'فرش ۵: سلطان‌آباد لاکی',    url: './assets/refs/rug-sultanabad.jpg', crop: [0.02, 0.02, 0.96, 0.96] }
 ];
 
 export const DEFAULT_REFS = [
-  { id: 'ref-1',          label: 'میز وسط و مبل',       url: './assets/refs/ref-1.jpg' },
-  { id: 'ref-2',          label: 'تک‌نفره آجری',         url: './assets/refs/ref-2.jpg' },
-  { id: 'ref-3',          label: 'مبل روشن واقعی',       url: './assets/refs/ref-3.jpg' },
-  { id: 'ref-4',          label: 'پذیرایی واقعی',        url: './assets/refs/ref-4.jpg' },
-  { id: 'ref-5',          label: 'آشپزخانه و جزیره',     url: './assets/refs/ref-5.jpg' },
-  { id: 'ref-6',          label: 'فرش ۱: وینتیج سرو',   url: './assets/refs/ref-6.jpg' },
-  { id: 'ref-rug-afshan', label: 'فرش ۲: افشان گل‌ریز',  url: './assets/refs/rug-afshan.jpg' },
-  { id: 'ref-rug-patina', label: 'فرش ۳: پتینه خردلی',   url: './assets/refs/rug-patina.jpg' },
-  { id: 'ref-rug-peach',  label: 'فرش ۴: هلویی-آجری',    url: './assets/refs/rug-peach.jpg' },
-  { id: 'ref-7',          label: 'دیوار تلویزیون',       url: './assets/refs/ref-7.jpg' },
-  { id: 'ref-8',          label: 'ناهارخوری و تراس',     url: './assets/refs/ref-8.jpg' }
+  { id: 'ref-1',              label: 'میز وسط و مبل',            url: './assets/refs/ref-1.jpg' },
+  { id: 'ref-2',              label: 'تک‌نفره آجری',              url: './assets/refs/ref-2.jpg' },
+  { id: 'ref-3',              label: 'مبل روشن واقعی',            url: './assets/refs/ref-3.jpg' },
+  { id: 'ref-4',              label: 'پذیرایی واقعی',             url: './assets/refs/ref-4.jpg' },
+  { id: 'ref-5',              label: 'آشپزخانه و جزیره',          url: './assets/refs/ref-5.jpg' },
+  { id: 'ref-6',              label: 'فرش ۱: وینتیج سرو',        url: './assets/refs/ref-6.jpg' },
+  { id: 'ref-rug-afshan',     label: 'فرش ۲: افشان گل‌ریز',       url: './assets/refs/rug-afshan.jpg' },
+  { id: 'ref-rug-patina',     label: 'فرش ۳: پتینه خردلی',        url: './assets/refs/rug-patina.jpg' },
+  { id: 'ref-rug-peach',      label: 'فرش ۴: هلویی-آجری',         url: './assets/refs/rug-peach.jpg' },
+  { id: 'ref-rug-sultanabad', label: 'فرش ۵: سلطان‌آباد لاکی',     url: './assets/refs/rug-sultanabad.jpg' },
+  { id: 'ref-7',              label: 'دیوار تلویزیون',            url: './assets/refs/ref-7.jpg' },
+  { id: 'ref-8',              label: 'ناهارخوری و تراس',          url: './assets/refs/ref-8.jpg' }
 ];
 
 export function createDefaultPlan(name = 'پذیرایی ۵×۱۱') {
@@ -36,29 +38,35 @@ export function createDefaultPlan(name = 'پذیرایی ۵×۱۱') {
       { id: 'w-hall-right', name: 'دیوار پنجره‌ها (راست)',  x1: 5.0,  y1: 0,    x2: 5.0,  y2: 11.3, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
       { id: 'w-hall-tv',    name: 'دیوار تلویزیون (پایین)', x1: 0,    y1: 11.3, x2: 5.0,  y2: 11.3, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
       { id: 'w-hall-left',  name: 'دیوار چپ ناهارخوری',     x1: 0,    y1: 0,    x2: 0,    y2: 4.45, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
-      // Entrance Hallway Wall (with dark gray entry door — NO wall separating hallway from kitchen!)
-      { id: 'w-entry-top',  name: 'دیوار درب ورودی',        x1: -3.5, y1: 4.45, x2: 0,    y2: 4.45, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
+      // Entrance Hallway & Bedroom Corridor Walls (from Photos 1, 8, 10 — NO wall between hallway & kitchen!)
+      { id: 'w-entry-top',  name: 'دیوار درب ورودی و راهرو', x1: -5.8, y1: 4.45, x2: 0,    y2: 4.45, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-hall-end',   name: 'دیوار انتهای راهرو',      x1: -5.8, y1: 4.45, x2: -5.8, y2: 6.3,  thickness: 0.16, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-hall-bot',   name: 'دیوار راهرو سمت اتاق‌ها', x1: -5.8, y1: 6.3,  x2: -3.5, y2: 6.3,  thickness: 0.16, height: 2.95, color: '#f3f1ec' },
       // Kitchen perimeter walls (x from -3.5 to 0, y from 6.3 to 11.3 — open to hallway!)
-      { id: 'w-kit-left',   name: 'دیوار یخچال و کافی‌بار', x1: -3.5, y1: 6.3,  x2: -3.5, y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
-      { id: 'w-kit-bot',    name: 'دیوار گاز و سینک',       x1: -3.5, y1: 11.3, x2: 0,    y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-kit-left',   name: 'دیوار یخچال و کافی‌بار',  x1: -3.5, y1: 6.3,  x2: -3.5, y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-kit-bot',    name: 'دیوار گاز و سینک',        x1: -3.5, y1: 11.3, x2: 0,    y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
       // Dirty kitchen (مطبخ) behind kitchen left corner
-      { id: 'w-dirty-top',  name: 'دیوار بالای مطبخ',       x1: -4.9, y1: 8.8,  x2: -3.5, y2: 8.8,  thickness: 0.14, height: 2.95, color: '#e5e2dc' },
-      { id: 'w-dirty-left', name: 'دیوار چپ مطبخ',          x1: -4.9, y1: 8.8,  x2: -4.9, y2: 11.3, thickness: 0.14, height: 2.95, color: '#e5e2dc' },
-      { id: 'w-dirty-bot',  name: 'دیوار پایین مطبخ',       x1: -4.9, y1: 11.3, x2: -3.5, y2: 11.3, thickness: 0.14, height: 2.95, color: '#e5e2dc' }
+      { id: 'w-dirty-top',  name: 'دیوار بالای مطبخ',        x1: -5.0, y1: 8.8,  x2: -3.5, y2: 8.8,  thickness: 0.14, height: 2.95, color: '#e5e2dc' },
+      { id: 'w-dirty-left', name: 'دیوار چپ مطبخ',           x1: -5.0, y1: 8.8,  x2: -5.0, y2: 11.3, thickness: 0.14, height: 2.95, color: '#e5e2dc' },
+      { id: 'w-dirty-bot',  name: 'دیوار پایین مطبخ',        x1: -5.0, y1: 11.3, x2: -3.5, y2: 11.3, thickness: 0.14, height: 2.95, color: '#e5e2dc' }
     ],
     items: [
       // Background Zones (z = -2)
-      { id: 'zone-kitchen', type: 'zone-kitchen', name: 'آشپزخانه', x: -1.75, y: 8.8,  w: 3.5, h: 5.0,  angle: 0, color: '#f3ede3', stroke: '#9c9282', visible: true, locked: true, z: -2 },
-      { id: 'zone-terrace', type: 'zone-terrace', name: 'تراس',     x: 5.65,  y: 2.75, w: 1.3, h: 4.8,  angle: 0, color: '#e6e2d8', stroke: '#7b7870', visible: true, locked: true, z: -2 },
-      { id: 'zone-hallway', type: 'zone-room',    name: 'راهرو و ورودی', x: -1.75, y: 5.38, w: 3.5, h: 1.85, angle: 0, color: '#eaedf0', stroke: '#64748b', visible: true, locked: true, z: -2 },
-      { id: 'zone-dirty',   type: 'zone-kitchen', name: 'مطبخ',     x: -4.2,  y: 10.05, w: 1.4, h: 2.5, angle: 0, color: '#e5e0d8', stroke: '#64748b', visible: true, locked: true, z: -2 },
+      { id: 'zone-kitchen', type: 'zone-kitchen', name: 'آشپزخانه',          x: -1.75, y: 8.8,   w: 3.5, h: 5.0,  angle: 0, color: '#f3ede3', stroke: '#9c9282', visible: true, locked: true, z: -2 },
+      { id: 'zone-terrace', type: 'zone-terrace', name: 'تراس',              x: 5.65,  y: 2.75,  w: 1.3, h: 4.8,  angle: 0, color: '#e6e2d8', stroke: '#7b7870', visible: true, locked: true, z: -2 },
+      { id: 'zone-hallway', type: 'zone-room',    name: 'راهرو و ورودی',     x: -2.9,  y: 5.38,  w: 5.8, h: 1.85, angle: 0, color: '#eaedf0', stroke: '#64748b', visible: true, locked: true, z: -2 },
+      { id: 'zone-dirty',   type: 'zone-kitchen', name: 'مطبخ',              x: -4.25, y: 10.05, w: 1.5, h: 2.5,  angle: 0, color: '#e5e0d8', stroke: '#64748b', visible: true, locked: true, z: -2 },
+      { id: 'zone-bed-1',   type: 'zone-room',    name: 'اتاق خواب ۱ (مستر)', x: -4.65, y: 7.55,  w: 2.3, h: 2.5,  angle: 0, color: '#eef2f5', stroke: '#64748b', visible: true, locked: true, z: -2 },
+      { id: 'zone-bed-2',   type: 'zone-room',    name: 'اتاق خواب ۲ / سرویس', x: -4.65, y: 2.85, w: 2.3, h: 3.2,  angle: 0, color: '#eef2f5', stroke: '#64748b', visible: true, locked: true, z: -2 },
 
       // Structural Columns / Piers seen in actual apartment photos
-      { id: 'col-win-pier', type: 'column', name: 'ستون بین پنجره‌ها', x: 4.84, y: 6.15, w: 0.36, h: 1.65, angle: 0, color: '#f3f1ec', stroke: '#94a3b8', visible: true, locked: true, z: 4 },
+      { id: 'col-win-pier', type: 'column', name: 'ستون بین پنجره‌ها', x: 4.84,  y: 6.15, w: 0.36, h: 1.65, angle: 0, color: '#f3f1ec', stroke: '#94a3b8', visible: true, locked: true, z: 4 },
       { id: 'col-entry',    type: 'column', name: 'ستون ورودی',        x: -0.38, y: 4.08, w: 0.76, h: 0.76, angle: 0, color: '#f3f1ec', stroke: '#94a3b8', visible: true, locked: true, z: 4 },
 
-      // Dark Anthracite Entrance Door
+      // Doors along the Hallway (Entrance Door + Bedroom Doors seen in Photos 8 & 10)
       { id: 'entry-door', type: 'glass-door', name: 'درب ورودی آپارتمان', x: -1.25, y: 4.45, w: 1.05, h: 0.16, angle: 0, color: '#374151', stroke: '#111827', visible: true, locked: true, z: 4 },
+      { id: 'door-bed-1', type: 'door',       name: 'درب اتاق خواب ۱',    x: -4.35, y: 6.30, w: 0.90, h: 0.90, angle: 0, color: '#cbd5e1', stroke: '#64748b', visible: true, locked: true, z: 4 },
+      { id: 'door-bed-2', type: 'door',       name: 'درب اتاق / سرویس',   x: -5.10, y: 4.45, w: 0.85, h: 0.85, angle: 180, color: '#cbd5e1', stroke: '#64748b', visible: true, locked: true, z: 4 },
 
       // Kitchen Cabinetry (exact layout: stove/sink wall + fridge/oven/coffee-bar back wall + dirty kitchen opening)
       { id: 'cab-stove', type: 'cabinet', name: 'گاز و سینک + کمد کنار TV', x: -1.75, y: 10.95, w: 3.4, h: 0.65, angle: 0, color: '#d8cfc0', stroke: '#8c7d6b', visible: true, locked: true, z: 1 },
