@@ -33,6 +33,7 @@ export class Viewer3D {
 
     this.sceneGroup = null;
     this.itemGroups = new Map();
+    this.doorStates = new Map(); // id -> boolean (open/closed)
     this.selRing = null;
     this.animId = null;
     this.isActive = true;
@@ -71,9 +72,13 @@ export class Viewer3D {
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.10;
+    this.controls.dampingFactor = 0.09;
+    this.controls.screenSpacePanning = true;
+    this.controls.rotateSpeed = 0.92;
+    this.controls.panSpeed = 0.95;
+    this.controls.zoomSpeed = 1.15;
     this.controls.maxPolarAngle = Math.PI / 2 - 0.02;
-    this.controls.minDistance = 1.0;
+    this.controls.minDistance = 0.8;
     this.controls.maxDistance = 65;
     this.controls.target.set(2.5, 0.8, 6.0);
     // Battery Saver: wake WebGL ONLY when camera/controls actually move!
@@ -112,16 +117,20 @@ export class Viewer3D {
     this._renderUntil = performance.now() + 800;
     let lastT = performance.now();
     const animate = now => {
-      const walking = this.walkMode && (this.walkKeys.fwd || this.walkKeys.back || this.walkKeys.left || this.walkKeys.right || this._lookDrag);
-      if (!this.isActive || document.hidden || (!walking && now > this._renderUntil)) {
+      const anyKey = this.walkKeys.fwd || this.walkKeys.back || this.walkKeys.left || this.walkKeys.right || this._lookDrag;
+      if (!this.isActive || document.hidden || (!anyKey && now > this._renderUntil)) {
         this.animId = null;
         return;
       }
       this.animId = requestAnimationFrame(animate);
       const dt = Math.min(0.05, (now - lastT) / 1000);
       lastT = now;
-      if (this.walkMode) this._stepWalk(dt);
-      else this.controls.update();
+      if (this.walkMode) {
+        this._stepWalk(dt);
+      } else {
+        if (anyKey) this._stepOrbitKeyboard(dt);
+        this.controls.update();
+      }
       this.renderer.render(this.scene, this.camera);
     };
     this._animateFn = animate;
@@ -158,9 +167,10 @@ export class Viewer3D {
     });
     dom.addEventListener('pointermove', e => {
       if (this.walkMode && this._lookDrag && this._lookDrag.id === e.pointerId) {
-        this.walkYaw = this._lookDrag.yaw + (e.clientX - this._lookDrag.x) * 0.0055;
-        this.walkPitch = Math.max(-0.65, Math.min(0.65, this._lookDrag.pitch + (e.clientY - this._lookDrag.y) * 0.0045));
+        this.walkYaw = this._lookDrag.yaw + (e.clientX - this._lookDrag.x) * 0.006;
+        this.walkPitch = Math.max(-0.72, Math.min(0.72, this._lookDrag.pitch + (e.clientY - this._lookDrag.y) * 0.005));
         this._applyWalkCameraLook();
+        this.requestRender(500);
       }
     });
     dom.addEventListener('pointerup', e => {
@@ -173,17 +183,21 @@ export class Viewer3D {
       }
     });
     window.addEventListener('keydown', e => {
-      if (!this.walkMode || ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
-      if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') this.walkKeys.fwd = true;
-      if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') this.walkKeys.back = true;
-      if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') this.walkKeys.left = true;
-      if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') this.walkKeys.right = true;
+      if (!this.isActive || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      const k = e.key;
+      if (k === 'w' || k === 'W' || k === 'ArrowUp')    { if (k.startsWith('Arrow')) e.preventDefault(); this.walkKeys.fwd = true; this.requestRender(1200); }
+      if (k === 's' || k === 'S' || k === 'ArrowDown')  { if (k.startsWith('Arrow')) e.preventDefault(); this.walkKeys.back = true; this.requestRender(1200); }
+      if (k === 'a' || k === 'A' || k === 'ArrowLeft')  { if (k.startsWith('Arrow')) e.preventDefault(); this.walkKeys.left = true; this.requestRender(1200); }
+      if (k === 'd' || k === 'D' || k === 'ArrowRight') { if (k.startsWith('Arrow')) e.preventDefault(); this.walkKeys.right = true; this.requestRender(1200); }
+      if (this.walkMode && (k === 'q' || k === 'Q')) { this.walkYaw += 0.14; this._applyWalkCameraLook(); this.requestRender(400); }
+      if (this.walkMode && (k === 'e' || k === 'E')) { this.walkYaw -= 0.14; this._applyWalkCameraLook(); this.requestRender(400); }
     });
     window.addEventListener('keyup', e => {
-      if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') this.walkKeys.fwd = false;
-      if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') this.walkKeys.back = false;
-      if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') this.walkKeys.left = false;
-      if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') this.walkKeys.right = false;
+      const k = e.key;
+      if (k === 'w' || k === 'W' || k === 'ArrowUp') this.walkKeys.fwd = false;
+      if (k === 's' || k === 'S' || k === 'ArrowDown') this.walkKeys.back = false;
+      if (k === 'a' || k === 'A' || k === 'ArrowLeft') this.walkKeys.left = false;
+      if (k === 'd' || k === 'D' || k === 'ArrowRight') this.walkKeys.right = false;
     });
   }
 
@@ -195,7 +209,23 @@ export class Viewer3D {
     if (hits.length > 0) {
       let obj = hits[0].object;
       while (obj && !obj.userData?.itemId) obj = obj.parent;
-      if (obj?.userData?.itemId) { this.setSelectedId(obj.userData.itemId); this.cb.onSelectItem?.(obj.userData.itemId); return; }
+      if (obj?.userData?.itemId) {
+        const id = obj.userData.itemId;
+        // Interactive Door Open/Close Toggle on click/tap!
+        if (obj.userData.isDoor) {
+          const nextOpen = !this.doorStates.get(id);
+          this.doorStates.set(id, nextOpen);
+          if (obj.userData.doorKind === 'slide' && obj.userData.doorPanel) {
+            obj.userData.doorPanel.position.z = nextOpen ? (obj.userData.slideDist || 0.82) : 0;
+          } else if (obj.userData.doorPivot) {
+            obj.userData.doorPivot.rotation.y = nextOpen ? Math.PI * 0.48 : 0;
+          }
+          this.requestRender(400);
+          this.cb.onDoorToggle?.(obj.userData.doorName || 'درب', nextOpen);
+          return;
+        }
+        this.setSelectedId(id); this.cb.onSelectItem?.(id); return;
+      }
     }
     this.setSelectedId(null); this.cb.onSelectItem?.(null);
   }
@@ -242,7 +272,7 @@ export class Viewer3D {
   }
 
   _stepWalk(dt) {
-    const speed = 2.6 * dt;
+    const speed = 3.4 * dt;
     const fwd = new THREE.Vector3(Math.sin(this.walkYaw), 0, Math.cos(this.walkYaw));
     const right = new THREE.Vector3(-Math.cos(this.walkYaw), 0, Math.sin(this.walkYaw));
     if (this.walkKeys.fwd) this.camera.position.addScaledVector(fwd, speed);
@@ -251,6 +281,21 @@ export class Viewer3D {
     if (this.walkKeys.left) this.camera.position.addScaledVector(right, -speed);
     this.camera.position.y = 1.60;
     this._applyWalkCameraLook();
+  }
+
+  _stepOrbitKeyboard(dt) {
+    const speed = 4.2 * dt;
+    const fwd = new THREE.Vector3();
+    this.camera.getWorldDirection(fwd);
+    fwd.y = 0; fwd.normalize();
+    const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+    const delta = new THREE.Vector3();
+    if (this.walkKeys.fwd) delta.addScaledVector(fwd, speed);
+    if (this.walkKeys.back) delta.addScaledVector(fwd, -speed);
+    if (this.walkKeys.right) delta.addScaledVector(right, speed);
+    if (this.walkKeys.left) delta.addScaledVector(right, -speed);
+    this.camera.position.add(delta);
+    this.controls.target.add(delta);
   }
 
   resize() {
@@ -711,8 +756,115 @@ export class Viewer3D {
           curt.position.set(-0.14, (ch - 0.1) / 2, cz);
           grp.add(curt);
         }
+      } else if (it.type === 'door') {
+        const leaf = Math.max(it.w, it.h, 0.75);
+        const doorH = 2.15;
+        const matDoorFrame = new THREE.MeshStandardMaterial({ color: 0xe6e1d8, roughness: 0.6 });
+        const matDoorLeaf = new THREE.MeshStandardMaterial({ color: 0xf7f5f0, roughness: 0.45 });
+        const matHandle = new THREE.MeshStandardMaterial({ color: 0x1b1e23, roughness: 0.3, metalness: 0.7 });
+        // Doorway frame posts + lintel
+        const postL = new THREE.Mesh(new THREE.BoxGeometry(0.06, doorH + 0.04, 0.18), matDoorFrame);
+        postL.position.set(-leaf / 2 - 0.03, (doorH + 0.04) / 2, 0);
+        const postR = postL.clone(); postR.position.x = leaf / 2 + 0.03;
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(leaf + 0.12, 0.06, 0.18), matDoorFrame);
+        lintel.position.set(0, doorH + 0.03, 0);
+        grp.add(postL, postR, lintel);
+
+        // Hinged pivot group for interactive open/close
+        const doorPivot = new THREE.Group();
+        doorPivot.position.set(-leaf / 2, 0, 0);
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(leaf, doorH, 0.045), matDoorLeaf);
+        panel.position.set(leaf / 2, doorH / 2, 0); panel.castShadow = true; panel.receiveShadow = true;
+        // Subtle architectural vertical groove accent
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(leaf * 0.72, doorH * 0.82, 0.052), new THREE.MeshStandardMaterial({ color: 0xede9e0, roughness: 0.5 }));
+        trim.position.set(leaf / 2, doorH / 2, 0);
+        // Lever handles on both sides
+        const h1 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.025, 0.03), matHandle);
+        h1.position.set(leaf - 0.11, 1.02, 0.045);
+        const h2 = h1.clone(); h2.position.z = -0.045;
+        doorPivot.add(panel, trim, h1, h2);
+        if (this.doorStates.get(it.id)) doorPivot.rotation.y = Math.PI * 0.44;
+        grp.add(doorPivot);
+        grp.userData.isDoor = true;
+        grp.userData.doorKind = 'swing';
+        grp.userData.doorPivot = doorPivot;
+        grp.userData.doorName = it.name;
       } else if (it.type === 'glass-door') {
-        const door = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.30, it.h), matSmoked); door.position.y = 1.15; grp.add(door);
+        if (it.id === 'entry-door') {
+          // Dark anthracite armored apartment entrance door (matches real apartment photo!)
+          const leaf = Math.max(it.w, it.h, 1.0);
+          const doorH = 2.22;
+          const matArmor = new THREE.MeshStandardMaterial({ color: 0x2f3742, roughness: 0.48, metalness: 0.25 });
+          const postL = new THREE.Mesh(new THREE.BoxGeometry(0.08, doorH + 0.06, 0.22), matFrame);
+          postL.position.set(-leaf / 2 - 0.04, (doorH + 0.06) / 2, 0);
+          const postR = postL.clone(); postR.position.x = leaf / 2 + 0.04;
+          const lintel = new THREE.Mesh(new THREE.BoxGeometry(leaf + 0.16, 0.08, 0.22), matFrame);
+          lintel.position.set(0, doorH + 0.04, 0);
+          grp.add(postL, postR, lintel);
+
+          const doorPivot = new THREE.Group();
+          doorPivot.position.set(-leaf / 2, 0, 0);
+          const slab = new THREE.Mesh(new THREE.BoxGeometry(leaf, doorH, 0.07), matArmor);
+          slab.position.set(leaf / 2, doorH / 2, 0); slab.castShadow = true; slab.receiveShadow = true;
+          const barF = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.65, 10), matSteel);
+          barF.position.set(leaf - 0.14, 1.15, 0.065);
+          const barB = barF.clone(); barB.position.z = -0.065;
+          doorPivot.add(slab, barF, barB);
+          if (this.doorStates.get(it.id)) doorPivot.rotation.y = Math.PI * 0.42;
+          grp.add(doorPivot);
+          grp.userData.isDoor = true;
+          grp.userData.doorKind = 'swing';
+          grp.userData.doorPivot = doorPivot;
+          grp.userData.doorName = it.name;
+        } else {
+          // Smoked-glass sliding door (Dirty Kitchen مطبخ & Master Bath)
+          const horiz = it.w > it.h;
+          const span = Math.max(it.w, it.h, 0.8);
+          const doorH = 2.28;
+          const inner = new THREE.Group();
+          if (horiz) inner.rotation.y = Math.PI / 2;
+          // Top matte-black aluminum sliding rail
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.065, span * 1.95), matFrame);
+          rail.position.set(0, doorH + 0.035, -span * 0.42);
+          inner.add(rail);
+          // Sliding smoked-glass leaf
+          const doorPanel = new THREE.Group();
+          const glass = new THREE.Mesh(new THREE.BoxGeometry(0.035, doorH, span), matSmoked);
+          glass.position.y = doorH / 2;
+          const fTop = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, span), matFrame); fTop.position.y = doorH - 0.025;
+          const fBot = fTop.clone(); fBot.position.y = 0.025;
+          const fL = new THREE.Mesh(new THREE.BoxGeometry(0.05, doorH, 0.05), matFrame); fL.position.set(0, doorH / 2, -span / 2 + 0.025);
+          const fR = fL.clone(); fR.position.z = span / 2 - 0.025;
+          const pull = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.42, 0.025), matFrame);
+          pull.position.set(0, 1.12, span / 2 - 0.12);
+          doorPanel.add(glass, fTop, fBot, fL, fR, pull);
+          const slideDist = span * 0.85;
+          if (this.doorStates.get(it.id)) doorPanel.position.z = -slideDist;
+          inner.add(doorPanel);
+          grp.add(inner);
+          grp.userData.isDoor = true;
+          grp.userData.doorKind = 'slide';
+          grp.userData.doorPanel = doorPanel;
+          grp.userData.slideDist = slideDist;
+          grp.userData.doorName = it.name;
+        }
+      } else if (it.type === 'glass-wall') {
+        // Full-height architectural smoked-glass partition (e.g. Master Bathroom enclosure)
+        const glassH = ch - 0.06;
+        const gMesh = new THREE.Mesh(new THREE.BoxGeometry(it.w, glassH, it.h), matSmoked);
+        gMesh.position.y = glassH / 2;
+        const rTop = new THREE.Mesh(new THREE.BoxGeometry(it.w + 0.015, 0.055, it.h + 0.015), matFrame); rTop.position.y = glassH;
+        const rBot = rTop.clone(); rBot.position.y = 0.025;
+        grp.add(gMesh, rTop, rBot);
+        if (it.h >= it.w) {
+          const m1 = new THREE.Mesh(new THREE.BoxGeometry(it.w + 0.015, glassH, 0.045), matFrame); m1.position.set(0, glassH / 2, -it.h / 2);
+          const m2 = m1.clone(); m2.position.z = it.h / 2;
+          grp.add(m1, m2);
+        } else {
+          const m1 = new THREE.Mesh(new THREE.BoxGeometry(0.045, glassH, it.h + 0.015), matFrame); m1.position.set(-it.w / 2, glassH / 2, 0);
+          const m2 = m1.clone(); m2.position.x = it.w / 2;
+          grp.add(m1, m2);
+        }
       } else if (it.type === 'plant') {
         const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.13, 0.38, 20), matCreamCab); pot.position.y = 0.19; pot.castShadow = true;
         const foliage = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 1), new THREE.MeshStandardMaterial({ color: 0x3f6e4e, roughness: 0.85 }));
@@ -721,9 +873,14 @@ export class Viewer3D {
       } else if (it.type === 'column') {
         const col = new THREE.Mesh(new THREE.BoxGeometry(it.w, ch, it.h), matWall); col.position.y = ch / 2; col.castShadow = true; grp.add(col);
       } else if (it.type === 'bed') {
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.45, it.h), matSofa); frame.position.y = 0.225; frame.castShadow = true;
-        const head = new THREE.Mesh(new THREE.BoxGeometry(it.w, 1.05, 0.12), matWood); head.position.set(0, 0.525, -it.h / 2 + 0.06);
-        grp.add(frame, head);
+        const base = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.28, it.h), matWood); base.position.y = 0.14; base.castShadow = true;
+        const mattress = new THREE.Mesh(new THREE.BoxGeometry(it.w - 0.08, 0.24, it.h - 0.08), matSofa); mattress.position.y = 0.38; mattress.castShadow = true;
+        const duvet = new THREE.Mesh(new THREE.BoxGeometry(it.w - 0.04, 0.26, it.h * 0.62), new THREE.MeshStandardMaterial({ color: 0xd9cfc2, roughness: 0.88 }));
+        duvet.position.set(0, 0.39, it.h * 0.17); duvet.castShadow = true;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(it.w + 0.04, 1.08, 0.10), matWoodDark); head.position.set(0, 0.54, -it.h / 2 + 0.05); head.castShadow = true;
+        const pil1 = new THREE.Mesh(new THREE.BoxGeometry(it.w * 0.38, 0.14, 0.36), matCreamCab); pil1.position.set(-it.w * 0.23, 0.54, -it.h / 2 + 0.32);
+        const pil2 = pil1.clone(); pil2.position.x = it.w * 0.23;
+        grp.add(base, mattress, duvet, head, pil1, pil2);
       } else if (it.type === 'pool') {
         // Travertine stone coping deck + recessed deep turquoise tiled water + shimmer
         const rim = new THREE.Mesh(new THREE.BoxGeometry(it.w + 0.35, 0.12, it.h + 0.35), matCreamCab);

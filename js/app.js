@@ -46,6 +46,9 @@ const viewer3D = new Viewer3D(container3D, {
   onSelectItem: id => {
     editor2D.setSelected(id ? { kind: 'item', id } : null);
     syncUI();
+  },
+  onDoorToggle: (name, isOpen) => {
+    showToast(`${name} ${isOpen ? 'باز شد' : 'بسته شد'}`);
   }
 });
 
@@ -626,7 +629,7 @@ document.getElementById('inCeilH').oninput = e => { const v = parseFloat(e.targe
 document.getElementById('btnLayoutParallel').onclick = () => {
   const s1 = plan.items.find(i => i.id === 'sofa-console'), s2 = plan.items.find(i => i.id === 'sofa-2');
   const a1 = plan.items.find(i => i.id === 'arm-1'), a2 = plan.items.find(i => i.id === 'arm-2');
-  if (s1) { s1.x = plan.room.w - 0.75; s1.y = plan.room.h - 2.95; s1.w = 0.92; s1.h = 2.75; s1.angle = 0; }
+  if (s1) { s1.x = plan.room.w - 0.65; s1.y = plan.room.h - 2.95; s1.w = 0.92; s1.h = 2.75; s1.angle = 180; }
   if (s2) { s2.x = 1.05; s2.y = plan.room.h - 2.95; s2.w = 0.92; s2.h = 2.25; s2.angle = 0; }
   if (a1) { a1.x = 1.85; a1.y = plan.room.h - 4.95; a1.angle = -15; }
   if (a2) { a2.x = 3.35; a2.y = plan.room.h - 4.95; a2.angle = 15; }
@@ -635,7 +638,7 @@ document.getElementById('btnLayoutParallel').onclick = () => {
 document.getElementById('btnLayoutL').onclick = () => {
   const s1 = plan.items.find(i => i.id === 'sofa-console'), s2 = plan.items.find(i => i.id === 'sofa-2');
   const a1 = plan.items.find(i => i.id === 'arm-1'), a2 = plan.items.find(i => i.id === 'arm-2');
-  if (s1) { s1.x = plan.room.w - 0.75; s1.y = plan.room.h - 2.95; s1.w = 0.92; s1.h = 2.75; s1.angle = 0; }
+  if (s1) { s1.x = plan.room.w - 0.65; s1.y = plan.room.h - 2.95; s1.w = 0.92; s1.h = 2.75; s1.angle = 180; }
   if (s2) { s2.x = plan.room.w / 2 + 0.1; s2.y = plan.room.h - 4.85; s2.w = 2.25; s2.h = 0.92; s2.angle = 0; }
   if (a1) { a1.x = 1.25; a1.y = plan.room.h - 3.45; a1.angle = -22; }
   if (a2) { a2.x = 1.25; a2.y = plan.room.h - 2.30; a2.angle = 18; }

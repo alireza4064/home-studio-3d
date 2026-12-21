@@ -518,7 +518,7 @@ export class Editor2D {
       return;
     }
 
-    if (!['window', 'window-terrace', 'door', 'glass-door', 'label'].includes(it.type)) {
+    if (!['window', 'window-terrace', 'door', 'glass-door', 'glass-wall', 'label'].includes(it.type)) {
       ctx.shadowColor = isDark ? 'rgba(0,0,0,0.45)' : 'rgba(15,23,42,0.16)';
       ctx.shadowBlur = 9; ctx.shadowOffsetY = 3;
     }
@@ -698,8 +698,9 @@ export class Editor2D {
       ctx.beginPath(); ctx.moveTo(-leaf / 2, 0); ctx.lineTo(-leaf / 2, -leaf); ctx.stroke();
       ctx.strokeStyle = isSel ? primaryCol : 'rgba(139, 90, 43, 0.5)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
       ctx.beginPath(); ctx.arc(-leaf / 2, 0, leaf, -Math.PI / 2, 0); ctx.stroke(); ctx.setLineDash([]);
-    } else if (it.type === 'glass-door') {
-      ctx.fillStyle = 'rgba(20, 28, 42, 0.85)'; ctx.strokeStyle = isSel ? primaryCol : '#0f172a'; ctx.lineWidth = isSel ? 2.4 : 1.5;
+    } else if (it.type === 'glass-door' || it.type === 'glass-wall') {
+      ctx.fillStyle = it.type === 'glass-wall' ? 'rgba(15, 23, 42, 0.72)' : 'rgba(20, 28, 42, 0.88)';
+      ctx.strokeStyle = isSel ? primaryCol : '#0f172a'; ctx.lineWidth = isSel ? 2.4 : 1.5;
       ctx.fillRect(-w / 2, -h / 2, w, h); ctx.strokeRect(-w / 2, -h / 2, w, h);
     } else if (it.type === 'column') {
       ctx.fillStyle = isDark ? '#cbd5e1' : '#252a30'; ctx.strokeStyle = isSel ? primaryCol : '#111827'; ctx.lineWidth = isSel ? 2.5 : 1;
