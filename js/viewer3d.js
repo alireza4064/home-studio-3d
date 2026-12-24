@@ -67,10 +67,10 @@ export class Viewer3D {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 0.88;
     this.container.appendChild(this.renderer.domElement);
 
-    // Procedural PMREM Studio Reflections (makes marble, wood, glass, brass & OLED look photorealistic!)
+    // Procedural PMREM Studio Reflections (calibrated mid-tone contrast so whites NEVER blow out!)
     this._setupEnvironmentReflections();
     // Crisp Daylight Sky & Horizon Dome outside windows (like Planner 5D 360° Walkthrough!)
     this._setupSkyDome();
@@ -91,11 +91,11 @@ export class Viewer3D {
     this.controls.addEventListener('change', () => this.requestRender(500));
     this.controls.addEventListener('start', () => this.requestRender(900));
 
-    // Rich 3-Point Natural Architectural Daylight
-    const hemi = new THREE.HemisphereLight(0xfffaf0, 0xd4cfc7, 1.05);
+    // Balanced Architectural Daylight (rich corner depth & warm contrast — never washed out!)
+    const hemi = new THREE.HemisphereLight(0xfff6e8, 0x8f867b, 0.52);
     this.scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xfff1d6, 1.45);
+    const sun = new THREE.DirectionalLight(0xffecc8, 1.05);
     sun.position.set(13, 12, 3);
     sun.castShadow = true;
     const smSize = isMobile ? 1024 : 2048;
@@ -105,11 +105,11 @@ export class Viewer3D {
     sun.shadow.bias = -0.0004;
     this.scene.add(sun);
 
-    const bounce = new THREE.DirectionalLight(0xeef5ff, 0.55);
+    const bounce = new THREE.DirectionalLight(0xd8e6f8, 0.24);
     bounce.position.set(-9, 8, 11);
     this.scene.add(bounce);
 
-    const warmInterior = new THREE.PointLight(0xffe9c8, 0.65, 16);
+    const warmInterior = new THREE.PointLight(0xffdfb0, 0.35, 16);
     warmInterior.position.set(2.5, 2.7, 8.2);
     this.scene.add(warmInterior);
 
@@ -455,16 +455,16 @@ export class Viewer3D {
     try {
       const pmrem = new THREE.PMREMGenerator(this.renderer);
       const envScene = new THREE.Scene();
-      envScene.background = new THREE.Color(0xdce6f0);
-      // Bright daylight window panels + warm ceiling bounce for crisp architectural reflections
-      const matSkyLight = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      const matWarmLight = new THREE.MeshBasicMaterial({ color: 0xffe8c6 });
-      const matFloorBounce = new THREE.MeshBasicMaterial({ color: 0xc9bfb0 });
-      const pTop = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), matWarmLight);
+      envScene.background = new THREE.Color(0x6e7b88);
+      // Calibrated high-contrast studio panels so glossy surfaces reflect crisp highlights without washing out matte walls!
+      const matSkyLight = new THREE.MeshBasicMaterial({ color: 0xeaf3fc });
+      const matWarmLight = new THREE.MeshBasicMaterial({ color: 0xdec49e });
+      const matFloorBounce = new THREE.MeshBasicMaterial({ color: 0x6b6257 });
+      const pTop = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), matWarmLight);
       pTop.position.set(0, 6, 0); pTop.rotation.x = Math.PI / 2;
-      const pWin1 = new THREE.Mesh(new THREE.PlaneGeometry(12, 6), matSkyLight);
+      const pWin1 = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), matSkyLight);
       pWin1.position.set(8, 2, 0); pWin1.rotation.y = -Math.PI / 2;
-      const pWin2 = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), matSkyLight);
+      const pWin2 = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), matSkyLight);
       pWin2.position.set(-8, 3, 2); pWin2.rotation.y = Math.PI / 2;
       const pBot = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), matFloorBounce);
       pBot.position.set(0, -4, 0); pBot.rotation.x = -Math.PI / 2;
@@ -575,21 +575,21 @@ export class Viewer3D {
     const sofaTex = this._makeFabricTexture('#f6f2ea', '#c7bfb0');
     const terraTex = this._makeFabricTexture('#d2623a', '#8c3518');
 
-    const matWall = new THREE.MeshStandardMaterial({ color: 0xf9f7f3, roughness: 0.88 });
-    const matBaseboard = new THREE.MeshStandardMaterial({ color: 0xe6e3dd, roughness: 0.58 });
-    const matWood = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.46, metalness: 0.04 });
-    const matWoodDark = new THREE.MeshStandardMaterial({ map: woodDarkTex, roughness: 0.44, metalness: 0.05 });
-    const matCreamCab = new THREE.MeshStandardMaterial({ color: 0xe5dfd3, roughness: 0.52, metalness: 0.03 });
-    const matSofa = new THREE.MeshStandardMaterial({ map: sofaTex, roughness: 0.90 });
-    const matTerra = new THREE.MeshStandardMaterial({ map: terraTex, roughness: 0.84 });
-    const matCeramic = new THREE.MeshStandardMaterial({ color: 0xf7f4ee, roughness: 0.25, metalness: 0.06 });
-    const matBrass = new THREE.MeshStandardMaterial({ color: 0xd1ad5a, roughness: 0.26, metalness: 0.78 });
-    const matGlass = new THREE.MeshPhysicalMaterial({ color: 0xdff2ff, transparent: true, opacity: 0.30, roughness: 0.06, metalness: 0.1 });
-    const matCurtain = new THREE.MeshStandardMaterial({ color: 0xfbf9f5, transparent: true, opacity: 0.74, roughness: 0.95, side: THREE.DoubleSide });
-    const matSmoked = new THREE.MeshPhysicalMaterial({ color: 0x131a24, transparent: true, opacity: 0.72, roughness: 0.08, metalness: 0.22 });
-    const matFrame = new THREE.MeshStandardMaterial({ color: 0x22272f, roughness: 0.36, metalness: 0.48 });
-    const matMarble = new THREE.MeshPhysicalMaterial({ map: this._makeMarbleTexture(), roughness: 0.14, metalness: 0.04, clearcoat: 0.55, clearcoatRoughness: 0.18, envMapIntensity: 0.85 });
-    const matSteel = new THREE.MeshStandardMaterial({ color: 0x9aa3af, roughness: 0.24, metalness: 0.78 });
+    const matWall = new THREE.MeshStandardMaterial({ color: 0xe6e1d8, roughness: 0.92, envMapIntensity: 0.22 });
+    const matBaseboard = new THREE.MeshStandardMaterial({ color: 0xc2bab0, roughness: 0.58, envMapIntensity: 0.30 });
+    const matWood = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.44, metalness: 0.05, envMapIntensity: 0.55 });
+    const matWoodDark = new THREE.MeshStandardMaterial({ map: woodDarkTex, roughness: 0.42, metalness: 0.06, envMapIntensity: 0.55 });
+    const matCreamCab = new THREE.MeshStandardMaterial({ color: 0xd4cab9, roughness: 0.52, metalness: 0.04, envMapIntensity: 0.38 });
+    const matSofa = new THREE.MeshStandardMaterial({ map: sofaTex, roughness: 0.92, envMapIntensity: 0.25 });
+    const matTerra = new THREE.MeshStandardMaterial({ map: terraTex, roughness: 0.84, envMapIntensity: 0.28 });
+    const matCeramic = new THREE.MeshStandardMaterial({ color: 0xefeae0, roughness: 0.24, metalness: 0.06, envMapIntensity: 0.65 });
+    const matBrass = new THREE.MeshStandardMaterial({ color: 0xc9a049, roughness: 0.24, metalness: 0.82, envMapIntensity: 0.95 });
+    const matGlass = new THREE.MeshPhysicalMaterial({ color: 0xcfe8fa, transparent: true, opacity: 0.34, roughness: 0.06, metalness: 0.12, envMapIntensity: 0.9 });
+    const matCurtain = new THREE.MeshStandardMaterial({ color: 0xf2ede4, transparent: true, opacity: 0.72, roughness: 0.95, envMapIntensity: 0.20, side: THREE.DoubleSide });
+    const matSmoked = new THREE.MeshPhysicalMaterial({ color: 0x101720, transparent: true, opacity: 0.76, roughness: 0.08, metalness: 0.24, envMapIntensity: 0.95 });
+    const matFrame = new THREE.MeshStandardMaterial({ color: 0x1f242c, roughness: 0.36, metalness: 0.48, envMapIntensity: 0.65 });
+    const matMarble = new THREE.MeshPhysicalMaterial({ map: this._makeMarbleTexture(), color: 0xddd7cc, roughness: 0.16, metalness: 0.04, clearcoat: 0.50, clearcoatRoughness: 0.20, envMapIntensity: 0.68 });
+    const matSteel = new THREE.MeshStandardMaterial({ color: 0x8a939f, roughness: 0.24, metalness: 0.78, envMapIntensity: 0.90 });
 
     // 1. Main Ground: Crisp Procedural Architectural 3D Garden (OR optional Satellite Overlay) OR Marble Floor
     const isGarden = state.spaceType === 'garden' || Boolean(state.groundImage);
@@ -702,7 +702,17 @@ export class Viewer3D {
       grp.userData = { itemId: it.id, w: it.w, h: it.h };
 
       if (it.type.startsWith('zone-')) {
-        const zMat = new THREE.MeshStandardMaterial({ color: it.color || '#eceae4', roughness: 0.65 });
+        const nm = String(it.name || '');
+        let zMat;
+        if (/اتاق|مستر|خواب|Bedroom/i.test(nm) && !/حمام/i.test(nm)) {
+          zMat = new THREE.MeshStandardMaterial({ map: woodTex, color: 0xdec8ae, roughness: 0.48, envMapIntensity: 0.42 });
+        } else if (/حمام|دستشویی|Bath|WC/i.test(nm)) {
+          zMat = new THREE.MeshStandardMaterial({ color: 0xbfc8d1, roughness: 0.35, envMapIntensity: 0.40 });
+        } else if (it.type === 'zone-terrace') {
+          zMat = new THREE.MeshStandardMaterial({ color: 0xc8c0b4, roughness: 0.78, envMapIntensity: 0.25 });
+        } else {
+          zMat = matMarble;
+        }
         const slab = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.09, it.h), zMat);
         slab.position.y = -0.05; slab.receiveShadow = true;
         grp.add(slab);
@@ -954,15 +964,17 @@ export class Viewer3D {
       } else if (it.type === 'door') {
         const leaf = Math.max(it.w, it.h, 0.75);
         const doorH = 2.15;
-        const matDoorFrame = new THREE.MeshStandardMaterial({ color: 0xe6e1d8, roughness: 0.6 });
-        const matDoorLeaf = new THREE.MeshStandardMaterial({ color: 0xf7f5f0, roughness: 0.45 });
-        const matHandle = new THREE.MeshStandardMaterial({ color: 0x1b1e23, roughness: 0.3, metalness: 0.7 });
+        // Rich architectural contrast: warm walnut/taupe frame + warm satin-sand door leaf + matte-black handle!
+        const matDoorFrame = new THREE.MeshStandardMaterial({ map: woodDarkTex, roughness: 0.48, envMapIntensity: 0.45 });
+        const matDoorLeaf = new THREE.MeshStandardMaterial({ color: 0xd9d1c5, roughness: 0.48, envMapIntensity: 0.32 });
+        const matDoorRecess = new THREE.MeshStandardMaterial({ color: 0xc9bfb1, roughness: 0.55, envMapIntensity: 0.25 });
+        const matHandle = new THREE.MeshStandardMaterial({ color: 0x181b20, roughness: 0.28, metalness: 0.75 });
         // Doorway frame posts + lintel
-        const postL = new THREE.Mesh(new THREE.BoxGeometry(0.06, doorH + 0.04, 0.18), matDoorFrame);
-        postL.position.set(-leaf / 2 - 0.03, (doorH + 0.04) / 2, 0);
-        const postR = postL.clone(); postR.position.x = leaf / 2 + 0.03;
-        const lintel = new THREE.Mesh(new THREE.BoxGeometry(leaf + 0.12, 0.06, 0.18), matDoorFrame);
-        lintel.position.set(0, doorH + 0.03, 0);
+        const postL = new THREE.Mesh(new THREE.BoxGeometry(0.065, doorH + 0.05, 0.19), matDoorFrame);
+        postL.position.set(-leaf / 2 - 0.032, (doorH + 0.05) / 2, 0);
+        const postR = postL.clone(); postR.position.x = leaf / 2 + 0.032;
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(leaf + 0.13, 0.065, 0.19), matDoorFrame);
+        lintel.position.set(0, doorH + 0.032, 0);
         grp.add(postL, postR, lintel);
 
         // Hinged pivot group for interactive open/close
@@ -970,8 +982,8 @@ export class Viewer3D {
         doorPivot.position.set(-leaf / 2, 0, 0);
         const panel = new THREE.Mesh(new THREE.BoxGeometry(leaf, doorH, 0.045), matDoorLeaf);
         panel.position.set(leaf / 2, doorH / 2, 0); panel.castShadow = true; panel.receiveShadow = true;
-        // Subtle architectural vertical groove accent
-        const trim = new THREE.Mesh(new THREE.BoxGeometry(leaf * 0.72, doorH * 0.82, 0.052), new THREE.MeshStandardMaterial({ color: 0xede9e0, roughness: 0.5 }));
+        // Subtle architectural recessed molding panel
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(leaf * 0.70, doorH * 0.80, 0.052), matDoorRecess);
         trim.position.set(leaf / 2, doorH / 2, 0);
         // Lever handles on both sides
         const h1 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.025, 0.03), matHandle);
