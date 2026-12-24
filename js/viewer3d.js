@@ -268,10 +268,12 @@ export class Viewer3D {
   }
 
   setWalkMode(enabled, state, customPose = null) {
+    const prevWalk = this.walkMode;
     this.walkMode = enabled;
     this._walkVel = { x: 0, z: 0 };
     if (!this.initialized) return;
     this.controls.enabled = !enabled;
+    if (prevWalk !== enabled && state) this.rebuild(state);
     if (enabled) {
       if (customPose) {
         this.camera.position.set(customPose.x, 1.58, customPose.y);
@@ -626,6 +628,53 @@ export class Viewer3D {
     grp.add(plane);
   }
 
+  _makeWallAOTexture(baseHex = '#e6e1d8') {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = baseHex; g.fillRect(0, 0, 256, 256);
+    // Soft Coohom-style ceiling-to-wall & floor-to-wall Ambient Occlusion shadow gradients!
+    const vGrad = g.createLinearGradient(0, 0, 0, 256);
+    vGrad.addColorStop(0.00, 'rgba(35, 30, 25, 0.22)');
+    vGrad.addColorStop(0.14, 'rgba(35, 30, 25, 0.04)');
+    vGrad.addColorStop(0.50, 'rgba(255, 255, 255, 0.02)');
+    vGrad.addColorStop(0.88, 'rgba(35, 30, 25, 0.03)');
+    vGrad.addColorStop(1.00, 'rgba(35, 30, 25, 0.20)');
+    g.fillStyle = vGrad; g.fillRect(0, 0, 256, 256);
+    // Subtle vertical corner edge shading
+    const hGrad = g.createLinearGradient(0, 0, 256, 0);
+    hGrad.addColorStop(0.00, 'rgba(30, 28, 25, 0.13)');
+    hGrad.addColorStop(0.08, 'rgba(30, 28, 25, 0.0)');
+    hGrad.addColorStop(0.92, 'rgba(30, 28, 25, 0.0)');
+    hGrad.addColorStop(1.00, 'rgba(30, 28, 25, 0.13)');
+    g.fillStyle = hGrad; g.fillRect(0, 0, 256, 256);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  _makeWindowReflectionTexture(panels = 3) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    // Soft bright mirrored window sky reflection fading away from wall (exact Coohom floor sheen!)
+    const grad = g.createLinearGradient(0, 0, 256, 0);
+    grad.addColorStop(0.0, 'rgba(232, 244, 255, 0.0)');
+    grad.addColorStop(0.18, 'rgba(238, 247, 255, 0.34)');
+    grad.addColorStop(0.62, 'rgba(242, 249, 255, 0.26)');
+    grad.addColorStop(1.0, 'rgba(245, 250, 255, 0.0)');
+    g.fillStyle = grad; g.fillRect(16, 12, 224, 232);
+    // Subtle dark reflected window frame & mullions
+    g.strokeStyle = 'rgba(40, 48, 58, 0.20)';
+    g.lineWidth = 5;
+    g.strokeRect(26, 14, 190, 228);
+    for (let i = 1; i < panels; i++) {
+      const y = 14 + (228 / panels) * i;
+      g.beginPath(); g.moveTo(26, y); g.lineTo(216, y); g.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
   _makeFabricTexture(baseHex, grainHex) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 256;
     const g = c.getContext('2d');
@@ -685,7 +734,9 @@ export class Viewer3D {
     const sofaTex = this._makeFabricTexture('#f6f2ea', '#c7bfb0');
     const terraTex = this._makeFabricTexture('#d2623a', '#8c3518');
 
-    const matWall = new THREE.MeshStandardMaterial({ color: wallHex, roughness: 0.92, envMapIntensity: 0.22 });
+    const wallAoTex = this._makeWallAOTexture(wallHex);
+    const matWall = new THREE.MeshStandardMaterial({ map: wallAoTex, roughness: 0.90, envMapIntensity: 0.20 });
+    const matCeil = new THREE.MeshStandardMaterial({ map: this._makeWallAOTexture('#ede9e1'), roughness: 0.92, envMapIntensity: 0.16 });
     const matBaseboard = new THREE.MeshStandardMaterial({ color: 0xc2bab0, roughness: 0.58, envMapIntensity: 0.30 });
     const matWood = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.44, metalness: 0.05, envMapIntensity: 0.55 });
     const matWoodDark = new THREE.MeshStandardMaterial({ map: woodDarkTex, roughness: 0.42, metalness: 0.06, envMapIntensity: 0.55 });
@@ -694,7 +745,7 @@ export class Viewer3D {
     const matTerra = new THREE.MeshStandardMaterial({ map: terraTex, roughness: 0.84, envMapIntensity: 0.28 });
     const matCeramic = new THREE.MeshStandardMaterial({ color: 0xefeae0, roughness: 0.24, metalness: 0.06, envMapIntensity: 0.65 });
     const matBrass = new THREE.MeshStandardMaterial({ color: 0xc9a049, roughness: 0.24, metalness: 0.82, envMapIntensity: 0.95 });
-    const matGlass = new THREE.MeshPhysicalMaterial({ color: 0xcfe8fa, transparent: true, opacity: 0.34, roughness: 0.06, metalness: 0.12, envMapIntensity: 0.9 });
+    const matGlass = new THREE.MeshPhysicalMaterial({ color: 0xe3f3ff, emissive: 0xdbf0ff, emissiveIntensity: 0.42, transparent: true, opacity: 0.42, roughness: 0.05, metalness: 0.08, envMapIntensity: 0.95 });
     const matCurtain = new THREE.MeshStandardMaterial({ color: 0xf2ede4, transparent: true, opacity: 0.72, roughness: 0.95, envMapIntensity: 0.20, side: THREE.DoubleSide });
     const matSmoked = new THREE.MeshPhysicalMaterial({ color: 0x101720, transparent: true, opacity: 0.76, roughness: 0.08, metalness: 0.24, envMapIntensity: 0.95 });
     const matFrame = new THREE.MeshStandardMaterial({ color: 0x1f242c, roughness: 0.36, metalness: 0.48, envMapIntensity: 0.65 });
@@ -771,9 +822,15 @@ export class Viewer3D {
       this.sceneGroup.add(floor);
     }
 
-    if (this.showCeiling && !isGarden) {
-      const ceil = new THREE.Mesh(new THREE.BoxGeometry(rw + 0.2, 0.08, rh + 0.2), matWall);
-      ceil.position.set(rw / 2, ch + 0.04, rh / 2);
+    if ((this.showCeiling || this.walkMode) && !isGarden) {
+      // Full apartment ceiling covering living room + kitchen + hallway + bedrooms (with soft corner AO!)
+      let cMinX = 0, cMaxX = rw, cMinZ = 0, cMaxZ = rh;
+      for (const wl of (state.walls || [])) {
+        cMinX = Math.min(cMinX, wl.x1, wl.x2); cMaxX = Math.max(cMaxX, wl.x1, wl.x2);
+        cMinZ = Math.min(cMinZ, wl.y1, wl.y2); cMaxZ = Math.max(cMaxZ, wl.y1, wl.y2);
+      }
+      const ceil = new THREE.Mesh(new THREE.BoxGeometry((cMaxX - cMinX) + 0.3, 0.08, (cMaxZ - cMinZ) + 0.3), matCeil);
+      ceil.position.set((cMinX + cMaxX) / 2, ch + 0.04, (cMinZ + cMaxZ) / 2);
       this.sceneGroup.add(ceil);
       const matLed = new THREE.MeshBasicMaterial({ color: 0xfff8e7 });
       const ledL = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.02, rh - 1.2), matLed);
@@ -1095,6 +1152,22 @@ export class Viewer3D {
           curt.position.set(-0.14, (ch - 0.1) / 2, cz);
           grp.add(curt);
         }
+        // Coohom-style Polished Porcelain Floor Window Reflection + Warm Sunlight Floor Shaft!
+        const reflTex = this._makeWindowReflectionTexture(panels);
+        const reflDepth = it.type === 'window-terrace' ? 2.4 : 1.75;
+        const reflPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(reflDepth, it.h * 0.96),
+          new THREE.MeshBasicMaterial({ map: reflTex, transparent: true, opacity: 0.72, depthWrite: false })
+        );
+        reflPlane.rotation.x = -Math.PI / 2;
+        reflPlane.position.set(-reflDepth * 0.55, 0.005, 0);
+        const sunPatch = new THREE.Mesh(
+          new THREE.PlaneGeometry(reflDepth * 1.15, it.h * 0.82),
+          new THREE.MeshBasicMaterial({ color: 0xfff5dc, transparent: true, opacity: 0.14, depthWrite: false })
+        );
+        sunPatch.rotation.x = -Math.PI / 2;
+        sunPatch.position.set(-reflDepth * 0.85, 0.004, 0.18);
+        grp.add(reflPlane, sunPatch);
       } else if (it.type === 'door') {
         const leaf = Math.max(it.w, it.h, 0.75);
         const doorH = 2.15;
