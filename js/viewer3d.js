@@ -53,11 +53,11 @@ export class Viewer3D {
     this.initialized = true;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0xeae9e4);
-    this.scene.fog = new THREE.Fog(0xeae9e4, 22, 48);
+    this.scene.background = new THREE.Color(0xe6ecf2);
+    this.scene.fog = new THREE.Fog(0xe6ecf2, 26, 68);
 
     const w = this.container.clientWidth || 800, h = this.container.clientHeight || 600;
-    this.camera = new THREE.PerspectiveCamera(50, w / h, 0.08, 100);
+    this.camera = new THREE.PerspectiveCamera(50, w / h, 0.08, 120);
     this.camera.position.set(2.5, 10.5, 15.5);
 
     const isMobile = window.innerWidth <= 880;
@@ -67,8 +67,14 @@ export class Viewer3D {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMappingExposure = 1.08;
     this.container.appendChild(this.renderer.domElement);
+
+    // Procedural PMREM Studio Reflections (makes marble, wood, glass, brass & OLED look photorealistic!)
+    this._setupEnvironmentReflections();
+    // Crisp Daylight Sky & Horizon Dome outside windows (like Planner 5D 360° Walkthrough!)
+    this._setupSkyDome();
+    this._contactShadowTex = this._makeContactShadowTexture();
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
@@ -445,6 +451,74 @@ export class Viewer3D {
     }
   }
 
+  _setupEnvironmentReflections() {
+    try {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0xdce6f0);
+      // Bright daylight window panels + warm ceiling bounce for crisp architectural reflections
+      const matSkyLight = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const matWarmLight = new THREE.MeshBasicMaterial({ color: 0xffe8c6 });
+      const matFloorBounce = new THREE.MeshBasicMaterial({ color: 0xc9bfb0 });
+      const pTop = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), matWarmLight);
+      pTop.position.set(0, 6, 0); pTop.rotation.x = Math.PI / 2;
+      const pWin1 = new THREE.Mesh(new THREE.PlaneGeometry(12, 6), matSkyLight);
+      pWin1.position.set(8, 2, 0); pWin1.rotation.y = -Math.PI / 2;
+      const pWin2 = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), matSkyLight);
+      pWin2.position.set(-8, 3, 2); pWin2.rotation.y = Math.PI / 2;
+      const pBot = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), matFloorBounce);
+      pBot.position.set(0, -4, 0); pBot.rotation.x = -Math.PI / 2;
+      envScene.add(pTop, pWin1, pWin2, pBot);
+      const envRT = pmrem.fromScene(envScene, 0.04);
+      this.scene.environment = envRT.texture;
+      pmrem.dispose();
+    } catch (e) { console.warn('PMREM env init skipped:', e); }
+  }
+
+  _setupSkyDome() {
+    const c = document.createElement('canvas'); c.width = 32; c.height = 256;
+    const g = c.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0.00, '#6ba6d8');
+    grad.addColorStop(0.32, '#a7cde8');
+    grad.addColorStop(0.49, '#e7eff5');
+    grad.addColorStop(0.51, '#cfd7dc');
+    grad.addColorStop(0.56, '#b7c0c4');
+    grad.addColorStop(1.00, '#a2a7aa');
+    g.fillStyle = grad; g.fillRect(0, 0, 32, 256);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sky = new THREE.Mesh(
+      new THREE.SphereGeometry(56, 24, 16),
+      new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })
+    );
+    sky.position.set(0, 2, 0);
+    this._skyDome = sky;
+    this.scene.add(sky);
+  }
+
+  _makeContactShadowTexture() {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(64, 64, 10, 64, 64, 62);
+    grad.addColorStop(0.0, 'rgba(15, 20, 28, 0.34)');
+    grad.addColorStop(0.55, 'rgba(15, 20, 28, 0.16)');
+    grad.addColorStop(1.0, 'rgba(15, 20, 28, 0.0)');
+    g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  }
+
+  _addContactShadow(grp, w, h) {
+    if (!this._contactShadowTex) return;
+    const plane = new THREE.Mesh(
+      new THREE.PlaneGeometry(w * 1.18, h * 1.18),
+      new THREE.MeshBasicMaterial({ map: this._contactShadowTex, transparent: true, depthWrite: false })
+    );
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.y = 0.004;
+    grp.add(plane);
+  }
+
   _makeFabricTexture(baseHex, grainHex) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 256;
     const g = c.getContext('2d');
@@ -514,7 +588,7 @@ export class Viewer3D {
     const matCurtain = new THREE.MeshStandardMaterial({ color: 0xfbf9f5, transparent: true, opacity: 0.74, roughness: 0.95, side: THREE.DoubleSide });
     const matSmoked = new THREE.MeshPhysicalMaterial({ color: 0x131a24, transparent: true, opacity: 0.72, roughness: 0.08, metalness: 0.22 });
     const matFrame = new THREE.MeshStandardMaterial({ color: 0x22272f, roughness: 0.36, metalness: 0.48 });
-    const matMarble = new THREE.MeshStandardMaterial({ map: this._makeMarbleTexture(), roughness: 0.16, metalness: 0.06 });
+    const matMarble = new THREE.MeshPhysicalMaterial({ map: this._makeMarbleTexture(), roughness: 0.14, metalness: 0.04, clearcoat: 0.55, clearcoatRoughness: 0.18, envMapIntensity: 0.85 });
     const matSteel = new THREE.MeshStandardMaterial({ color: 0x9aa3af, roughness: 0.24, metalness: 0.78 });
 
     // 1. Main Ground: Crisp Procedural Architectural 3D Garden (OR optional Satellite Overlay) OR Marble Floor
@@ -576,6 +650,17 @@ export class Viewer3D {
       const ledF = new THREE.Mesh(new THREE.BoxGeometry(rw - 1.1, 0.02, 0.045), matLed);
       ledF.position.set(rw / 2, ch - 0.01, rh - 0.6);
       this.sceneGroup.add(ledL, ledR, ledF);
+      // Recessed warm architectural ceiling downlights (Planner 5D walkthrough vibe!)
+      const spotRingGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.015, 18);
+      const spotLensGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.018, 16);
+      const matSpotLens = new THREE.MeshBasicMaterial({ color: 0xfff3d4 });
+      for (const sx of [rw * 0.28, rw * 0.72]) {
+        for (const sz of [rh * 0.20, rh * 0.50, rh * 0.78]) {
+          const ring = new THREE.Mesh(spotRingGeo, matFrame); ring.position.set(sx, ch - 0.008, sz);
+          const lens = new THREE.Mesh(spotLensGeo, matSpotLens); lens.position.set(sx, ch - 0.011, sz);
+          this.sceneGroup.add(ring, lens);
+        }
+      }
     }
 
     // 2. ALL Walls + Crisp Baseboards (قرنیز)
@@ -1108,7 +1193,12 @@ export class Viewer3D {
         box.position.y = 0.375; box.castShadow = true; grp.add(box);
       }
 
-      if (!it.type.startsWith('zone-') && !it.type.startsWith('window')) this.itemGroups.set(it.id, grp);
+      if (!it.type.startsWith('zone-') && !it.type.startsWith('window')) {
+        this.itemGroups.set(it.id, grp);
+        if (['sofa', 'sofa-console', 'armchair', 'coffee', 'dining', 'island', 'stool', 'tv', 'cabinet', 'bed', 'plant', 'lamp', 'console'].includes(it.type)) {
+          this._addContactShadow(grp, it.w, it.h);
+        }
+      }
       this.sceneGroup.add(grp);
     }
     this._updateSelectionRing();
