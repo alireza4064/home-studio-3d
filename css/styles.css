@@ -406,17 +406,17 @@ body.dark .wbar-btn.active {
 /* 3D Walk Mode Ergonomic Thumbpad (bottom-left so it never collides with right side dock!) */
 .walk-pad {
   position: absolute;
-  bottom: calc(82px + var(--safe-bottom));
-  left: 14px;
+  bottom: 18px;
+  left: 66px;
   display: none;
-  grid-template-columns: repeat(3, 44px);
-  grid-template-rows: repeat(3, 44px);
+  grid-template-columns: repeat(3, 42px);
+  grid-template-rows: repeat(3, 42px);
   gap: 4px;
-  z-index: 21;
+  z-index: 25;
   background: var(--obsidian-glass);
   backdrop-filter: blur(12px);
-  padding: 8px;
-  border-radius: 22px;
+  padding: 7px;
+  border-radius: 20px;
   box-shadow: var(--shadow);
   border: 1px solid rgba(255,255,255,0.12);
 }
@@ -1113,16 +1113,16 @@ body.dark .context-guide-pill {
 .wild-view-dock {
   position: absolute;
   left: 0;
-  top: 54%;
+  top: 48%;
   transform: translateY(-50%);
   z-index: 21;
   background: var(--obsidian);
-  border-radius: 0 22px 22px 0;
-  padding: 10px 6px 10px 4px;
+  border-radius: 0 20px 20px 0;
+  padding: 8px 5px 8px 3px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   box-shadow: 6px 0 24px rgba(0, 0, 0, 0.28);
   border: 1px solid rgba(255, 255, 255, 0.10);
   border-left: none;
@@ -1214,7 +1214,15 @@ body.dark .context-guide-pill {
     -webkit-overflow-scrolling: touch;
     backdrop-filter: none;
   }
-  .walk-pad { bottom: calc(74px + var(--safe-bottom)); left: 10px; }
+  .walk-pad {
+    bottom: calc(74px + var(--safe-bottom));
+    left: 58px;
+    grid-template-columns: repeat(3, 38px);
+    grid-template-rows: repeat(3, 38px);
+    padding: 6px;
+    backdrop-filter: none;
+    background: rgba(15, 18, 24, 0.92);
+  }
   .walk-hint { top: calc(48px + var(--safe-top)); font-size: 10px; max-width: calc(100vw - 88px); padding: 4px 10px; }
 
   /* Edge-to-edge smooth bottom-sheet modals on mobile */
