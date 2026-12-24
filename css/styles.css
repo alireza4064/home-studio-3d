@@ -915,11 +915,11 @@ body.dark .guide-tab.active { background: #fff; color: #0d0f12; border-color: #f
 .cad-dropzone b { font-size: 13px; color: var(--text); }
 .cad-dropzone small { font-size: 11px; color: var(--muted); }
 
-/* === HOMESTYLER-STYLE FLOATING 2D MINI-MAP IN 3D === */
+/* === HOMESTYLER-STYLE FLOATING 2D MINI-MAP IN 3D & 3D PREVIEW IN 2D === */
 .minimap-3d {
   position: absolute;
-  top: calc(64px + var(--safe-top));
-  left: 14px;
+  bottom: 16px;
+  right: 66px;
   width: 196px;
   border-radius: 14px;
   background: rgba(255,255,255,0.92);
@@ -950,7 +950,7 @@ body.dark .minimap-3d {
 }
 .mm-foot { font-size: 9.5px; color: var(--muted); text-align: center; }
 @media (max-width: 880px) {
-  .minimap-3d { width: 132px; top: calc(60px + var(--safe-top)); left: 10px; padding: 4px; }
+  .minimap-3d { width: 132px; bottom: calc(74px + var(--safe-bottom)); right: 10px; padding: 4px; }
   .mm-foot { display: none; }
 }
 .mini-3d-in-2d { width: 224px; }
