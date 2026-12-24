@@ -227,6 +227,10 @@
               <button id="btnWallToolPanel" class="primary"><i data-lucide="brick-wall" class="ico-xs"></i> رسم دیوار</button>
               <button id="btnOpenSketchArch"><i data-lucide="pen-tool" class="ico-xs"></i> اسکچ سریع نقشه</button>
             </div>
+            <div class="pill-row-2">
+              <button id="btnCadImportArch"><i data-lucide="file-up" class="ico-xs"></i> ورود AutoCAD</button>
+              <button id="btnCadExportArch"><i data-lucide="file-down" class="ico-xs"></i> خروجی DXF</button>
+            </div>
 
             <div id="archGardenBox" class="card compact-card" style="display:none;">
               <div class="card-title">عناصر باغ و محوطه‌سازی</div>
@@ -393,6 +397,7 @@
           <button id="btnNewDefaultProj">🏠 نمونه پذیرایی آماده</button>
         </div>
         <button id="btnNewSketchProj" style="width:100%;"><i data-lucide="pen-tool" class="ico-xs"></i> رسم آزاد نقشه با قلم (تبدیل به ۲بعدی و ۳بعدی)</button>
+        <button id="btnCadImportProj" style="width:100%;"><i data-lucide="file-code-2" class="ico-xs"></i> ورود نقشه از AutoCAD (.DXF)</button>
         <div class="field">
           <label>نام این پروژه:</label>
           <div style="display:flex;gap:6px;">
@@ -423,7 +428,11 @@
           </div>
         </div>
         <div class="card">
-          <div class="card-title">خروجی فایل و عکس</div>
+          <div class="card-title">خروجی AutoCAD و فایل‌ها</div>
+          <div class="pill-row-2" style="margin-bottom:6px;">
+            <button id="btnExportDxf" class="primary"><i data-lucide="file-down" class="ico-xs"></i> خروجی AutoCAD (.DXF)</button>
+            <button id="btnImportDxfShare"><i data-lucide="file-up" class="ico-xs"></i> ورود AutoCAD (.DXF)</button>
+          </div>
           <div class="pill-row-2">
             <button id="btnExportPng">📸 دانلود عکس 2D (PNG)</button>
             <button id="btnExport3dPng">📸 دانلود عکس 3D (PNG)</button>
@@ -569,6 +578,7 @@
             </button>
           </div>
           <button type="button" class="ob-blank-link" id="btnOnboardingSketch" style="border-color:var(--primary);color:var(--primary);font-weight:700;">✏️ نقشه رو سریع با قلم بکش (اسکچ آزاد ← تبدیل به ۳بعدی)</button>
+          <button type="button" class="ob-blank-link" id="btnOnboardingCad"><i data-lucide="file-code-2" class="ico-xs"></i> ورود فایل AutoCAD (.DXF) و تبدیل به ۲بعدی و ۳بعدی</button>
           <button type="button" class="ob-blank-link" data-ob-type="blank">📄 یا مستقیم یک صفحه کاملاً خام و خالی باز کن</button>
         </div>
 
@@ -840,6 +850,60 @@
           <button type="button" id="btnSketchPng"><i data-lucide="download" class="ico-xs"></i> ذخیره عکس اسکچ (PNG)</button>
           <div style="flex:1;"></div>
           <button type="button" id="btnSketchBuild" class="accent"><i data-lucide="box" class="ico-xs"></i> تبدیل به نقشه ۲بعدی و ۳بعدی</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 10: AUTOCAD DXF IMPORT -->
+  <div class="modal-backdrop" id="modalCadImport">
+    <div class="modal">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <i data-lucide="file-code-2" class="ico-sm"></i>
+          <span>ورود نقشه AutoCAD (.DXF)</span>
+        </div>
+        <button data-close="modalCadImport">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="cad-dropzone" id="cadDropzone">
+          <i data-lucide="upload-cloud" class="ico-md" style="color:var(--primary);"></i>
+          <b id="cadFileName">فایل AutoCAD (.DXF) را انتخاب یا اینجا رها کنید</b>
+          <small>پشتیبانی از LINE، LWPOLYLINE، POLYLINE، درب (ARC)، ستون و نام اتاق‌ها</small>
+          <input type="file" id="fileLoadDxf" accept=".dxf,.dwg" style="display:none;" />
+        </div>
+
+        <div id="cadWarnBox" class="hint" style="display:none;color:var(--danger);background:rgba(220,38,38,0.08);padding:8px 10px;border-radius:10px;"></div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label>واحد فایل AutoCAD</label>
+            <select id="cadUnitSelect">
+              <option value="auto" selected>تشخیص خودکار (پیشنهادی)</option>
+              <option value="m">متر (m)</option>
+              <option value="cm">سانتی‌متر (cm)</option>
+              <option value="mm">میلی‌متر (mm)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>ارتفاع دیوار ۳بعدی (متر)</label>
+            <input type="number" id="cadCeilH" value="2.95" step="0.05" min="2.2" max="6" />
+          </div>
+        </div>
+
+        <div id="cadPreviewBox" class="card" style="display:none;">
+          <div class="card-title">پیش‌نمایش تحلیل فایل DXF</div>
+          <div id="cadStatsText" class="hint" style="color:var(--text);font-weight:600;"></div>
+        </div>
+
+        <div class="hint">
+          نکته: اگر فایل شما با فرمت باینری <code>.dwg</code> است، در AutoCAD از منوی <b>File ← Save As</b> گزینه <b>AutoCAD DXF</b> را انتخاب کنید و اینجا بارگذاری نمایید.
+        </div>
+
+        <div class="ob-footer" style="margin-top:4px;">
+          <button type="button" id="btnExportDxfFromCad"><i data-lucide="file-down" class="ico-xs"></i> خروجی DXF از نقشه فعلی</button>
+          <div style="flex:1;"></div>
+          <button type="button" id="btnCadConfirmImport" class="accent" disabled><i data-lucide="box" class="ico-xs"></i> ساخت نقشه ۲بعدی و ۳بعدی</button>
         </div>
       </div>
     </div>

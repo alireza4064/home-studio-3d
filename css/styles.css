@@ -901,6 +901,19 @@ body.dark .guide-tab.active { background: #fff; color: #0d0f12; border-color: #f
 .sketch-footer-row {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
 }
+
+/* === AUTOCAD DXF DROPZONE === */
+.cad-dropzone {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 20px 14px; border-radius: 14px; text-align: center; cursor: pointer;
+  border: 1.8px dashed var(--border-strong); background: var(--surface-2);
+  transition: border-color 0.16s, background 0.16s;
+}
+.cad-dropzone:hover, .cad-dropzone.dragover {
+  border-color: var(--primary); background: var(--primary-soft);
+}
+.cad-dropzone b { font-size: 13px; color: var(--text); }
+.cad-dropzone small { font-size: 11px; color: var(--muted); }
 @media (max-width: 720px) {
   .gal-compare { grid-template-columns: 1fr; }
 }

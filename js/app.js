@@ -7,6 +7,7 @@ import { CloudService } from './cloud.js';
 import { getAISettings, saveAISettings, generateRealRender, buildArchitecturalPrompt, MANAGED_RENDER_PROXY_URL } from './ai-render.js';
 import { initOnboarding } from './onboarding.js';
 import { initSketchpad } from './sketchpad.js';
+import { downloadDXF, parseDXFToPlan } from './cad-dxf.js';
 import { GUIDE_CATEGORIES, getTipForSelection, auditPlan } from './design-guide.js';
 
 const cloud = new CloudService();
@@ -1118,6 +1119,115 @@ function openSketchpadModal() {
     openSketchpadModal();
   };
 });
+
+// === AUTOCAD DXF IMPORT & EXPORT ===
+let cadRawText = '';
+let cadFileName = '';
+let cadParsedResult = null;
+
+function handleExportDXF() {
+  try {
+    downloadDXF(plan);
+    showToast(`فایل AutoCAD (${plan.name}.dxf) با لایه‌های استاندارد دانلود شد`);
+  } catch (err) {
+    showToast('خطا در ساخت فایل DXF: ' + (err.message || ''));
+  }
+}
+
+['btnExportDxf', 'btnCadExportArch', 'btnExportDxfFromCad'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.onclick = handleExportDXF;
+});
+
+function openCadImportModal() {
+  closeModal('modalOnboarding');
+  closeModal('modalProjects');
+  closeModal('modalShare');
+  if (window.innerWidth <= 880) sidebar.classList.remove('open');
+  openModal('modalCadImport');
+}
+
+['btnCadImportArch', 'btnCadImportProj', 'btnImportDxfShare', 'btnOnboardingCad'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.onclick = openCadImportModal;
+});
+
+function reparseLoadedDxf() {
+  const warnBox = document.getElementById('cadWarnBox');
+  const prevBox = document.getElementById('cadPreviewBox');
+  const statsText = document.getElementById('cadStatsText');
+  const confirmBtn = document.getElementById('btnCadConfirmImport');
+  if (!cadRawText) return;
+  try {
+    const unitMode = document.getElementById('cadUnitSelect')?.value || 'auto';
+    const ceilingH = parseFloat(document.getElementById('cadCeilH')?.value) || 2.95;
+    cadParsedResult = parseDXFToPlan(cadRawText, cadFileName, { unitMode, ceilingH });
+    const st = cadParsedResult.stats;
+    warnBox.style.display = 'none';
+    prevBox.style.display = 'block';
+    statsText.textContent = `${st.wallsCount} دیوار • ${st.doorsCount} درب • ${st.windowsCount} پنجره • ${st.labelsCount} برچسب — ابعاد: ${st.roomW}×${st.roomH} متر — واحد: ${st.detectedUnit}`;
+    confirmBtn.disabled = false;
+  } catch (err) {
+    cadParsedResult = null;
+    prevBox.style.display = 'none';
+    warnBox.style.display = 'block';
+    warnBox.textContent = err.message || 'خطا در خواندن فایل DXF';
+    confirmBtn.disabled = true;
+  }
+}
+
+async function handleCadFile(file) {
+  if (!file) return;
+  const warnBox = document.getElementById('cadWarnBox');
+  const prevBox = document.getElementById('cadPreviewBox');
+  const confirmBtn = document.getElementById('btnCadConfirmImport');
+  const nameEl = document.getElementById('cadFileName');
+
+  if (/\.dwg$/i.test(file.name)) {
+    cadRawText = '';
+    cadParsedResult = null;
+    prevBox.style.display = 'none';
+    confirmBtn.disabled = true;
+    nameEl.textContent = file.name;
+    warnBox.style.display = 'block';
+    warnBox.textContent = 'فایل‌های باینری .DWG مستقیماً در مرورگر خوانده نمی‌شوند. لطفاً در AutoCAD از منوی File ← Save As آن را با فرمت AutoCAD DXF ذخیره کرده و اینجا انتخاب کنید.';
+    return;
+  }
+
+  cadFileName = file.name;
+  nameEl.textContent = `فایل انتخاب‌شده: ${file.name}`;
+  cadRawText = await file.text();
+  reparseLoadedDxf();
+}
+
+const cadDropzone = document.getElementById('cadDropzone');
+const fileLoadDxf = document.getElementById('fileLoadDxf');
+if (cadDropzone && fileLoadDxf) {
+  cadDropzone.onclick = () => fileLoadDxf.click();
+  fileLoadDxf.onchange = e => { handleCadFile(e.target.files?.[0]); fileLoadDxf.value = ''; };
+  cadDropzone.addEventListener('dragover', e => { e.preventDefault(); cadDropzone.classList.add('dragover'); });
+  cadDropzone.addEventListener('dragleave', () => cadDropzone.classList.remove('dragover'));
+  cadDropzone.addEventListener('drop', e => {
+    e.preventDefault();
+    cadDropzone.classList.remove('dragover');
+    handleCadFile(e.dataTransfer?.files?.[0]);
+  });
+}
+document.getElementById('cadUnitSelect')?.addEventListener('change', reparseLoadedDxf);
+document.getElementById('cadCeilH')?.addEventListener('input', reparseLoadedDxf);
+
+const btnCadConfirm = document.getElementById('btnCadConfirmImport');
+if (btnCadConfirm) {
+  btnCadConfirm.onclick = async () => {
+    if (!cadParsedResult?.plan) return;
+    const newPlan = cadParsedResult.plan;
+    closeModal('modalCadImport');
+    await cloud.saveProject(newPlan);
+    projects = await cloud.listProjects();
+    loadPlanIntoWorkspace(newPlan);
+    showToast(`نقشه AutoCAD «${newPlan.name}» با ${cadParsedResult.stats.wallsCount} دیوار وارد شد`);
+  };
+}
 
 let currentContextGuideCat = 'rug';
 function updateContextGuidePill() {
