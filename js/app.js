@@ -155,7 +155,9 @@ async function open3DAtPin(pose) {
 
 function setWalkUI(on, customPose = null) {
   viewer3D.setWalkMode(on, plan, customPose);
+  document.body.classList.toggle('walk-active', on);
   document.getElementById('btnWalkMode').classList.toggle('active', on);
+  if (on) document.querySelectorAll('[data-cam]').forEach(b => b.classList.remove('active'));
   document.getElementById('walkPad').classList.toggle('active', on);
   document.getElementById('walkHint').classList.toggle('active', on);
 }
@@ -345,11 +347,13 @@ function syncEditorPanel() {
   if (tipEl) tipEl.style.display = 'none';
 
   if (!sel) {
+    document.body.classList.remove('has-selection');
     bar.classList.add('hidden');
     emptyH.style.display = 'block';
     document.getElementById('edTitle').textContent = 'یک وسیله یا دیوار انتخاب کنید';
     return;
   }
+  document.body.classList.add('has-selection');
 
   emptyH.style.display = 'none';
   const tipText = getTipForSelection(sel, plan);

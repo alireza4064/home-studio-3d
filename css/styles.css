@@ -1216,14 +1216,22 @@ body.dark .context-guide-pill {
   }
   .walk-pad {
     bottom: calc(74px + var(--safe-bottom));
-    left: 58px;
+    left: 56px;
     grid-template-columns: repeat(3, 38px);
     grid-template-rows: repeat(3, 38px);
     padding: 6px;
     backdrop-filter: none;
     background: rgba(15, 18, 24, 0.92);
   }
-  .walk-hint { top: calc(48px + var(--safe-top)); font-size: 10px; max-width: calc(100vw - 88px); padding: 4px 10px; }
+  /* Never show desktop WASD keyboard alert on mobile phones! */
+  .walk-hint { display: none !important; }
+  /* Hide clutter bars during mobile Walk Mode so nothing overlaps the walk pad or mini-map! */
+  body.walk-active .selected-bar,
+  body.walk-active .context-guide-pill { display: none !important; }
+  /* Keep mini-map cleanly above the selected-item bar when an item is selected */
+  body.has-selection:not(.walk-active) .minimap-3d {
+    bottom: calc(124px + var(--safe-bottom));
+  }
 
   /* Edge-to-edge smooth bottom-sheet modals on mobile */
   .modal-backdrop { align-items: flex-end; padding: 0; }
