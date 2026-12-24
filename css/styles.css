@@ -951,8 +951,18 @@ body.dark .minimap-3d {
 }
 .mm-foot { font-size: 9.5px; color: var(--muted); text-align: center; }
 @media (max-width: 880px) {
-  .minimap-3d { width: 132px; bottom: calc(74px + var(--safe-bottom)); right: 10px; padding: 4px; }
+  .minimap-3d { width: 142px; bottom: calc(74px + var(--safe-bottom)); right: 56px; padding: 5px; }
+  .mm-head { font-size: 10px; gap: 5px; }
+  .mm-switch { padding: 2px 6px; font-size: 9.5px; }
   .mm-foot { display: none; }
+}
+.minimap-3d.collapsed canvas,
+.minimap-3d.collapsed .mm-foot,
+.minimap-3d.collapsed #btnMiniTo2D { display: none; }
+.minimap-3d.collapsed {
+  width: auto;
+  border-radius: 999px;
+  padding: 5px 10px 5px 6px;
 }
 .mini-3d-in-2d {
   width: 224px;

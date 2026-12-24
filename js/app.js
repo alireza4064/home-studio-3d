@@ -1339,6 +1339,13 @@ if (miniMapCanvas) {
   });
 }
 document.getElementById('btnMiniTo2D')?.addEventListener('click', () => setViewMode('2d'));
+document.getElementById('btnToggleMiniMap')?.addEventListener('click', e => {
+  const box = document.getElementById('miniMap3D');
+  if (!box) return;
+  const col = box.classList.toggle('collapsed');
+  e.currentTarget.textContent = col ? '+' : '—';
+  if (!col) renderMiniMap3D();
+});
 
 // === HOMESTYLER-INSPIRED MATERIAL & WALL COLOR CUSTOMIZER ===
 function applyThemeStyle(patch) {

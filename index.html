@@ -89,7 +89,10 @@
       <div class="minimap-3d" id="miniMap3D" style="display:none;">
         <div class="mm-head">
           <span>نقشه راهنما</span>
-          <button type="button" id="btnMiniTo2D" class="mm-switch">۲بعدی</button>
+          <div style="display:flex;gap:4px;">
+            <button type="button" id="btnMiniTo2D" class="mm-switch">۲بعدی</button>
+            <button type="button" id="btnToggleMiniMap" class="mm-switch mm-min" title="جمع/باز کردن">—</button>
+          </div>
         </div>
         <canvas id="miniMapCanvas" width="184" height="136" title="برای رفتن به هر اتاق روی آن کلیک کنید"></canvas>
         <div class="mm-foot">کلیک روی اتاق = انتقال دوربین</div>
