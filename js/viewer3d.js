@@ -69,11 +69,11 @@ export class Viewer3D {
 
     const isMobile = window.innerWidth <= 880;
     this._isMobile = isMobile;
-    this.renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: isMobile ? 'low-power' : 'default', preserveDrawingBuffer: true });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: isMobile ? 'low-power' : 'default', preserveDrawingBuffer: true });
     this.renderer.setSize(w, h);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = isMobile ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.88;
     this.container.appendChild(this.renderer.domElement);
@@ -106,7 +106,7 @@ export class Viewer3D {
     const sun = new THREE.DirectionalLight(0xffecc8, 1.05);
     sun.position.set(13, 12, 3);
     sun.castShadow = true;
-    const smSize = isMobile ? 512 : 2048;
+    const smSize = isMobile ? 1024 : 2048;
     sun.shadow.mapSize.set(smSize, smSize);
     sun.shadow.camera.left = -12; sun.shadow.camera.right = 12;
     sun.shadow.camera.top = 14; sun.shadow.camera.bottom = -14;
@@ -848,7 +848,7 @@ export class Viewer3D {
     const matCurtain = new THREE.MeshStandardMaterial({ color: 0xf2ede4, transparent: true, opacity: 0.72, roughness: 0.95, envMapIntensity: 0.20, side: THREE.DoubleSide });
     const matSmoked = new THREE.MeshPhysicalMaterial({ color: 0x101720, transparent: true, opacity: 0.76, roughness: 0.08, metalness: 0.24, envMapIntensity: 0.95 });
     const matFrame = new THREE.MeshStandardMaterial({ color: 0x1f242c, roughness: 0.36, metalness: 0.48, envMapIntensity: 0.65 });
-    const matMarble = new THREE.MeshPhysicalMaterial({ map: marbleTex, color: 0xddd7cc, roughness: 0.16, metalness: 0.04, clearcoat: this._isMobile ? 0.2 : 0.50, clearcoatRoughness: 0.20, envMapIntensity: 0.68 });
+    const matMarble = new THREE.MeshPhysicalMaterial({ map: marbleTex, color: 0xddd7cc, roughness: 0.16, metalness: 0.04, clearcoat: 0.50, clearcoatRoughness: 0.20, envMapIntensity: 0.68 });
     const matSteel = new THREE.MeshStandardMaterial({ color: 0x8a939f, roughness: 0.24, metalness: 0.78, envMapIntensity: 0.90 });
 
     // 1. Main Ground: Crisp Procedural Architectural 3D Garden (OR optional Satellite Overlay) OR Marble Floor

@@ -953,12 +953,25 @@ body.dark .minimap-3d {
   .minimap-3d { width: 132px; bottom: calc(74px + var(--safe-bottom)); right: 10px; padding: 4px; }
   .mm-foot { display: none; }
 }
-.mini-3d-in-2d { width: 224px; }
+.mini-3d-in-2d {
+  width: 224px;
+  left: 16px;
+  right: auto;
+  bottom: 16px;
+}
 .mini-3d-in-2d.collapsed canvas,
 .mini-3d-in-2d.collapsed .mm-foot { display: none; }
 .mm-min { background: var(--surface-2) !important; color: var(--text) !important; border: 1px solid var(--border) !important; padding: 2px 6px !important; }
 @media (max-width: 880px) {
-  .mini-3d-in-2d { width: 146px; }
+  .mini-3d-in-2d {
+    width: 146px;
+    left: 10px;
+    right: auto;
+    bottom: calc(74px + var(--safe-bottom));
+  }
+  body.has-selection .mini-3d-in-2d {
+    bottom: calc(124px + var(--safe-bottom));
+  }
 }
 
 /* === MATERIAL & WALL COLOR CUSTOMIZER === */
@@ -1191,21 +1204,26 @@ body.dark .context-guide-pill {
   .io-trigger-btn span { display: none; }
   .io-trigger-btn, .cam-jump-btn { padding: 5px 8px; min-width: 32px; justify-content: center; }
 
+  /* Mobile Contextual Design Hint: compact floating icon button (expands full guide on tap!) */
   .context-guide-pill {
-    top: calc(48px + var(--safe-top));
-    left: 8px;
-    max-width: calc(100vw - 74px);
-    padding: 4px 9px;
-    font-size: 10.5px;
+    top: calc(50px + var(--safe-top));
+    left: 10px;
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0;
+    border-radius: 50%;
+    justify-content: center;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow);
     backdrop-filter: none;
-    background: rgba(255, 255, 255, 0.94);
   }
-  body.dark .context-guide-pill { background: rgba(24, 28, 36, 0.94); }
-  #contextGuideText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .context-guide-pill #contextGuideText,
+  .context-guide-pill .cgp-cta { display: none; }
 
-  .minimap-3d { backdrop-filter: none; background: rgba(255, 255, 255, 0.96); }
-  body.dark .minimap-3d { background: rgba(20, 24, 31, 0.96); }
-  .mini-3d-in-2d.collapsed { width: auto; padding: 4px 7px; }
+  .minimap-3d { backdrop-filter: none; background: var(--surface); border-color: var(--border-strong); }
+  .mini-3d-in-2d.collapsed { width: auto; padding: 4px 8px; }
 
   .selected-bar {
     bottom: calc(70px + var(--safe-bottom));
@@ -1221,7 +1239,7 @@ body.dark .context-guide-pill {
     grid-template-rows: repeat(3, 38px);
     padding: 6px;
     backdrop-filter: none;
-    background: rgba(15, 18, 24, 0.92);
+    background: var(--obsidian);
   }
   /* Never show desktop WASD keyboard alert on mobile phones! */
   .walk-hint { display: none !important; }
@@ -1244,5 +1262,4 @@ body.dark .context-guide-pill {
     padding-bottom: calc(10px + var(--safe-bottom));
   }
   .modal-body { -webkit-overflow-scrolling: touch; }
-  .style-row { grid-template-columns: repeat(3, 1fr); }
 }
