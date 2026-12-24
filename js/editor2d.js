@@ -418,13 +418,17 @@ export class Editor2D {
           ctx.beginPath(); ctx.moveTo(-w / 2, ty); ctx.lineTo(w / 2, ty); ctx.stroke();
         }
       }
-      ctx.strokeStyle = isSel ? primaryCol : (isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.12)');
-      ctx.lineWidth = isSel ? 2.4 : 1.2;
+      ctx.strokeStyle = isSel ? primaryCol : (isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.10)');
+      ctx.lineWidth = isSel ? 2.4 : 1.1;
       ctx.strokeRect(-w / 2, -h / 2, w, h);
-      ctx.fillStyle = isDark ? '#8e98a8' : '#747d88';
-      ctx.font = `bold ${Math.max(10, Math.min(12.5, s * 0.26))}px Tahoma, sans-serif`;
+      const areaM2 = (it.w * it.h).toFixed(1);
+      ctx.fillStyle = isDark ? '#9aa5b5' : '#64748b';
+      ctx.font = `bold ${Math.max(10, Math.min(12.5, s * 0.25))}px Tahoma, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(it.name, 0, 0);
+      ctx.fillText(it.name, 0, -6);
+      ctx.fillStyle = isDark ? 'rgba(154,165,181,0.72)' : 'rgba(100,116,139,0.78)';
+      ctx.font = `600 ${Math.max(8.5, Math.min(10.5, s * 0.20))}px Tahoma, sans-serif`;
+      ctx.fillText(`${areaM2} m²`, 0, 8);
       ctx.restore();
       return;
     }
@@ -535,22 +539,37 @@ export class Editor2D {
       ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 10); ctx.fill(); ctx.stroke();
       ctx.shadowColor = 'transparent';
 
-      // Soft backrest & side bolster shading
-      ctx.fillStyle = 'rgba(0,0,0,0.055)';
-      ctx.beginPath(); ctx.roundRect(-bw / 2 + 3, -bh / 2 + 3, bw - 6, bh * 0.28, 6); ctx.fill();
-      const armW = Math.min(bw * 0.11, 0.22 * s);
-      ctx.beginPath(); ctx.roundRect(-bw / 2 + 2, -bh / 2 + 2, armW, bh - 4, 6); ctx.fill();
-      ctx.beginPath(); ctx.roundRect(bw / 2 - armW - 2, -bh / 2 + 2, armW, bh - 4, 6); ctx.fill();
+      // Planner 5D top-down sculpted sofa: backrest bolsters + individual seat cushions + armrests
+      const armW = Math.min(bw * 0.11, 0.20 * s);
+      const backD = bh * 0.27;
+      ctx.fillStyle = 'rgba(15,23,42,0.065)';
+      ctx.beginPath(); ctx.roundRect(-bw / 2 + 2, -bh / 2 + 2, bw - 4, backD, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(120,108,94,0.30)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(-bw / 2 + 2, -bh / 2 + 2, armW, bh - 4, 6); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(bw / 2 - armW - 2, -bh / 2 + 2, armW, bh - 4, 6); ctx.fill(); ctx.stroke();
 
+      const innerW = bw - armW * 2 - 6;
       if (it.type === 'sofa-console') {
-        const cw = Math.min(bw * 0.24, 0.65 * s);
-        ctx.fillStyle = '#9c6840'; ctx.strokeStyle = '#6b4223'; ctx.lineWidth = 1.2;
+        const cw = Math.min(innerW * 0.26, 0.60 * s);
+        const sideW = (innerW - cw) / 2 - 2;
+        ctx.strokeStyle = 'rgba(120,108,94,0.34)'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(-innerW / 2, -bh / 2 + backD + 2, sideW, bh - backD - 6, 5);
+        ctx.roundRect(cw / 2 + 2, -bh / 2 + backD + 2, sideW, bh - backD - 6, 5);
+        ctx.stroke();
+        ctx.fillStyle = '#a67146'; ctx.strokeStyle = '#6b4223'; ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.roundRect(-cw / 2, -bh / 2 + 3, cw, bh - 6, 4); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#efeae0'; ctx.fillRect(-cw * 0.28, -bh * 0.14, cw * 0.56, bh * 0.28);
-        ctx.fillStyle = '#d4aa4c'; ctx.beginPath(); ctx.arc(0, 0, Math.min(cw, bh) * 0.14, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f5f1e8'; ctx.beginPath(); ctx.arc(0, 2, Math.min(cw, bh) * 0.26, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#d4aa4c'; ctx.beginPath(); ctx.arc(2, 1, Math.min(cw, bh) * 0.12, 0, Math.PI * 2); ctx.fill();
       } else {
-        ctx.strokeStyle = 'rgba(130,118,102,0.32)'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(0, -bh / 2 + bh * 0.3); ctx.lineTo(0, bh / 2 - 4); ctx.stroke();
+        const seats = bw >= 2.1 * s ? 3 : 2;
+        const sw = innerW / seats;
+        ctx.strokeStyle = 'rgba(120,108,94,0.34)'; ctx.lineWidth = 1;
+        for (let si = 0; si < seats; si++) {
+          ctx.beginPath();
+          ctx.roundRect(-innerW / 2 + si * sw + 1, -bh / 2 + backD + 2, sw - 2, bh - backD - 6, 5);
+          ctx.stroke();
+        }
       }
       // Terracotta throw pillows
       ctx.fillStyle = '#d45e36';
@@ -676,22 +695,39 @@ export class Editor2D {
       ctx.fillStyle = '#f5eedc'; ctx.strokeStyle = isSel ? primaryCol : '#b39a68'; ctx.lineWidth = isSel ? 2.2 : 1.4;
       ctx.beginPath(); ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     } else if (it.type === 'bed') {
-      ctx.fillStyle = '#f3efe6'; ctx.strokeStyle = isSel ? primaryCol : '#8c8070'; ctx.lineWidth = isSel ? 2.4 : 1.4;
-      ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 6); ctx.fill(); ctx.stroke();
+      // Planner 5D luxury top-down bed: wood frame + headboard + stitched pillows + folded duvet + throw
+      ctx.fillStyle = '#9c663d'; ctx.strokeStyle = isSel ? primaryCol : '#633c1f'; ctx.lineWidth = isSel ? 2.4 : 1.4;
+      ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 7); ctx.fill(); ctx.stroke();
       ctx.shadowColor = 'transparent';
-      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.roundRect(-w * 0.42, -h * 0.42, w * 0.38, h * 0.2, 4); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.roundRect(w * 0.04, -h * 0.42, w * 0.38, h * 0.2, 4); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#d45e36'; ctx.globalAlpha = 0.22;
-      ctx.fillRect(-w / 2 + 2, -h * 0.08, w - 4, h * 0.56); ctx.globalAlpha = 1;
+      // Tufted headboard bar
+      ctx.fillStyle = '#6b4223';
+      ctx.beginPath(); ctx.roundRect(-w / 2 - 1, -h / 2, w + 2, Math.max(5, h * 0.08), 3); ctx.fill();
+      // Crisp white mattress sheet
+      ctx.fillStyle = '#faf8f4';
+      ctx.beginPath(); ctx.roundRect(-w / 2 + 3, -h / 2 + Math.max(5, h * 0.08), w - 6, h - Math.max(8, h * 0.11), 5); ctx.fill();
+      // Folded duvet + terracotta foot throw
+      ctx.fillStyle = '#ebe4d6'; ctx.strokeStyle = 'rgba(120,108,94,0.28)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(-w / 2 + 3, -h * 0.10, w - 6, h * 0.56, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d45e36'; ctx.globalAlpha = 0.72;
+      ctx.beginPath(); ctx.roundRect(-w / 2 + 3, h * 0.25, w - 6, h * 0.20, 3); ctx.fill(); ctx.globalAlpha = 1;
+      // 2 Plump shaded pillows with inner stitch
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(-w * 0.42, -h * 0.37, w * 0.38, h * 0.21, 5); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(w * 0.04, -h * 0.37, w * 0.38, h * 0.21, 5); ctx.fill(); ctx.stroke();
     } else if (it.type === 'window' || it.type === 'window-terrace') {
-      ctx.fillStyle = it.type === 'window-terrace' ? '#0ea5e9' : '#38bdf8';
-      ctx.strokeStyle = isSel ? primaryCol : '#0369a1'; ctx.lineWidth = isSel ? 2.4 : 1.4;
+      // Crisp Planner 5D architectural double-glazed window symbol
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = isSel ? primaryCol : '#334155'; ctx.lineWidth = isSel ? 2.4 : 1.4;
       ctx.fillRect(-w / 2, -h / 2, w, h); ctx.strokeRect(-w / 2, -h / 2, w, h);
-      ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      if (h >= w) { ctx.moveTo(0, -h / 2); ctx.lineTo(0, h / 2); } else { ctx.moveTo(-w / 2, 0); ctx.lineTo(w / 2, 0); }
-      ctx.stroke();
+      ctx.fillStyle = it.type === 'window-terrace' ? 'rgba(14,165,233,0.45)' : 'rgba(56,189,248,0.42)';
+      if (h >= w) {
+        ctx.fillRect(-w * 0.28, -h / 2 + 1, w * 0.56, h - 2);
+        ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(0, -h / 2); ctx.lineTo(0, h / 2); ctx.stroke();
+      } else {
+        ctx.fillRect(-w / 2 + 1, -h * 0.28, w - 2, h * 0.56);
+        ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.lineTo(w / 2, 0); ctx.stroke();
+      }
     } else if (it.type === 'door') {
       const leaf = Math.max(w, h);
       ctx.strokeStyle = isSel ? primaryCol : '#8b5a2b'; ctx.lineWidth = 2.6;
