@@ -51,6 +51,9 @@ const viewer3D = new Viewer3D(container3D, {
   },
   onDoorToggle: (name, isOpen) => {
     showToast(`${name} ${isOpen ? 'باز شد' : 'بسته شد'}`);
+  },
+  onCameraMove: pose => {
+    renderMiniMap3D(pose);
   }
 });
 
@@ -105,6 +108,8 @@ async function setViewMode(m) {
   document.getElementById('sideDock3D').style.display = m === '3d' ? 'flex' : 'none';
   const vDock = document.getElementById('viewDock3D');
   if (vDock) vDock.style.display = m === '3d' ? 'flex' : 'none';
+  const mm3d = document.getElementById('miniMap3D');
+  if (mm3d) mm3d.style.display = m === '3d' ? 'flex' : 'none';
   container3D.classList.toggle('active', m === '3d');
   canvas2D.style.display = m === '2d' ? 'block' : 'none';
 
@@ -163,6 +168,15 @@ document.querySelectorAll('[data-cam]').forEach(btn => {
 });
 const btnShare3D = document.getElementById('btnShare3D');
 if (btnShare3D) btnShare3D.onclick = () => document.getElementById('btnShare').click();
+const btnToggleWallCut = document.getElementById('btnToggleWallCut');
+if (btnToggleWallCut) {
+  btnToggleWallCut.onclick = e => {
+    const next = viewer3D.wallCutMode === 'half' ? 'full' : 'half';
+    viewer3D.setWallCutMode(next, plan);
+    e.currentTarget.classList.toggle('active', next === 'half');
+    showToast(next === 'half' ? 'برش معماری دیوارها (دید کامل داخل اتاق‌ها)' : 'نمایش دیوارها با ارتفاع کامل');
+  };
+}
 document.getElementById('btnToggleCeiling').onclick = e => {
   if (plan.spaceType === 'garden' && plan.groundImage) {
     plan.showSatelliteIn3D = !plan.showSatelliteIn3D;
@@ -1228,6 +1242,136 @@ if (btnCadConfirm) {
     showToast(`نقشه AutoCAD «${newPlan.name}» با ${cadParsedResult.stats.wallsCount} دیوار وارد شد`);
   };
 }
+
+// === HOMESTYLER-INSPIRED LIVE 2D MINI-MAP INSIDE 3D + TELEPORT ===
+let miniMapBounds = null;
+function renderMiniMap3D(pose = null) {
+  const cv = document.getElementById('miniMapCanvas');
+  if (!cv || viewMode !== '3d') return;
+  const g = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const dark = document.body.classList.contains('dark');
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = dark ? '#161a22' : '#f4f2ec';
+  g.fillRect(0, 0, W, H);
+
+  let minX = 0, minY = 0, maxX = plan.room.w || 5, maxY = plan.room.h || 10;
+  for (const w of (plan.walls || [])) {
+    minX = Math.min(minX, w.x1, w.x2); maxX = Math.max(maxX, w.x1, w.x2);
+    minY = Math.min(minY, w.y1, w.y2); maxY = Math.max(maxY, w.y1, w.y2);
+  }
+  const pad = 12;
+  const sc = Math.min((W - pad * 2) / Math.max(1, maxX - minX), (H - pad * 2) / Math.max(1, maxY - minY));
+  const ox = (W - (maxX - minX) * sc) / 2 - minX * sc;
+  const oy = (H - (maxY - minY) * sc) / 2 - minY * sc;
+  miniMapBounds = { ox, oy, sc };
+
+  // Subtle floor zones
+  for (const it of (plan.items || [])) {
+    if (!it.type.startsWith('zone-') || it.visible === false) continue;
+    g.fillStyle = dark ? 'rgba(255,255,255,0.08)' : 'rgba(205,192,174,0.38)';
+    g.fillRect(ox + (it.x - it.w / 2) * sc, oy + (it.y - it.h / 2) * sc, it.w * sc, it.h * sc);
+  }
+  // Main hall floor
+  g.fillStyle = dark ? 'rgba(255,255,255,0.10)' : 'rgba(218,205,186,0.45)';
+  g.fillRect(ox, oy, plan.room.w * sc, plan.room.h * sc);
+
+  // Crisp walls
+  g.strokeStyle = dark ? '#e2e8f0' : '#252b34';
+  g.lineWidth = 2;
+  g.lineCap = 'round';
+  for (const w of (plan.walls || [])) {
+    g.beginPath();
+    g.moveTo(ox + w.x1 * sc, oy + w.y1 * sc);
+    g.lineTo(ox + w.x2 * sc, oy + w.y2 * sc);
+    g.stroke();
+  }
+
+  // Live Camera Position & Viewing FOV Cone!
+  const p = pose || viewer3D.getCameraPose();
+  if (p) {
+    const cx = ox + p.x * sc, cy = oy + p.y * sc;
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(p.angle);
+    g.fillStyle = 'rgba(14, 165, 233, 0.28)';
+    g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 22, -0.45, 0.45); g.closePath(); g.fill();
+    g.fillStyle = '#0ea5e9';
+    g.strokeStyle = '#ffffff'; g.lineWidth = 2;
+    g.beginPath(); g.arc(0, 0, 4.5, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.restore();
+  }
+}
+
+const miniMapCanvas = document.getElementById('miniMapCanvas');
+if (miniMapCanvas) {
+  miniMapCanvas.addEventListener('click', e => {
+    if (!miniMapBounds) return;
+    const r = miniMapCanvas.getBoundingClientRect();
+    const px = (e.clientX - r.left) * (miniMapCanvas.width / r.width);
+    const py = (e.clientY - r.top) * (miniMapCanvas.height / r.height);
+    const mx = (px - miniMapBounds.ox) / miniMapBounds.sc;
+    const my = (py - miniMapBounds.oy) / miniMapBounds.sc;
+    viewer3D.teleportTo(mx, my);
+    showToast('دوربین به نقطه انتخابی منتقل شد');
+  });
+}
+document.getElementById('btnMiniTo2D')?.addEventListener('click', () => setViewMode('2d'));
+
+// === HOMESTYLER-INSPIRED MATERIAL & WALL COLOR CUSTOMIZER ===
+function applyThemeStyle(patch) {
+  plan.theme = { ...(plan.theme || {}), ...patch };
+  commitChange();
+  if (viewMode === '3d') viewer3D.rebuild(plan);
+  document.querySelectorAll('[data-floor-style]').forEach(b => {
+    b.classList.toggle('active', b.dataset.floorStyle === (plan.theme.floorStyle || 'marble'));
+  });
+  document.querySelectorAll('[data-wall-col]').forEach(b => {
+    b.classList.toggle('active', b.dataset.wallCol.toLowerCase() === (plan.theme.wallColor || '#e6e1d8').toLowerCase());
+  });
+}
+document.querySelectorAll('[data-floor-style]').forEach(b => {
+  b.onclick = () => {
+    applyThemeStyle({ floorStyle: b.dataset.floorStyle });
+    showToast(`کف‌پوش به «${b.textContent}» تغییر کرد`);
+  };
+});
+document.querySelectorAll('[data-wall-col]').forEach(b => {
+  b.onclick = () => {
+    const col = b.dataset.wallCol;
+    const pk = document.getElementById('inWallColorCustom');
+    if (pk) pk.value = col;
+    applyThemeStyle({ wallColor: col });
+    showToast('رنگ دیوارها به‌روز شد');
+  };
+});
+document.getElementById('inWallColorCustom')?.addEventListener('input', e => {
+  applyThemeStyle({ wallColor: e.target.value });
+});
+
+// === 1-CLICK DRAW ROOM (4 WALLS + FLOOR ZONE AT ONCE!) ===
+document.getElementById('btnAddRoomBox')?.addEventListener('click', () => {
+  const ch = plan.room.ceilingH || 2.95;
+  const cx = +(plan.room.w + 2.2).toFixed(2);
+  const cy = +(plan.room.h * 0.5).toFixed(2);
+  const rw = 3.6, rh = 3.2;
+  const x1 = +(cx - rw / 2).toFixed(2), x2 = +(cx + rw / 2).toFixed(2);
+  const y1 = +(cy - rh / 2).toFixed(2), y2 = +(cy + rh / 2).toFixed(2);
+  const ts = Date.now().toString(36);
+  plan.walls.push(
+    { id: `w-rm-${ts}-1`, name: 'دیوار اتاق بالا',  x1, y1, x2, y2: y1, thickness: 0.16, height: ch, color: '#f3f1ec' },
+    { id: `w-rm-${ts}-2`, name: 'دیوار اتاق راست',  x1: x2, y1, x2, y2, thickness: 0.16, height: ch, color: '#f3f1ec' },
+    { id: `w-rm-${ts}-3`, name: 'دیوار اتاق پایین', x1, y1: y2, x2, y2, thickness: 0.16, height: ch, color: '#f3f1ec' },
+    { id: `w-rm-${ts}-4`, name: 'دیوار اتاق چپ',    x1, y1, x2: x1, y2: +(y2 - 0.95).toFixed(2), thickness: 0.16, height: ch, color: '#f3f1ec' }
+  );
+  plan.items.push(
+    { id: `zone-rm-${ts}`, type: 'zone-room', name: 'اتاق جدید', x: cx, y: cy, w: rw, h: rh, angle: 0, color: '#eef2f5', stroke: '#64748b', visible: true, locked: false, z: -2 },
+    { id: `door-rm-${ts}`, type: 'door', name: 'درب اتاق جدید', x: x1, y: +(y2 - 0.48).toFixed(2), w: 0.85, h: 0.85, angle: 90, color: '#cbd5e1', stroke: '#64748b', visible: true, locked: false, z: 4 }
+  );
+  commitChange(); syncUI(); editor2D.fitView();
+  if (viewMode === '3d') viewer3D.rebuild(plan);
+  showToast('اتاق آماده (۴ دیوار + درب) اضافه شد');
+});
 
 let currentContextGuideCat = 'rug';
 function updateContextGuidePill() {

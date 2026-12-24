@@ -59,10 +59,21 @@
 
       <!-- Right-Edge Sculpted Black Side Dock for 3D Actions -->
       <div class="wild-side-dock" id="sideDock3D" style="display:none;">
+        <button id="btnToggleWallCut" class="side-btn" title="برش دیوار (نمای داخل اتاق‌ها)"><i data-lucide="layers-2" class="ico-sm"></i></button>
         <button id="btnToggleCeiling" class="side-btn" title="سقف / عکس هوایی"><i data-lucide="lamp-ceiling" class="ico-sm"></i></button>
         <button id="btnShare3D" class="side-btn" title="اشتراک‌گذاری"><i data-lucide="share-2" class="ico-sm"></i></button>
         <div class="side-sep"></div>
         <button id="btnSnapToReal" class="side-btn accent-active" title="خروجی Real این زاویه"><i data-lucide="sparkles" class="ico-sm"></i></button>
+      </div>
+
+      <!-- Homestyler-Style Floating 2D Mini-Map inside 3D Mode (Live Camera Cone + Click-to-Teleport!) -->
+      <div class="minimap-3d" id="miniMap3D" style="display:none;">
+        <div class="mm-head">
+          <span>نقشه راهنما</span>
+          <button type="button" id="btnMiniTo2D" class="mm-switch">۲بعدی</button>
+        </div>
+        <canvas id="miniMapCanvas" width="184" height="136" title="برای رفتن به هر اتاق روی آن کلیک کنید"></canvas>
+        <div class="mm-foot">کلیک روی اتاق = انتقال دوربین</div>
       </div>
 
       <!-- View Options Popover next to right side dock -->
@@ -223,13 +234,35 @@
 
           <!-- TAB 3: SPACE & ARCHITECTURE (Context-Aware — Pure Lucide Icons!) -->
           <section id="tab-arch" class="tab-panel" style="display:none;flex-direction:column;gap:9px;">
-            <div class="pill-row-2">
-              <button id="btnWallToolPanel" class="primary"><i data-lucide="brick-wall" class="ico-xs"></i> رسم دیوار</button>
-              <button id="btnOpenSketchArch"><i data-lucide="pen-tool" class="ico-xs"></i> اسکچ سریع نقشه</button>
+            <div class="pill-row">
+              <button id="btnWallToolPanel" class="primary"><i data-lucide="brick-wall" class="ico-xs"></i> دیوار</button>
+              <button id="btnAddRoomBox"><i data-lucide="layout-grid" class="ico-xs"></i> اتاق آماده</button>
+              <button id="btnOpenSketchArch"><i data-lucide="pen-tool" class="ico-xs"></i> اسکچ</button>
             </div>
             <div class="pill-row-2">
               <button id="btnCadImportArch"><i data-lucide="file-up" class="ico-xs"></i> ورود AutoCAD</button>
               <button id="btnCadExportArch"><i data-lucide="file-down" class="ico-xs"></i> خروجی DXF</button>
+            </div>
+
+            <!-- Homestyler-Inspired Material & Wall Color Customizer -->
+            <div class="card compact-card" id="archStyleCard">
+              <div class="card-title">متریال کف و رنگ دیوار (3D)</div>
+              <div class="style-row">
+                <button type="button" class="style-chip active" data-floor-style="marble">ماربل</button>
+                <button type="button" class="style-chip" data-floor-style="oak">بلوط</button>
+                <button type="button" class="style-chip" data-floor-style="walnut">گردویی</button>
+                <button type="button" class="style-chip" data-floor-style="tile-gray">سرامیک</button>
+                <button type="button" class="style-chip" data-floor-style="concrete">بتن</button>
+              </div>
+              <div class="wall-color-row">
+                <span style="font-size:11px;color:var(--muted);">رنگ دیوار:</span>
+                <button type="button" class="wcol-dot active" data-wall-col="#e6e1d8" style="background:#e6e1d8;" title="کرم سنگی"></button>
+                <button type="button" class="wcol-dot" data-wall-col="#f4f2ed" style="background:#f4f2ed;" title="سفید گرم"></button>
+                <button type="button" class="wcol-dot" data-wall-col="#d9d4c7" style="background:#d9d4c7;" title="بژ شنی"></button>
+                <button type="button" class="wcol-dot" data-wall-col="#d5dce2" style="background:#d5dce2;" title="طوسی روشن"></button>
+                <button type="button" class="wcol-dot" data-wall-col="#d7dfd6" style="background:#d7dfd6;" title="سبز سدری ملایم"></button>
+                <input type="color" id="inWallColorCustom" value="#e6e1d8" title="رنگ دلخواه دیوار" class="wcol-picker" />
+              </div>
             </div>
 
             <div id="archGardenBox" class="card compact-card" style="display:none;">

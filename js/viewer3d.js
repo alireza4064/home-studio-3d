@@ -28,6 +28,7 @@ export class Viewer3D {
     this.cb = callbacks;
     this.initialized = false;
     this.showCeiling = false;
+    this.wallCutMode = 'full'; // 'full' | 'half' (Homestyler architectural cutaway!)
     this.walkMode = false;
     this.selectedId = null;
 
@@ -138,6 +139,7 @@ export class Viewer3D {
         this.controls.update();
       }
       this.renderer.render(this.scene, this.camera);
+      this.cb.onCameraMove?.(this.getCameraPose());
     };
     this._animateFn = animate;
 
@@ -321,6 +323,39 @@ export class Viewer3D {
   }
 
   setCeilingVisible(vis, state) { this.showCeiling = vis; if (state) this.rebuild(state); }
+
+  setWallCutMode(mode, state) {
+    this.wallCutMode = mode === 'half' ? 'half' : 'full';
+    if (state) this.rebuild(state);
+  }
+
+  getCameraPose() {
+    if (!this.initialized || !this.camera) return null;
+    const dir = new THREE.Vector3();
+    this.camera.getWorldDirection(dir);
+    return {
+      x: this.camera.position.x,
+      y: this.camera.position.z,
+      angle: Math.atan2(dir.z, dir.x)
+    };
+  }
+
+  teleportTo(x, y) {
+    if (!this.initialized || !this.camera) return;
+    if (this.walkMode) {
+      this.camera.position.set(x, 1.60, y);
+      this._applyWalkCameraLook();
+    } else {
+      const dx = x - this.controls.target.x;
+      const dz = y - this.controls.target.z;
+      this.controls.target.set(x, 0.9, y);
+      this.camera.position.x += dx;
+      this.camera.position.z += dz;
+      this.controls.update();
+    }
+    this.requestRender(500);
+    this.cb.onCameraMove?.(this.getCameraPose());
+  }
 
   setCameraPreset(preset, state) {
     if (!this.initialized) return;
@@ -570,12 +605,15 @@ export class Viewer3D {
     this._clearGroup();
 
     const rw = state.room.w, rh = state.room.h, ch = state.room.ceilingH || 2.95;
+    const theme = state.theme || {};
+    const wallHex = theme.wallColor || '#e6e1d8';
+    const floorStyle = theme.floorStyle || 'marble';
     const woodTex = this._makeWoodTexture('#b0794d', '#7f4f28');
     const woodDarkTex = this._makeWoodTexture('#784c2b', '#4d2c15');
     const sofaTex = this._makeFabricTexture('#f6f2ea', '#c7bfb0');
     const terraTex = this._makeFabricTexture('#d2623a', '#8c3518');
 
-    const matWall = new THREE.MeshStandardMaterial({ color: 0xe6e1d8, roughness: 0.92, envMapIntensity: 0.22 });
+    const matWall = new THREE.MeshStandardMaterial({ color: wallHex, roughness: 0.92, envMapIntensity: 0.22 });
     const matBaseboard = new THREE.MeshStandardMaterial({ color: 0xc2bab0, roughness: 0.58, envMapIntensity: 0.30 });
     const matWood = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.44, metalness: 0.05, envMapIntensity: 0.55 });
     const matWoodDark = new THREE.MeshStandardMaterial({ map: woodDarkTex, roughness: 0.42, metalness: 0.06, envMapIntensity: 0.55 });
@@ -634,7 +672,29 @@ export class Viewer3D {
         this.sceneGroup.add(floor);
       }
     } else {
-      const floor = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.1, rh), matMarble);
+      // Homestyler-style crisp architectural 3D ground grid around the apartment!
+      const gridSize = Math.max(40, Math.ceil(Math.max(rw, rh) * 3.2));
+      const gridHelper = new THREE.GridHelper(gridSize, gridSize, 0xc3cbd4, 0xd8dee6);
+      gridHelper.position.set(rw / 2 - 2, -0.095, rh / 2);
+      gridHelper.material.transparent = true;
+      gridHelper.material.opacity = 0.55;
+      this.sceneGroup.add(gridHelper);
+
+      let mainFloorMat = matMarble;
+      if (floorStyle === 'oak') {
+        const oakF = this._makeWoodTexture('#cfa87c', '#a37b4f');
+        oakF.repeat.set(Math.max(2, rw * 0.5), Math.max(2, rh * 0.5));
+        mainFloorMat = new THREE.MeshStandardMaterial({ map: oakF, roughness: 0.42, envMapIntensity: 0.45 });
+      } else if (floorStyle === 'walnut') {
+        const walF = this._makeWoodTexture('#8a5e3c', '#5e3c22');
+        walF.repeat.set(Math.max(2, rw * 0.5), Math.max(2, rh * 0.5));
+        mainFloorMat = new THREE.MeshStandardMaterial({ map: walF, roughness: 0.40, envMapIntensity: 0.48 });
+      } else if (floorStyle === 'concrete') {
+        mainFloorMat = new THREE.MeshStandardMaterial({ color: 0xb9bec4, roughness: 0.72, envMapIntensity: 0.30 });
+      } else if (floorStyle === 'tile-gray') {
+        mainFloorMat = new THREE.MeshPhysicalMaterial({ map: this._makeMarbleTexture(), color: 0xbac0c8, roughness: 0.22, clearcoat: 0.4, envMapIntensity: 0.55 });
+      }
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.1, rh), mainFloorMat);
       floor.position.set(rw / 2, -0.05, rh / 2); floor.receiveShadow = true;
       this.sceneGroup.add(floor);
     }
@@ -663,11 +723,13 @@ export class Viewer3D {
       }
     }
 
-    // 2. ALL Walls + Crisp Baseboards (قرنیز)
+    // 2. ALL Walls + Crisp Baseboards (قرنیز) + Homestyler Half-Wall Cutaway Support!
+    const cutH = this.wallCutMode === 'half' && !isGarden ? 1.15 : null;
     for (const wl of (state.walls || [])) {
       const len = Math.hypot(wl.x2 - wl.x1, wl.y2 - wl.y1);
       if (len < 0.05) continue;
-      const wh = wl.height || ch, thick = wl.thickness || 0.16;
+      const wh = cutH ? Math.min(wl.height || ch, cutH) : (wl.height || ch);
+      const thick = wl.thickness || 0.16;
       const ang = -Math.atan2(wl.y2 - wl.y1, wl.x2 - wl.x1);
       const cx = (wl.x1 + wl.x2) / 2, cz = (wl.y1 + wl.y2) / 2;
 
