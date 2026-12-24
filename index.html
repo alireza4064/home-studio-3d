@@ -95,6 +95,19 @@
         <div class="mm-foot">کلیک روی اتاق = انتقال دوربین</div>
       </div>
 
+      <!-- Live Floating 3D Interior Preview inside 2D Mode (Synced to Blue 2D Camera Pin!) -->
+      <div class="minimap-3d mini-3d-in-2d" id="mini3DPreview">
+        <div class="mm-head">
+          <span>دید زنده 3D</span>
+          <div style="display:flex;gap:4px;">
+            <button type="button" id="btnMiniTo3D" class="mm-switch">تمام‌صفحه</button>
+            <button type="button" id="btnToggleMini3D" class="mm-switch mm-min" title="جمع/باز کردن">—</button>
+          </div>
+        </div>
+        <canvas id="mini3DCanvas" width="240" height="164" title="کلیک برای ورود تمام‌صفحه به این زاویه 3D"></canvas>
+        <div class="mm-foot">دوربین آبی روی نقشه را بکشید تا زاویه عوض شود</div>
+      </div>
+
       <!-- View Options Popover next to right side dock -->
       <div class="view-popover" id="viewPopover">
         <label class="pop-row"><span>شبکه ۵ سانتی</span><input type="checkbox" id="chkSnap" checked /></label>

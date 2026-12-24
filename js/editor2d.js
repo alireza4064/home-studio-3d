@@ -1015,9 +1015,11 @@ export class Editor2D {
         this.cameraPin.x = +m.x.toFixed(2);
         this.cameraPin.y = +m.y.toFixed(2);
         this.draw();
+        this.cb.onCameraPinMove?.(this.cameraPin);
       } else if (this.gesture === 'aim-cam' && this.cameraPin) {
         this.cameraPin.angle = Math.atan2(m.y - this.cameraPin.y, m.x - this.cameraPin.x);
         this.draw();
+        this.cb.onCameraPinMove?.(this.cameraPin);
       } else if (this.gesture === 'measure' && this.measurePts) { this.measurePts.x2 = this.snap(m.x); this.measurePts.y2 = this.snap(m.y); this.draw(); }
       else if (this.gesture === 'draw-wall' && this.draftWall) {
         const sp = this.snapPointToAnchors(m.x, m.y);

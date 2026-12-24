@@ -953,6 +953,13 @@ body.dark .minimap-3d {
   .minimap-3d { width: 132px; top: calc(60px + var(--safe-top)); left: 10px; padding: 4px; }
   .mm-foot { display: none; }
 }
+.mini-3d-in-2d { width: 224px; }
+.mini-3d-in-2d.collapsed canvas,
+.mini-3d-in-2d.collapsed .mm-foot { display: none; }
+.mm-min { background: var(--surface-2) !important; color: var(--text) !important; border: 1px solid var(--border) !important; padding: 2px 6px !important; }
+@media (max-width: 880px) {
+  .mini-3d-in-2d { width: 146px; }
+}
 
 /* === MATERIAL & WALL COLOR CUSTOMIZER === */
 .style-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }

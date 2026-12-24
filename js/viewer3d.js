@@ -42,12 +42,15 @@ export class Viewer3D {
 
     this.walkYaw = 0;
     this.walkPitch = -0.05;
+    this._targetYaw = 0;
+    this._targetPitch = -0.05;
     this.walkKeys = { fwd: false, back: false, left: false, right: false, turnL: false, turnR: false };
     this._walkVel = { x: 0, z: 0 };
     this.lightMood = 'day'; // 'day' | 'sunset' | 'night'
     this._lights = null;
     this._lookDrag = null;
     this._tapStart = null;
+    this._lastState = null;
   }
 
   async init() {
@@ -128,7 +131,8 @@ export class Viewer3D {
     this._renderUntil = performance.now() + 800;
     let lastT = performance.now();
     const animate = now => {
-      const anyKey = this.walkKeys.fwd || this.walkKeys.back || this.walkKeys.left || this.walkKeys.right || this.walkKeys.turnL || this.walkKeys.turnR || this._lookDrag || Math.hypot(this._walkVel.x, this._walkVel.z) > 0.02;
+      const yawDiff = Math.abs(this._targetYaw - this.walkYaw) + Math.abs(this._targetPitch - this.walkPitch);
+      const anyKey = this.walkKeys.fwd || this.walkKeys.back || this.walkKeys.left || this.walkKeys.right || this.walkKeys.turnL || this.walkKeys.turnR || this._lookDrag || Math.hypot(this._walkVel.x, this._walkVel.z) > 0.02 || (this.walkMode && yawDiff > 0.001);
       if (!this.isActive || document.hidden || (!anyKey && now > this._renderUntil)) {
         this.animId = null;
         return;
@@ -170,31 +174,66 @@ export class Viewer3D {
 
   _bindInteractions() {
     const dom = this.renderer.domElement;
+    dom.style.cursor = 'grab';
+    dom.addEventListener('contextmenu', e => { if (this.walkMode) e.preventDefault(); });
     dom.addEventListener('pointerdown', e => {
       this._tapStart = { x: e.clientX, y: e.clientY, t: Date.now() };
+      dom.style.cursor = 'grabbing';
       if (this.walkMode) {
         dom.setPointerCapture(e.pointerId);
-        this._lookDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: this.walkYaw, pitch: this.walkPitch };
+        this._lookDrag = {
+          id: e.pointerId,
+          btn: e.button,
+          x: e.clientX,
+          y: e.clientY,
+          yaw: this._targetYaw,
+          pitch: this._targetPitch,
+          camX: this.camera.position.x,
+          camZ: this.camera.position.z
+        };
       }
     });
     dom.addEventListener('pointermove', e => {
       if (this.walkMode && this._lookDrag && this._lookDrag.id === e.pointerId) {
-        // Natural, predictable FPS look: drag right = look right, drag left = look left!
-        this.walkYaw = this._lookDrag.yaw - (e.clientX - this._lookDrag.x) * 0.0042;
-        this.walkPitch = Math.max(-0.85, Math.min(0.85, this._lookDrag.pitch - (e.clientY - this._lookDrag.y) * 0.0036));
-        this._applyWalkCameraLook();
-        this.requestRender(500);
+        const dx = e.clientX - this._lookDrag.x;
+        const dy = e.clientY - this._lookDrag.y;
+        if (this._lookDrag.btn === 2 || e.shiftKey) {
+          // Right-click or Shift+drag smoothly strafes horizontally!
+          const rightX = -Math.cos(this.walkYaw), rightZ = Math.sin(this.walkYaw);
+          const fwdX = Math.sin(this.walkYaw), fwdZ = Math.cos(this.walkYaw);
+          this.camera.position.x = this._lookDrag.camX - rightX * dx * 0.012 + fwdX * dy * 0.012;
+          this.camera.position.z = this._lookDrag.camZ - rightZ * dx * 0.012 + fwdZ * dy * 0.012;
+        } else {
+          // Natural Street-View / Coohom grab-and-drag rotation (consistent with OrbitControls!)
+          this._targetYaw = this._lookDrag.yaw + dx * 0.0038;
+          this._targetPitch = Math.max(-0.82, Math.min(0.82, this._lookDrag.pitch + dy * 0.0032));
+        }
+        this.requestRender(650);
       }
     });
-    dom.addEventListener('pointerup', e => {
+    const endDrag = e => {
+      dom.style.cursor = 'grab';
       if (this._lookDrag && this._lookDrag.id === e.pointerId) this._lookDrag = null;
-      if (this._tapStart) {
+      if (this._tapStart && e.type === 'pointerup') {
         if (Math.hypot(e.clientX - this._tapStart.x, e.clientY - this._tapStart.y) < 10 && Date.now() - this._tapStart.t < 350) {
           this._raycastSelect(e.clientX, e.clientY);
         }
-        this._tapStart = null;
       }
-    });
+      this._tapStart = null;
+    };
+    dom.addEventListener('pointerup', endDrag);
+    dom.addEventListener('pointercancel', endDrag);
+    dom.addEventListener('lostpointercapture', endDrag);
+    // Mouse wheel in Walk Mode walks smoothly forward/backward (like Coohom & Matterport!)
+    dom.addEventListener('wheel', e => {
+      if (!this.walkMode) return;
+      e.preventDefault();
+      const step = (e.deltaY < 0 ? 1 : -1) * 0.55;
+      this.camera.position.x += Math.sin(this.walkYaw) * step;
+      this.camera.position.z += Math.cos(this.walkYaw) * step;
+      this._applyWalkCameraLook();
+      this.requestRender(500);
+    }, { passive: false });
     // Layout-independent physical key codes (e.code): works identically on Persian (ص ث ق ف) AND English (W A S D) keyboards!
     window.addEventListener('keydown', e => {
       if (!this.isActive || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
@@ -296,6 +335,8 @@ export class Viewer3D {
         }
         this.walkPitch = -0.04;
       }
+      this._targetYaw = this.walkYaw;
+      this._targetPitch = this.walkPitch;
       this._applyWalkCameraLook();
       this.requestRender(600);
     }
@@ -314,9 +355,13 @@ export class Viewer3D {
   }
 
   _stepWalk(dt) {
-    // Smooth FPS character turning (Q/E) & eased movement inertia!
-    if (this.walkKeys.turnL) this.walkYaw += 1.9 * dt;
-    if (this.walkKeys.turnR) this.walkYaw -= 1.9 * dt;
+    // Smooth FPS character turning (Q/E + silky mouse-drag easing) & eased movement inertia!
+    if (this.walkKeys.turnL) this._targetYaw += 1.9 * dt;
+    if (this.walkKeys.turnR) this._targetYaw -= 1.9 * dt;
+
+    const rotEase = Math.min(1, dt * 16);
+    this.walkYaw += (this._targetYaw - this.walkYaw) * rotEase;
+    this.walkPitch += (this._targetPitch - this.walkPitch) * rotEase;
 
     const maxSpeed = 3.2;
     const fwdX = Math.sin(this.walkYaw), fwdZ = Math.cos(this.walkYaw);
@@ -337,6 +382,52 @@ export class Viewer3D {
     this.camera.position.z += this._walkVel.z * dt;
     this.camera.position.y = 1.58;
     this._applyWalkCameraLook();
+  }
+
+  // Render a crisp live 3D interior preview from the 2D Camera Pin onto a small preview <canvas>!
+  async renderPoseToCanvas(pose, targetCanvas, state, forceRebuild = false) {
+    if (!targetCanvas || !pose) return;
+    if (!this.initialized) {
+      const ok = await this.init();
+      if (!ok) return;
+      forceRebuild = true;
+    }
+    const prevCeil = this.showCeiling;
+    if (forceRebuild || !this._lastState || this._lastState !== state) {
+      this._lastState = state;
+      this.showCeiling = true;
+      this.rebuild(state);
+      this.showCeiling = prevCeil;
+    }
+    const prevW = this.renderer.domElement.width / this.renderer.getPixelRatio();
+    const prevH = this.renderer.domElement.height / this.renderer.getPixelRatio();
+    const prevPos = this.camera.position.clone();
+    const prevQuat = this.camera.quaternion.clone();
+    const prevAspect = this.camera.aspect;
+    const hadRing = !!this.selRing;
+    if (this.selRing) this.selRing.visible = false;
+
+    const pw = targetCanvas.width || 240, ph = targetCanvas.height || 160;
+    this.renderer.setSize(pw, ph, false);
+    this.camera.aspect = pw / ph;
+    this.camera.updateProjectionMatrix();
+
+    const yaw = Math.PI / 2 - (pose.angle || 0);
+    this.camera.position.set(pose.x, 1.55, pose.y);
+    this.camera.lookAt(pose.x + Math.sin(yaw) * 3, 1.45, pose.y + Math.cos(yaw) * 3);
+    this.renderer.render(this.scene, this.camera);
+
+    const ctx = targetCanvas.getContext('2d');
+    ctx.clearRect(0, 0, pw, ph);
+    ctx.drawImage(this.renderer.domElement, 0, 0, pw, ph);
+
+    // Restore main renderer size & camera cleanly
+    if (prevW > 2 && prevH > 2) this.renderer.setSize(prevW, prevH, false);
+    this.camera.aspect = prevAspect;
+    this.camera.updateProjectionMatrix();
+    this.camera.position.copy(prevPos);
+    this.camera.quaternion.copy(prevQuat);
+    if (hadRing && this.selRing) this.selRing.visible = true;
   }
 
   setLightingMood(mood) {

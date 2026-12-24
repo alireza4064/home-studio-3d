@@ -38,11 +38,12 @@ const container3D = document.getElementById('viewer3dContainer');
 const editor2D = new Editor2D(canvas2D, {
   getState: () => plan,
   onSelect: sel => { syncUI(); },
-  onChange: () => { syncRugStats(); syncEditorPanel(); },
-  onCommit: () => { commitChange(); },
+  onChange: () => { syncRugStats(); syncEditorPanel(); scheduleMini3DPreview(true); },
+  onCommit: () => { commitChange(); scheduleMini3DPreview(true); },
   onZoomChange: z => { const zl = document.getElementById('zoomLabel'); if (zl) zl.textContent = `${Math.round(z * 100)}%`; },
   onToast: showToast,
-  onOpen3DFromPin: pose => { open3DAtPin(pose); }
+  onOpen3DFromPin: pose => { open3DAtPin(pose); },
+  onCameraPinMove: () => { scheduleMini3DPreview(false); }
 });
 
 const viewer3D = new Viewer3D(container3D, {
@@ -97,6 +98,8 @@ function loadPlanIntoWorkspace(newPlan) {
   if (viewMode === '3d') {
     viewer3D.rebuild(plan);
     viewer3D.setCameraPreset('orbit', plan);
+  } else {
+    scheduleMini3DPreview(true);
   }
 }
 
@@ -111,6 +114,8 @@ async function setViewMode(m) {
   if (vDock) vDock.style.display = m === '3d' ? 'flex' : 'none';
   const mm3d = document.getElementById('miniMap3D');
   if (mm3d) mm3d.style.display = m === '3d' ? 'flex' : 'none';
+  const mini3d = document.getElementById('mini3DPreview');
+  if (mini3d) mini3d.style.display = m === '2d' ? 'flex' : 'none';
   const jumpPinBtn = document.getElementById('btnJump3DFromPin');
   if (jumpPinBtn) jumpPinBtn.style.display = m === '2d' ? 'inline-flex' : 'none';
   container3D.classList.toggle('active', m === '3d');
@@ -137,6 +142,7 @@ async function setViewMode(m) {
     setWalkUI(false);
     editor2D.resize();
     syncEditorPanel();
+    scheduleMini3DPreview(true);
   }
 }
 
@@ -1403,6 +1409,34 @@ document.getElementById('ioJsonOut')?.addEventListener('click', () => { closeIO(
 document.getElementById('ioJsonIn')?.addEventListener('click', () => { closeIO(); document.getElementById('btnLoadJson')?.click(); });
 
 document.getElementById('btnJump3DFromPin')?.addEventListener('click', () => open3DAtPin(editor2D.cameraPin));
+document.getElementById('btnMiniTo3D')?.addEventListener('click', () => open3DAtPin(editor2D.cameraPin));
+document.getElementById('mini3DCanvas')?.addEventListener('click', () => open3DAtPin(editor2D.cameraPin));
+document.getElementById('btnToggleMini3D')?.addEventListener('click', e => {
+  const box = document.getElementById('mini3DPreview');
+  if (!box) return;
+  const col = box.classList.toggle('collapsed');
+  e.currentTarget.textContent = col ? '+' : '—';
+  if (!col) scheduleMini3DPreview(true);
+});
+
+// Live throttled 3D interior preview inside 2D mode!
+let mini3DTimer = null;
+let mini3DNeedsRebuild = true;
+function scheduleMini3DPreview(rebuild = false) {
+  if (rebuild) mini3DNeedsRebuild = true;
+  if (viewMode !== '2d') return;
+  const box = document.getElementById('mini3DPreview');
+  const cv = document.getElementById('mini3DCanvas');
+  if (!box || !cv || box.classList.contains('collapsed')) return;
+  if (mini3DTimer) return;
+  mini3DTimer = setTimeout(async () => {
+    mini3DTimer = null;
+    if (viewMode !== '2d') return;
+    const doRebuild = mini3DNeedsRebuild;
+    mini3DNeedsRebuild = false;
+    await viewer3D.renderPoseToCanvas(editor2D.cameraPin, cv, plan, doRebuild);
+  }, 90);
+}
 
 document.querySelectorAll('[data-mood]').forEach(btn => {
   btn.onclick = () => {
