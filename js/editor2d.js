@@ -17,6 +17,9 @@ export class Editor2D {
     this.tool = 'select'; // 'select' | 'wall' | 'measure'
     this.measurePts = null;
     this.draftWall = null;
+    // Coohom-style Interactive 2D Camera Pin & FOV Cone (drag to place & aim 3D interior view!)
+    this.cameraPin = { x: 2.5, y: 3.0, angle: Math.PI / 2 };
+    this._lastCamTap = 0;
 
     this.activePointers = new Map();
     this.gesture = null;
@@ -38,6 +41,12 @@ export class Editor2D {
   }
 
   setSelected(sel) { this.selected = sel; this.draw(); }
+
+  setCameraPin(pose) {
+    if (!pose || !Number.isFinite(pose.x) || !Number.isFinite(pose.y)) return;
+    this.cameraPin = { x: pose.x, y: pose.y, angle: Number.isFinite(pose.angle) ? pose.angle : this.cameraPin.angle };
+    this.draw();
+  }
 
   setZoom(z) {
     this.zoom = Math.max(0.4, Math.min(3.0, +z.toFixed(2)));
@@ -217,6 +226,50 @@ export class Editor2D {
       }
     }
     if (this.measurePts) this._drawRuler(this.measurePts, lay);
+    if (!exportWhite && this.cameraPin) this._drawCameraPin(lay);
+  }
+
+  _drawCameraPin(lay) {
+    const ctx = this.ctx;
+    const cp = this.m2px(this.cameraPin.x, this.cameraPin.y, lay);
+    const ang = this.cameraPin.angle || 0;
+    const coneR = 54;
+    ctx.save();
+    ctx.translate(cp.x, cp.y);
+    ctx.rotate(ang);
+    // Translucent Coohom-style 3D viewing cone
+    const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, coneR);
+    grad.addColorStop(0, 'rgba(14, 165, 233, 0.36)');
+    grad.addColorStop(1, 'rgba(14, 165, 233, 0.04)');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, coneR, -0.46, 0.46); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(14, 165, 233, 0.55)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(-0.46) * coneR, Math.sin(-0.46) * coneR);
+    ctx.moveTo(0, 0); ctx.lineTo(Math.cos(0.46) * coneR, Math.sin(0.46) * coneR); ctx.stroke();
+    // Draggable aim handle at front of cone
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(coneR * 0.86, 0, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Camera eye center dot
+    ctx.shadowColor = 'rgba(14, 165, 233, 0.45)'; ctx.shadowBlur = 8;
+    ctx.fillStyle = '#0284c7'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.shadowColor = 'transparent';
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 7.5px Tahoma, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.rotate(-ang);
+    ctx.fillText('3D', 0, 0.5);
+    ctx.restore();
+  }
+
+  _hitCameraPin(px, py, lay) {
+    if (!this.cameraPin) return null;
+    const cp = this.m2px(this.cameraPin.x, this.cameraPin.y, lay);
+    const ang = this.cameraPin.angle || 0;
+    const tipX = cp.x + Math.cos(ang) * 46.5;
+    const tipY = cp.y + Math.sin(ang) * 46.5;
+    if (Math.hypot(px - tipX, py - tipY) <= 16) return 'aim';
+    if (Math.hypot(px - cp.x, py - cp.y) <= 18) return 'body';
+    return null;
   }
 
   _drawMarbleFloor(x, y, w, h, s, isDark) {
@@ -908,6 +961,23 @@ export class Editor2D {
       }
       const we = this._hitWallEndpoint(p.x, p.y, lay);
       if (we) { this.gesture = we.end === 'p1' ? 'drag-wall-p1' : 'drag-wall-p2'; this.origObj = { ...we.wall }; c.classList.add('dragging'); return; }
+      const camHit = this._hitCameraPin(p.x, p.y, lay);
+      if (camHit) {
+        if (camHit === 'body') {
+          const now = Date.now();
+          if (now - this._lastCamTap < 360) {
+            this._lastCamTap = 0;
+            this.cb.onOpen3DFromPin?.(this.cameraPin);
+            return;
+          }
+          this._lastCamTap = now;
+          this.gesture = 'drag-cam';
+        } else {
+          this.gesture = 'aim-cam';
+        }
+        c.classList.add('dragging');
+        return;
+      }
       if (this._hitItemResize(p.x, p.y, lay)) { const sel = this.cb.getState().items.find(i => i.id === this.selected.id); this.gesture = 'resize-item'; this.origObj = { ...sel }; c.classList.add('dragging'); return; }
       const hw = this._hitWallSegment(m.x, m.y);
       if (hw) { this.selected = { kind: 'wall', id: hw.id }; this.gesture = 'drag-wall'; this.dragStartM = m; this.origObj = { ...hw }; c.classList.add('dragging'); this.cb.onSelect?.(this.selected); this.draw(); return; }
@@ -941,7 +1011,14 @@ export class Editor2D {
         this.cb.onZoomChange?.(this.zoom); this.draw(); return;
       }
       const lay = this.computeLayout(), m = this.px2m(p.x, p.y, lay), st = this.cb.getState();
-      if (this.gesture === 'measure' && this.measurePts) { this.measurePts.x2 = this.snap(m.x); this.measurePts.y2 = this.snap(m.y); this.draw(); }
+      if (this.gesture === 'drag-cam' && this.cameraPin) {
+        this.cameraPin.x = +m.x.toFixed(2);
+        this.cameraPin.y = +m.y.toFixed(2);
+        this.draw();
+      } else if (this.gesture === 'aim-cam' && this.cameraPin) {
+        this.cameraPin.angle = Math.atan2(m.y - this.cameraPin.y, m.x - this.cameraPin.x);
+        this.draw();
+      } else if (this.gesture === 'measure' && this.measurePts) { this.measurePts.x2 = this.snap(m.x); this.measurePts.y2 = this.snap(m.y); this.draw(); }
       else if (this.gesture === 'draw-wall' && this.draftWall) {
         const sp = this.snapPointToAnchors(m.x, m.y);
         if (Math.abs(sp.x - this.draftWall.x1) < 0.18) sp.x = this.draftWall.x1;

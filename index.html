@@ -26,6 +26,20 @@
           <button id="mode3D" class="mode-btn">3D</button>
         </div>
         <button id="btnOpenProjects" class="proj-name-btn" title="پروژه‌های من"><span id="projNameText">پذیرایی ۵×۱۱</span><i data-lucide="chevron-down" class="ico-xs proj-caret"></i></button>
+        <div class="io-menu-wrap">
+          <button id="btnQuickIO" class="proj-name-btn io-trigger-btn" title="آپلود و دانلود فایل‌ها (AutoCAD / PNG / JSON)"><i data-lucide="arrow-up-down" class="ico-xs"></i><span>فایل</span></button>
+          <div class="io-popover" id="ioPopover">
+            <div class="io-sec-lbl">AutoCAD (.DXF)</div>
+            <button type="button" class="io-item" id="ioCadIn"><i data-lucide="file-up" class="ico-xs"></i> ورود نقشه AutoCAD (.DXF)</button>
+            <button type="button" class="io-item" id="ioCadOut"><i data-lucide="file-down" class="ico-xs"></i> دانلود خروجی AutoCAD (.DXF)</button>
+            <div class="io-sec-lbl">عکس و پروژه</div>
+            <button type="button" class="io-item" id="ioPng2D"><i data-lucide="image" class="ico-xs"></i> دانلود عکس ۲بعدی (PNG)</button>
+            <button type="button" class="io-item" id="ioPng3D"><i data-lucide="camera" class="ico-xs"></i> دانلود عکس ۳بعدی (PNG)</button>
+            <button type="button" class="io-item" id="ioJsonOut"><i data-lucide="download" class="ico-xs"></i> ذخیره فایل پروژه (.JSON)</button>
+            <button type="button" class="io-item" id="ioJsonIn"><i data-lucide="upload" class="ico-xs"></i> آپلود فایل پروژه (.JSON)</button>
+          </div>
+        </div>
+        <button id="btnJump3DFromPin" class="proj-name-btn cam-jump-btn" title="دید ۳بعدی مستقیم از موقعیت دوربین آبی روی نقشه ۲بعدی"><i data-lucide="video" class="ico-xs"></i><span>دید از دوربین</span></button>
       </div>
 
       <!-- Top-Right Vertical Obsidian Capsule (Profile Avatar + White Real AI Trigger — WILD OS Signature!) -->
@@ -51,10 +65,15 @@
       <!-- Dedicated Left-Edge 3D View / Camera Category Side Dock -->
       <div class="wild-view-dock" id="viewDock3D" style="display:none;">
         <div class="vdock-label">نما</div>
-        <button id="btnWalkMode" class="side-btn" title="حالت قدم زدن"><i data-lucide="footprints" class="ico-sm"></i></button>
+        <button id="btnWalkMode" class="side-btn" title="حالت قدم زدن (کاراکتر)"><i data-lucide="footprints" class="ico-sm"></i></button>
         <button data-cam="eye-dining" class="side-btn active" title="نمای چشم ناظر"><i data-lucide="eye" class="ico-sm"></i></button>
         <button data-cam="orbit" class="side-btn" title="نمای آزاد ۳۶۰°"><i data-lucide="globe" class="ico-sm"></i></button>
         <button data-cam="top" class="side-btn" title="نمای بالا"><i data-lucide="arrow-down-to-dot" class="ico-sm"></i></button>
+        <div class="side-sep"></div>
+        <div class="vdock-label">نور</div>
+        <button data-mood="day" class="side-btn active" title="نور روز روشن"><i data-lucide="sun" class="ico-sm"></i></button>
+        <button data-mood="sunset" class="side-btn" title="غروب طلایی"><i data-lucide="sunset" class="ico-sm"></i></button>
+        <button data-mood="night" class="side-btn" title="شب دنج و گرم"><i data-lucide="moon" class="ico-sm"></i></button>
       </div>
 
       <!-- Right-Edge Sculpted Black Side Dock for 3D Actions -->

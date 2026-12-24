@@ -42,7 +42,10 @@ export class Viewer3D {
 
     this.walkYaw = 0;
     this.walkPitch = -0.05;
-    this.walkKeys = { fwd: false, back: false, left: false, right: false };
+    this.walkKeys = { fwd: false, back: false, left: false, right: false, turnL: false, turnR: false };
+    this._walkVel = { x: 0, z: 0 };
+    this.lightMood = 'day'; // 'day' | 'sunset' | 'night'
+    this._lights = null;
     this._lookDrag = null;
     this._tapStart = null;
   }
@@ -113,6 +116,7 @@ export class Viewer3D {
     const warmInterior = new THREE.PointLight(0xffdfb0, 0.35, 16);
     warmInterior.position.set(2.5, 2.7, 8.2);
     this.scene.add(warmInterior);
+    this._lights = { hemi, sun, bounce, warmInterior };
 
     this.sceneGroup = new THREE.Group();
     this.scene.add(this.sceneGroup);
@@ -124,7 +128,7 @@ export class Viewer3D {
     this._renderUntil = performance.now() + 800;
     let lastT = performance.now();
     const animate = now => {
-      const anyKey = this.walkKeys.fwd || this.walkKeys.back || this.walkKeys.left || this.walkKeys.right || this._lookDrag;
+      const anyKey = this.walkKeys.fwd || this.walkKeys.back || this.walkKeys.left || this.walkKeys.right || this.walkKeys.turnL || this.walkKeys.turnR || this._lookDrag || Math.hypot(this._walkVel.x, this._walkVel.z) > 0.02;
       if (!this.isActive || document.hidden || (!anyKey && now > this._renderUntil)) {
         this.animId = null;
         return;
@@ -175,8 +179,9 @@ export class Viewer3D {
     });
     dom.addEventListener('pointermove', e => {
       if (this.walkMode && this._lookDrag && this._lookDrag.id === e.pointerId) {
-        this.walkYaw = this._lookDrag.yaw + (e.clientX - this._lookDrag.x) * 0.006;
-        this.walkPitch = Math.max(-0.72, Math.min(0.72, this._lookDrag.pitch + (e.clientY - this._lookDrag.y) * 0.005));
+        // Natural, predictable FPS look: drag right = look right, drag left = look left!
+        this.walkYaw = this._lookDrag.yaw - (e.clientX - this._lookDrag.x) * 0.0042;
+        this.walkPitch = Math.max(-0.85, Math.min(0.85, this._lookDrag.pitch - (e.clientY - this._lookDrag.y) * 0.0036));
         this._applyWalkCameraLook();
         this.requestRender(500);
       }
@@ -190,22 +195,28 @@ export class Viewer3D {
         this._tapStart = null;
       }
     });
+    // Layout-independent physical key codes (e.code): works identically on Persian (ص ث ق ف) AND English (W A S D) keyboards!
     window.addEventListener('keydown', e => {
       if (!this.isActive || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
-      const k = e.key;
-      if (k === 'w' || k === 'W' || k === 'ArrowUp')    { if (k.startsWith('Arrow')) e.preventDefault(); this.walkKeys.fwd = true; this.requestRender(1200); }
-      if (k === 's' || k === 'S' || k === 'ArrowDown')  { if (k.startsWith('Arrow')) e.preventDefault(); this.walkKeys.back = true; this.requestRender(1200); }
-      if (k === 'a' || k === 'A' || k === 'ArrowLeft')  { if (k.startsWith('Arrow')) e.preventDefault(); this.walkKeys.left = true; this.requestRender(1200); }
-      if (k === 'd' || k === 'D' || k === 'ArrowRight') { if (k.startsWith('Arrow')) e.preventDefault(); this.walkKeys.right = true; this.requestRender(1200); }
-      if (this.walkMode && (k === 'q' || k === 'Q')) { this.walkYaw += 0.14; this._applyWalkCameraLook(); this.requestRender(400); }
-      if (this.walkMode && (k === 'e' || k === 'E')) { this.walkYaw -= 0.14; this._applyWalkCameraLook(); this.requestRender(400); }
+      const c = e.code;
+      if (c === 'KeyW' || c === 'ArrowUp')    { if (c.startsWith('Arrow')) e.preventDefault(); this.walkKeys.fwd = true; this.requestRender(1400); }
+      if (c === 'KeyS' || c === 'ArrowDown')  { if (c.startsWith('Arrow')) e.preventDefault(); this.walkKeys.back = true; this.requestRender(1400); }
+      if (c === 'KeyA' || c === 'ArrowLeft')  { if (c.startsWith('Arrow')) e.preventDefault(); this.walkKeys.left = true; this.requestRender(1400); }
+      if (c === 'KeyD' || c === 'ArrowRight') { if (c.startsWith('Arrow')) e.preventDefault(); this.walkKeys.right = true; this.requestRender(1400); }
+      if (c === 'KeyQ') { this.walkKeys.turnL = true; this.requestRender(1400); }
+      if (c === 'KeyE') { this.walkKeys.turnR = true; this.requestRender(1400); }
     });
     window.addEventListener('keyup', e => {
-      const k = e.key;
-      if (k === 'w' || k === 'W' || k === 'ArrowUp') this.walkKeys.fwd = false;
-      if (k === 's' || k === 'S' || k === 'ArrowDown') this.walkKeys.back = false;
-      if (k === 'a' || k === 'A' || k === 'ArrowLeft') this.walkKeys.left = false;
-      if (k === 'd' || k === 'D' || k === 'ArrowRight') this.walkKeys.right = false;
+      const c = e.code;
+      if (c === 'KeyW' || c === 'ArrowUp') this.walkKeys.fwd = false;
+      if (c === 'KeyS' || c === 'ArrowDown') this.walkKeys.back = false;
+      if (c === 'KeyA' || c === 'ArrowLeft') this.walkKeys.left = false;
+      if (c === 'KeyD' || c === 'ArrowRight') this.walkKeys.right = false;
+      if (c === 'KeyQ') this.walkKeys.turnL = false;
+      if (c === 'KeyE') this.walkKeys.turnR = false;
+    });
+    window.addEventListener('blur', () => {
+      this.walkKeys = { fwd: false, back: false, left: false, right: false, turnL: false, turnR: false };
     });
   }
 
@@ -256,21 +267,42 @@ export class Viewer3D {
     this.sceneGroup.add(this.selRing);
   }
 
-  setWalkMode(enabled, state) {
+  setWalkMode(enabled, state, customPose = null) {
     this.walkMode = enabled;
+    this._walkVel = { x: 0, z: 0 };
     if (!this.initialized) return;
     this.controls.enabled = !enabled;
-    if (enabled && state) {
-      this.camera.position.set(state.room.w * 0.5, 1.60, 2.2);
-      this.walkYaw = 0; this.walkPitch = -0.05;
+    if (enabled) {
+      if (customPose) {
+        this.camera.position.set(customPose.x, 1.58, customPose.y);
+        // Convert 2D atan2(dz, dx) angle to Three.js walkYaw = atan2(dx, dz)
+        this.walkYaw = Math.PI / 2 - customPose.angle;
+        this.walkPitch = -0.04;
+      } else {
+        // Keep current viewing direction & position if already inside, otherwise step cleanly to center!
+        const dir = new THREE.Vector3();
+        this.camera.getWorldDirection(dir);
+        const curX = this.camera.position.x, curZ = this.camera.position.z;
+        const rw = state?.room?.w || 5, rh = state?.room?.h || 11;
+        const inside = curX >= -14 && curX <= rw + 5 && curZ >= -3 && curZ <= rh + 4 && this.camera.position.y < 3.6;
+        if (!inside) {
+          this.camera.position.set(rw * 0.5, 1.58, Math.min(2.4, rh * 0.25));
+          this.walkYaw = 0;
+        } else {
+          this.camera.position.y = 1.58;
+          this.walkYaw = Math.atan2(dir.x, dir.z);
+        }
+        this.walkPitch = -0.04;
+      }
       this._applyWalkCameraLook();
+      this.requestRender(600);
     }
   }
 
   setWalkInput(dir, active) {
     if (dir in this.walkKeys) {
       this.walkKeys[dir] = active;
-      if (active) this.requestRender(1200);
+      if (active) this.requestRender(1400);
     }
   }
 
@@ -280,15 +312,55 @@ export class Viewer3D {
   }
 
   _stepWalk(dt) {
-    const speed = 3.4 * dt;
-    const fwd = new THREE.Vector3(Math.sin(this.walkYaw), 0, Math.cos(this.walkYaw));
-    const right = new THREE.Vector3(-Math.cos(this.walkYaw), 0, Math.sin(this.walkYaw));
-    if (this.walkKeys.fwd) this.camera.position.addScaledVector(fwd, speed);
-    if (this.walkKeys.back) this.camera.position.addScaledVector(fwd, -speed);
-    if (this.walkKeys.right) this.camera.position.addScaledVector(right, speed);
-    if (this.walkKeys.left) this.camera.position.addScaledVector(right, -speed);
-    this.camera.position.y = 1.60;
+    // Smooth FPS character turning (Q/E) & eased movement inertia!
+    if (this.walkKeys.turnL) this.walkYaw += 1.9 * dt;
+    if (this.walkKeys.turnR) this.walkYaw -= 1.9 * dt;
+
+    const maxSpeed = 3.2;
+    const fwdX = Math.sin(this.walkYaw), fwdZ = Math.cos(this.walkYaw);
+    const rightX = -Math.cos(this.walkYaw), rightZ = Math.sin(this.walkYaw);
+
+    let inF = (this.walkKeys.fwd ? 1 : 0) - (this.walkKeys.back ? 1 : 0);
+    let inR = (this.walkKeys.right ? 1 : 0) - (this.walkKeys.left ? 1 : 0);
+    const mag = Math.hypot(inF, inR);
+    if (mag > 1) { inF /= mag; inR /= mag; }
+
+    const targetVx = (fwdX * inF + rightX * inR) * maxSpeed;
+    const targetVz = (fwdZ * inF + rightZ * inR) * maxSpeed;
+    const ease = Math.min(1, dt * 11);
+    this._walkVel.x += (targetVx - this._walkVel.x) * ease;
+    this._walkVel.z += (targetVz - this._walkVel.z) * ease;
+
+    this.camera.position.x += this._walkVel.x * dt;
+    this.camera.position.z += this._walkVel.z * dt;
+    this.camera.position.y = 1.58;
     this._applyWalkCameraLook();
+  }
+
+  setLightingMood(mood) {
+    this.lightMood = mood || 'day';
+    if (!this.initialized || !this._lights) return;
+    const { hemi, sun, bounce, warmInterior } = this._lights;
+    if (mood === 'sunset') {
+      hemi.color.setHex(0xffd7b0); hemi.groundColor.setHex(0x6e5b4e); hemi.intensity = 0.45;
+      sun.color.setHex(0xff9e57); sun.intensity = 1.25; sun.position.set(16, 4.5, 5);
+      bounce.color.setHex(0xc9b3d9); bounce.intensity = 0.22;
+      warmInterior.color.setHex(0xffcc88); warmInterior.intensity = 0.65;
+      this.renderer.toneMappingExposure = 0.90;
+    } else if (mood === 'night') {
+      hemi.color.setHex(0x6e85ad); hemi.groundColor.setHex(0x282d38); hemi.intensity = 0.26;
+      sun.color.setHex(0x88a8dc); sun.intensity = 0.22; sun.position.set(10, 12, 3);
+      bounce.color.setHex(0x4b638a); bounce.intensity = 0.14;
+      warmInterior.color.setHex(0xffcf87); warmInterior.intensity = 1.45;
+      this.renderer.toneMappingExposure = 0.96;
+    } else {
+      hemi.color.setHex(0xfff6e8); hemi.groundColor.setHex(0x8f867b); hemi.intensity = 0.52;
+      sun.color.setHex(0xffecc8); sun.intensity = 1.05; sun.position.set(13, 12, 3);
+      bounce.color.setHex(0xd8e6f8); bounce.intensity = 0.24;
+      warmInterior.color.setHex(0xffdfb0); warmInterior.intensity = 0.35;
+      this.renderer.toneMappingExposure = 0.88;
+    }
+    this.requestRender(600);
   }
 
   _stepOrbitKeyboard(dt) {

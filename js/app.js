@@ -41,7 +41,8 @@ const editor2D = new Editor2D(canvas2D, {
   onChange: () => { syncRugStats(); syncEditorPanel(); },
   onCommit: () => { commitChange(); },
   onZoomChange: z => { const zl = document.getElementById('zoomLabel'); if (zl) zl.textContent = `${Math.round(z * 100)}%`; },
-  onToast: showToast
+  onToast: showToast,
+  onOpen3DFromPin: pose => { open3DAtPin(pose); }
 });
 
 const viewer3D = new Viewer3D(container3D, {
@@ -110,6 +111,8 @@ async function setViewMode(m) {
   if (vDock) vDock.style.display = m === '3d' ? 'flex' : 'none';
   const mm3d = document.getElementById('miniMap3D');
   if (mm3d) mm3d.style.display = m === '3d' ? 'flex' : 'none';
+  const jumpPinBtn = document.getElementById('btnJump3DFromPin');
+  if (jumpPinBtn) jumpPinBtn.style.display = m === '2d' ? 'inline-flex' : 'none';
   container3D.classList.toggle('active', m === '3d');
   canvas2D.style.display = m === '2d' ? 'block' : 'none';
 
@@ -128,6 +131,8 @@ async function setViewMode(m) {
     viewer3D.setCameraPreset(plan.spaceType === 'garden' ? 'orbit' : 'eye-dining', plan);
     syncEditorPanel();
   } else {
+    const lastPose = viewer3D.getCameraPose();
+    if (lastPose) editor2D.setCameraPin(lastPose);
     viewer3D.setActive(false);
     setWalkUI(false);
     editor2D.resize();
@@ -135,8 +140,15 @@ async function setViewMode(m) {
   }
 }
 
-function setWalkUI(on) {
-  viewer3D.setWalkMode(on, plan);
+async function open3DAtPin(pose) {
+  const target = pose || editor2D.cameraPin;
+  if (viewMode !== '3d') await setViewMode('3d');
+  setWalkUI(true, target);
+  showToast('دید اول‌شخص از موقعیت دوربین فعال شد');
+}
+
+function setWalkUI(on, customPose = null) {
+  viewer3D.setWalkMode(on, plan, customPose);
   document.getElementById('btnWalkMode').classList.toggle('active', on);
   document.getElementById('walkPad').classList.toggle('active', on);
   document.getElementById('walkHint').classList.toggle('active', on);
@@ -1371,6 +1383,35 @@ document.getElementById('btnAddRoomBox')?.addEventListener('click', () => {
   commitChange(); syncUI(); editor2D.fitView();
   if (viewMode === '3d') viewer3D.rebuild(plan);
   showToast('اتاق آماده (۴ دیوار + درب) اضافه شد');
+});
+
+// === 1-CLICK TOP BAR UPLOAD / DOWNLOAD MENU, 2D CAMERA JUMP & COOHOM LIGHTING MOODS ===
+const ioPop = document.getElementById('ioPopover');
+document.getElementById('btnQuickIO')?.addEventListener('click', e => {
+  e.stopPropagation();
+  ioPop?.classList.toggle('open');
+});
+document.addEventListener('click', e => {
+  if (ioPop && !ioPop.contains(e.target) && !e.target.closest('#btnQuickIO')) ioPop.classList.remove('open');
+});
+const closeIO = () => ioPop?.classList.remove('open');
+document.getElementById('ioCadIn')?.addEventListener('click', () => { closeIO(); openCadImportModal(); });
+document.getElementById('ioCadOut')?.addEventListener('click', () => { closeIO(); handleExportDXF(); });
+document.getElementById('ioPng2D')?.addEventListener('click', () => { closeIO(); document.getElementById('btnExportPng')?.click(); });
+document.getElementById('ioPng3D')?.addEventListener('click', () => { closeIO(); document.getElementById('btnExport3dPng')?.click(); });
+document.getElementById('ioJsonOut')?.addEventListener('click', () => { closeIO(); document.getElementById('btnSaveJson')?.click(); });
+document.getElementById('ioJsonIn')?.addEventListener('click', () => { closeIO(); document.getElementById('btnLoadJson')?.click(); });
+
+document.getElementById('btnJump3DFromPin')?.addEventListener('click', () => open3DAtPin(editor2D.cameraPin));
+
+document.querySelectorAll('[data-mood]').forEach(btn => {
+  btn.onclick = () => {
+    const mood = btn.dataset.mood;
+    document.querySelectorAll('[data-mood]').forEach(b => b.classList.toggle('active', b === btn));
+    viewer3D.setLightingMood(mood);
+    const names = { day: 'نور روز روشن', sunset: 'غروب طلایی', night: 'شب دنج و گرم' };
+    showToast(`حالت نورپردازی: ${names[mood] || mood}`);
+  };
 });
 
 let currentContextGuideCat = 'rug';
