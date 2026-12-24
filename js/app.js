@@ -1569,6 +1569,13 @@ document.getElementById('btnWelcomeGuest').onclick = () => {
 
 async function boot() {
   if (window.lucide) window.lucide.createIcons();
+  // On mobile, start the mini 3D preview collapsed so 2D boots instantaneously without loading Three.js!
+  if (window.innerWidth <= 880) {
+    const miniBox = document.getElementById('mini3DPreview');
+    const toggleBtn = document.getElementById('btnToggleMini3D');
+    if (miniBox) miniBox.classList.add('collapsed');
+    if (toggleBtn) toggleBtn.textContent = '+';
+  }
   await cloud.init();
   syncAuthUI();
   const shared = await cloud.loadSharedFromUrl();

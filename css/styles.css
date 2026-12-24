@@ -1181,4 +1181,52 @@ body.dark .context-guide-pill {
 
   .field input, .field select { font-size: 16px; padding: 10px 12px; }
   .ref-grid { grid-template-columns: repeat(3, 1fr); }
+
+  /* Ultra-smooth mobile responsive polish & GPU compositor optimization */
+  html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+  .wild-top-left { gap: 4px; top: calc(8px + var(--safe-top)); left: 8px; max-width: calc(100vw - 68px); }
+  .wild-mode-pill { padding: 2px; }
+  .mode-btn { padding: 5px 9px; font-size: 11px; min-height: 28px; }
+  .proj-name-btn { max-width: 96px; padding: 5px 8px; font-size: 11px; min-height: 30px; }
+  .io-trigger-btn span { display: none; }
+  .io-trigger-btn, .cam-jump-btn { padding: 5px 8px; min-width: 32px; justify-content: center; }
+
+  .context-guide-pill {
+    top: calc(48px + var(--safe-top));
+    left: 8px;
+    max-width: calc(100vw - 74px);
+    padding: 4px 9px;
+    font-size: 10.5px;
+    backdrop-filter: none;
+    background: rgba(255, 255, 255, 0.94);
+  }
+  body.dark .context-guide-pill { background: rgba(24, 28, 36, 0.94); }
+  #contextGuideText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .minimap-3d { backdrop-filter: none; background: rgba(255, 255, 255, 0.96); }
+  body.dark .minimap-3d { background: rgba(20, 24, 31, 0.96); }
+  .mini-3d-in-2d.collapsed { width: auto; padding: 4px 7px; }
+
+  .selected-bar {
+    bottom: calc(70px + var(--safe-bottom));
+    max-width: calc(100vw - 16px);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    backdrop-filter: none;
+  }
+  .walk-pad { bottom: calc(74px + var(--safe-bottom)); left: 10px; }
+  .walk-hint { top: calc(48px + var(--safe-top)); font-size: 10px; max-width: calc(100vw - 88px); padding: 4px 10px; }
+
+  /* Edge-to-edge smooth bottom-sheet modals on mobile */
+  .modal-backdrop { align-items: flex-end; padding: 0; }
+  .modal, .modal-wide, .modal-xl {
+    width: 100%;
+    max-width: 100%;
+    max-height: 90dvh;
+    border-radius: 24px 24px 0 0;
+    border-bottom: none;
+    padding-bottom: calc(10px + var(--safe-bottom));
+  }
+  .modal-body { -webkit-overflow-scrolling: touch; }
+  .style-row { grid-template-columns: repeat(3, 1fr); }
 }

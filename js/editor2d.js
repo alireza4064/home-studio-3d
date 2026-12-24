@@ -64,11 +64,20 @@ export class Editor2D {
   resize() {
     const rect = this.canvas.parentElement.getBoundingClientRect();
     if (rect.width < 2 || rect.height < 2) return;
-    const dpr = window.devicePixelRatio || 1;
+    const isMobile = window.innerWidth <= 880;
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
     this.canvas.width = Math.floor(rect.width * dpr);
     this.canvas.height = Math.floor(rect.height * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.draw();
+  }
+
+  scheduleDraw() {
+    if (this._rafDraw) return;
+    this._rafDraw = requestAnimationFrame(() => {
+      this._rafDraw = null;
+      this.draw();
+    });
   }
 
   computeLayout() {
@@ -1008,52 +1017,52 @@ export class Editor2D {
         this.zoom = Math.max(0.4, Math.min(3.0, +(this.pinchStart.zoom * (dist / Math.max(10, this.pinchStart.dist))).toFixed(2)));
         this.pan.x = this.pinchStart.pan.x + (midX - this.pinchStart.midX);
         this.pan.y = this.pinchStart.pan.y + (midY - this.pinchStart.midY);
-        this.cb.onZoomChange?.(this.zoom); this.draw(); return;
+        this.cb.onZoomChange?.(this.zoom); this.scheduleDraw(); return;
       }
       const lay = this.computeLayout(), m = this.px2m(p.x, p.y, lay), st = this.cb.getState();
       if (this.gesture === 'drag-cam' && this.cameraPin) {
         this.cameraPin.x = +m.x.toFixed(2);
         this.cameraPin.y = +m.y.toFixed(2);
-        this.draw();
+        this.scheduleDraw();
         this.cb.onCameraPinMove?.(this.cameraPin);
       } else if (this.gesture === 'aim-cam' && this.cameraPin) {
         this.cameraPin.angle = Math.atan2(m.y - this.cameraPin.y, m.x - this.cameraPin.x);
-        this.draw();
+        this.scheduleDraw();
         this.cb.onCameraPinMove?.(this.cameraPin);
-      } else if (this.gesture === 'measure' && this.measurePts) { this.measurePts.x2 = this.snap(m.x); this.measurePts.y2 = this.snap(m.y); this.draw(); }
+      } else if (this.gesture === 'measure' && this.measurePts) { this.measurePts.x2 = this.snap(m.x); this.measurePts.y2 = this.snap(m.y); this.scheduleDraw(); }
       else if (this.gesture === 'draw-wall' && this.draftWall) {
         const sp = this.snapPointToAnchors(m.x, m.y);
         if (Math.abs(sp.x - this.draftWall.x1) < 0.18) sp.x = this.draftWall.x1;
         if (Math.abs(sp.y - this.draftWall.y1) < 0.18) sp.y = this.draftWall.y1;
-        this.draftWall.x2 = sp.x; this.draftWall.y2 = sp.y; this.draw();
+        this.draftWall.x2 = sp.x; this.draftWall.y2 = sp.y; this.scheduleDraw();
       } else if (this.gesture === 'drag-wall-p1' || this.gesture === 'drag-wall-p2') {
         const wl = (st.walls || []).find(w => w.id === this.selected?.id); if (!wl) return;
         const sp = this.snapPointToAnchors(m.x, m.y);
         const ox = this.gesture === 'drag-wall-p1' ? wl.x2 : wl.x1, oy = this.gesture === 'drag-wall-p1' ? wl.y2 : wl.y1;
         if (Math.abs(sp.x - ox) < 0.18) sp.x = ox; if (Math.abs(sp.y - oy) < 0.18) sp.y = oy;
         if (this.gesture === 'drag-wall-p1') { wl.x1 = sp.x; wl.y1 = sp.y; } else { wl.x2 = sp.x; wl.y2 = sp.y; }
-        this.cb.onChange?.(); this.draw();
+        this.cb.onChange?.(); this.scheduleDraw();
       } else if (this.gesture === 'drag-wall' && this.origObj) {
         const wl = (st.walls || []).find(w => w.id === this.selected?.id); if (!wl) return;
         const dx = this.snap(m.x - this.dragStartM.x), dy = this.snap(m.y - this.dragStartM.y);
         wl.x1 = +(this.origObj.x1 + dx).toFixed(2); wl.y1 = +(this.origObj.y1 + dy).toFixed(2);
         wl.x2 = +(this.origObj.x2 + dx).toFixed(2); wl.y2 = +(this.origObj.y2 + dy).toFixed(2);
-        this.cb.onChange?.(); this.draw();
+        this.cb.onChange?.(); this.scheduleDraw();
       } else if (this.gesture === 'drag-item' && this.origObj) {
         const sel = st.items.find(i => i.id === this.selected?.id); if (!sel) return;
         sel.x = this.snap(this.origObj.x + (m.x - this.dragStartM.x));
         sel.y = this.snap(this.origObj.y + (m.y - this.dragStartM.y));
-        this.cb.onChange?.(); this.draw();
+        this.cb.onChange?.(); this.scheduleDraw();
       } else if (this.gesture === 'resize-item' && this.origObj) {
         const sel = st.items.find(i => i.id === this.selected?.id); if (!sel) return;
         const dx = m.x - sel.x, dy = m.y - sel.y, rad = -(sel.angle || 0) * Math.PI / 180;
         sel.w = Math.max(0.2, this.snap(Math.abs(dx * Math.cos(rad) - dy * Math.sin(rad)) * 2));
         sel.h = Math.max(0.2, this.snap(Math.abs(dx * Math.sin(rad) + dy * Math.cos(rad)) * 2));
-        this.cb.onChange?.(); this.draw();
+        this.cb.onChange?.(); this.scheduleDraw();
       } else if (this.gesture === 'pan') {
         this.pan.x = this.panStart.x + (p.x - this.dragStartPx.x);
         this.pan.y = this.panStart.y + (p.y - this.dragStartPx.y);
-        this.draw();
+        this.scheduleDraw();
       }
     });
 
