@@ -17,7 +17,8 @@ let history = [JSON.stringify(plan)];
 let historyIdx = 0;
 
 let viewMode = '2d'; // '2d' | '3d'
-let activeTab = 'rug';
+let activeTab = 'furn';
+let activeAssetCat = 'living';
 let authMode = 'login'; // 'login' | 'signup'
 let refGallery = [...DEFAULT_REFS];
 let selectedRefs = new Set(['ref-base-room', 'ref-1', 'ref-2', 'ref-6']);
@@ -272,13 +273,26 @@ document.getElementById('btnTheme').onclick = () => {
 
 // === TABS & MOBILE BOTTOM SHEET ===
 const sidebar = document.getElementById('sidebar');
-const TAB_TITLES = { rug: '🧶 فرش', furn: '🛋️ چیدمان', arch: '🧱 فضا', edit: '✏️ ویرایش' };
+const TAB_TITLES = { furn: 'وسایل و دکور', arch: 'ساختار و معماری', edit: 'ویرایش انتخاب‌شده' };
+function openAssetCat(cat) {
+  activeAssetCat = cat || 'living';
+  document.querySelectorAll('[data-acat]').forEach(b => b.classList.toggle('active', b.dataset.acat === activeAssetCat));
+  document.querySelectorAll('[data-acat-panel]').forEach(p => {
+    p.style.display = p.dataset.acatPanel === activeAssetCat ? 'flex' : 'none';
+  });
+  updateContextGuidePill();
+}
+document.querySelectorAll('[data-acat]').forEach(b => {
+  b.onclick = () => openAssetCat(b.dataset.acat);
+});
+
 function openTab(tabName, openSheetOnMobile = true) {
+  if (tabName === 'rug') { tabName = 'furn'; openAssetCat('rug'); }
   activeTab = tabName;
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
   document.querySelectorAll('.wbar-btn').forEach(b => b.classList.toggle('active', b.dataset.mtab === tabName));
   document.querySelectorAll('.tab-panel').forEach(p => p.style.display = p.id === 'tab-' + tabName ? 'flex' : 'none');
-  document.getElementById('mobileSheetTitle').textContent = TAB_TITLES[tabName];
+  document.getElementById('mobileSheetTitle').textContent = TAB_TITLES[tabName] || 'تنظیمات';
   if (openSheetOnMobile && window.innerWidth <= 880) sidebar.classList.add('open');
   updateContextGuidePill();
 }
@@ -1474,7 +1488,7 @@ function updateContextGuidePill() {
   if (plan.spaceType === 'garden' || ['pool', 'villa', 'gazebo', 'tree', 'path'].includes(selItem?.type)) {
     cat = 'garden';
     hint = 'نکته باغ: فاصله استخر تا درختان حداقل ۲ متر';
-  } else if (selItem?.type === 'rug' || (!selItem && activeTab === 'rug')) {
+  } else if (selItem?.type === 'rug' || (!selItem && activeTab === 'furn' && activeAssetCat === 'rug')) {
     cat = 'rug';
     hint = 'نکته فرش: ۲۰ سانت پایه مبل روی فرش بیفتد';
   } else if (['island', 'cabinet', 'stool', 'dining'].includes(selItem?.type)) {

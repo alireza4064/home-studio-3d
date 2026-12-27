@@ -53,11 +53,13 @@ export function createDefaultPlan(name = 'پذیرایی ۵×۱۱') {
       { id: 'w-win-outer',  name: 'دیوار بیرونی پنجره نشیمن', x1: 6.15, y1: 6.95, x2: 6.15, y2: 11.3, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
       { id: 'w-hall-tv',    name: 'دیوار تلویزیون (پایین)',   x1: 0,    y1: 11.3, x2: 6.15, y2: 11.3, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
       { id: 'w-hall-left',  name: 'دیوار چپ ناهارخوری',       x1: 0,    y1: 0,    x2: 0,    y2: 4.45, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
-      // Entrance Hallway & Exact L-Shaped Private Wing Walls (calibrated directly from user's exact sketch!)
-      { id: 'w-entry-top',   name: 'دیوار درب ورودی و راهرو',  x1: -7.8,  y1: 4.45, x2: 0,     y2: 4.45, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
-      // Kitchen perimeter walls (x from -3.5 to 0, y from 6.3 to 11.3 — open to hallway!)
-      { id: 'w-kit-left',    name: 'دیوار یخچال و کافی‌بار',   x1: -3.5,  y1: 6.3,  x2: -3.5,  y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
-      { id: 'w-kit-bot',     name: 'دیوار گاز و سینک',         x1: -3.5,  y1: 11.3, x2: 0,     y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
+      // Entrance Hallway & Exact L-Shaped Private Wing Walls (with real doorway openings for entry-door & dirty-door!)
+      { id: 'w-entry-top-l', name: 'دیوار راهرو (سمت چپ درب)',  x1: -7.8,  y1: 4.45, x2: -1.80, y2: 4.45, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-entry-top-r', name: 'دیوار راهرو (سمت راست درب)', x1: -0.70, y1: 4.45, x2: 0,     y2: 4.45, thickness: 0.18, height: 2.95, color: '#f3f1ec' },
+      // Kitchen perimeter walls (split around dirty-kitchen sliding smoked-glass door opening y: 9.55..10.75!)
+      { id: 'w-kit-left',    name: 'دیوار یخچال و کافی‌بار',    x1: -3.5,  y1: 6.3,  x2: -3.5,  y2: 9.55, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-kit-left-b',  name: 'دیوار کنار درب مطبخ',       x1: -3.5,  y1: 10.75, x2: -3.5, y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
+      { id: 'w-kit-bot',     name: 'دیوار گاز و سینک',          x1: -3.5,  y1: 11.3, x2: 0,     y2: 11.3, thickness: 0.16, height: 2.95, color: '#f3f1ec' },
       // WC (پشت کافی‌بار و یخچال) & Dirty Kitchen (مطبخ) — x: -5.6..-3.5
       { id: 'w-wc-top',      name: 'دیوار بالای دستشویی',      x1: -5.6,  y1: 6.3,  x2: -4.4,  y2: 6.3,  thickness: 0.14, height: 2.95, color: '#e5e2dc' },
       { id: 'w-wc-left',     name: 'دیوار چپ دستشویی و مطبخ',  x1: -5.6,  y1: 6.3,  x2: -5.6,  y2: 11.3, thickness: 0.16, height: 2.95, color: '#e5e2dc' },
@@ -114,7 +116,7 @@ export function createDefaultPlan(name = 'پذیرایی ۵×۱۱') {
       // Kitchen Cabinetry (exact layout: stove/sink wall + fridge/oven/coffee-bar back wall + dirty kitchen sliding smoked glass door)
       { id: 'cab-stove', type: 'cabinet', name: 'گاز و سینک + کمد کنار TV', x: -1.75, y: 10.95, w: 3.4, h: 0.65, angle: 0, color: '#d8cfc0', stroke: '#8c7d6b', visible: true, locked: true, z: 1 },
       { id: 'cab-right', type: 'cabinet', name: 'فر، یخچال و کافی‌بار',    x: -3.15, y: 7.95,  w: 0.65, h: 3.2, angle: 0, color: '#d8cfc0', stroke: '#8c7d6b', visible: true, locked: true, z: 1 },
-      { id: 'dirty-door', type: 'glass-door', name: 'درب کشویی مطبخ',       x: -3.5,  y: 10.15, w: 0.16, h: 1.05, angle: 0, color: '#1e293b', stroke: '#0f172a', visible: true, locked: true, z: 4 },
+      { id: 'dirty-door', type: 'glass-door', name: 'درب کشویی مطبخ',       x: -3.5,  y: 10.15, w: 0.18, h: 1.18, angle: 0, color: '#1e293b', stroke: '#0f172a', visible: true, locked: true, z: 4 },
 
       // Exact Right Wall Windows (4.8m floor-to-ceiling terrace glass + 1.65m pier + 2.6m living room window recessed to outer terrace depth!)
       { id: 'win-terrace', type: 'window-terrace', name: 'پنجره قدی تراس', x: 5.0,  y: 2.75, w: 0.18, h: 4.80, angle: 0, color: '#0ea5e9', stroke: '#0369a1', visible: true, locked: true, z: 4 },
@@ -376,28 +378,46 @@ export function createPlanFromOnboarding(opts = {}) {
 }
 
 export const TEMPLATES = {
+  // Living Room
   'sofa-console':   { type: 'sofa-console', name: 'کاناپه کنسول‌دار', w: 0.92, h: 2.75, color: '#f4f0e6', stroke: '#8c8070', z: 2 },
   'sofa':           { type: 'sofa', name: 'کاناپه ۳ نفره', w: 2.25, h: 0.92, color: '#f4f0e6', stroke: '#8c8070', z: 2 },
+  'sofa-l':         { type: 'sofa-l', name: 'کاناپه ال‌شکل', w: 2.65, h: 1.85, color: '#f4f0e6', stroke: '#8c8070', z: 2 },
   'armchair':       { type: 'armchair', name: 'تک‌نفره آجری', w: 0.80, h: 0.80, color: '#d4653f', stroke: '#8e3b1f', z: 3 },
   'coffee':         { type: 'coffee', name: 'میز وسط دوتکه', w: 1.15, h: 0.80, color: '#c85a32', stroke: '#7a3b1e', z: 3 },
-  'dining':         { type: 'dining', name: 'ناهارخوری ۸ نفره', w: 2.35, h: 1.05, color: '#9c6840', stroke: '#664022', z: 2 },
   'tv':             { type: 'tv', name: 'میز تلویزیون', w: 2.20, h: 0.45, color: '#8c5a36', stroke: '#54351e', z: 2 },
+  'fireplace':      { type: 'fireplace', name: 'شومینه مدرن', w: 1.45, h: 0.42, color: '#272c35', stroke: '#111827', z: 2 },
+  'bookshelf':      { type: 'bookshelf', name: 'کتابخانه', w: 1.35, h: 0.36, color: '#8c5a36', stroke: '#54351e', z: 2 },
+  // Kitchen & Dining
+  'dining':         { type: 'dining', name: 'ناهارخوری ۸ نفره', w: 2.35, h: 1.05, color: '#9c6840', stroke: '#664022', z: 2 },
+  'island':         { type: 'island', name: 'جزیره آشپزخانه', w: 0.90, h: 2.80, color: '#b47b4e', stroke: '#7a4f2d', z: 2 },
   'stool':          { type: 'stool', name: 'صندلی جزیره', w: 0.44, h: 0.44, color: '#d4653f', stroke: '#8e3b1f', z: 3 },
+  'cabinet':        { type: 'cabinet', name: 'کابینت', w: 2.40, h: 0.62, color: '#d8cfc0', stroke: '#8c7d6b', z: 1 },
+  'fridge':         { type: 'fridge', name: 'یخچال ساید', w: 0.92, h: 0.72, color: '#94a3b8', stroke: '#475569', z: 2 },
+  // Bedroom, Office & Bath
+  'bed':            { type: 'bed', name: 'تخت دونفره', w: 1.80, h: 2.10, color: '#f1ede4', stroke: '#8c8070', z: 2 },
+  'bed-single':     { type: 'bed-single', name: 'تخت تک‌نفره', w: 1.15, h: 2.00, color: '#f1ede4', stroke: '#8c8070', z: 2 },
+  'wardrobe':       { type: 'wardrobe', name: 'کمد دیواری', w: 1.80, h: 0.60, color: '#dfd6c7', stroke: '#8c7d6b', z: 2 },
+  'desk':           { type: 'desk', name: 'میز کار و صندلی', w: 1.35, h: 0.70, color: '#a47047', stroke: '#664022', z: 2 },
+  'vanity':         { type: 'vanity', name: 'روشویی و آینه', w: 0.90, h: 0.50, color: '#f1f5f9', stroke: '#64748b', z: 2 },
+  'toilet':         { type: 'toilet', name: 'توالت فرنگی', w: 0.44, h: 0.64, color: '#f8fafc', stroke: '#64748b', z: 2 },
+  'shower':         { type: 'shower', name: 'کابین دوش شیشه‌ای', w: 1.10, h: 1.10, color: '#cbd5e1', stroke: '#334155', z: 2 },
+  // Decor & Lighting
   'console':        { type: 'console', name: 'کنسول / بوفه', w: 1.40, h: 0.42, color: '#a47047', stroke: '#664022', z: 2 },
   'plant':          { type: 'plant', name: 'گلدان طبیعی', w: 0.55, h: 0.55, color: '#4d7c5b', stroke: '#2c4f37', z: 3 },
   'lamp':           { type: 'lamp', name: 'آباژور ایستاده', w: 0.45, h: 0.45, color: '#f5eedc', stroke: '#b39a68', z: 3 },
-  'bed':            { type: 'bed', name: 'تخت دونفره', w: 1.80, h: 2.10, color: '#f1ede4', stroke: '#8c8070', z: 2 },
+  'mirror':         { type: 'mirror', name: 'آینه قدی', w: 0.75, h: 0.14, color: '#dbeafe', stroke: '#b48a3e', z: 3 },
+  // Rugs
   'rug':            { type: 'rug', name: 'فرش اضافه', w: 2.00, h: 3.00, color: '#ebe4d4', stroke: '#9b8d70', rugStyle: 'vintage-sage', z: 0 },
   'rug-dining':     { type: 'rug', name: 'فرش ناهارخوری', w: 3.00, h: 2.00, color: '#ebe4d4', stroke: '#9b8d70', rugStyle: 'ivory-minimal', z: 0, x: 2.5, y: 2.45 },
+  // Architecture & Structure
   'zone-room':      { type: 'zone-room', name: 'اتاق خواب', w: 3.50, h: 4.00, color: '#eaedf0', stroke: '#334155', z: -2, x: -2.0, y: 2.2 },
   'zone-terrace':   { type: 'zone-terrace', name: 'تراس جدید', w: 1.50, h: 4.00, color: '#e6e2d8', stroke: '#7b7870', z: -2, x: 5.8, y: 8.0 },
   'column':         { type: 'column', name: 'ستون', w: 0.45, h: 0.45, color: '#2c3238', stroke: '#111827', z: 4 },
   'door':           { type: 'door', name: 'درب بازشو', w: 0.90, h: 0.90, color: '#8b5a2b', stroke: '#8b5a2b', z: 4 },
-  'glass-door':     { type: 'glass-door', name: 'درب شیشه‌ای', w: 0.14, h: 1.10, color: '#1e293b', stroke: '#0f172a', z: 4 },
+  'glass-door':     { type: 'glass-door', name: 'درب کشویی شیشه‌ای', w: 0.16, h: 1.15, color: '#1e293b', stroke: '#0f172a', z: 4 },
+  'glass-wall':     { type: 'glass-wall', name: 'پارتیشن شیشه دودی', w: 0.08, h: 1.80, color: '#111827', stroke: '#0f172a', z: 4 },
   'window-terrace': { type: 'window-terrace', name: 'پنجره قدی', w: 0.18, h: 3.00, color: '#0ea5e9', stroke: '#0369a1', z: 4 },
   'window':         { type: 'window', name: 'پنجره عادی', w: 0.18, h: 2.00, color: '#38bdf8', stroke: '#0284c7', z: 4 },
-  'island':         { type: 'island', name: 'جزیره', w: 0.90, h: 2.80, color: '#b47b4e', stroke: '#7a4f2d', z: 2 },
-  'cabinet':        { type: 'cabinet', name: 'کابینت', w: 2.40, h: 0.62, color: '#d8cfc0', stroke: '#8c7d6b', z: 1 },
   'radiator':       { type: 'radiator', name: 'رادیاتور', w: 1.20, h: 0.16, color: '#f8fafc', stroke: '#94a3b8', z: 3 },
   'label':          { type: 'label', name: 'متن دلخواه', w: 1.60, h: 0.55, color: '#94a3b8', stroke: '#64748b', z: 5 },
   // Garden & Landscape items
@@ -405,7 +425,8 @@ export const TEMPLATES = {
   'gazebo':         { type: 'gazebo', name: 'آلاچیق', w: 3.5, h: 3.5, color: '#b47b4e', stroke: '#6b4423', z: 2 },
   'tree':           { type: 'tree', name: 'درخت باغی', w: 2.4, h: 2.4, color: '#2f6f44', stroke: '#1b4328', z: 3 },
   'villa':          { type: 'villa', name: 'بنای ویلا', w: 8.0, h: 6.0, color: '#efe9df', stroke: '#7c6f60', z: 2 },
-  'path':           { type: 'path', name: 'مسیر سنگفرش', w: 1.6, h: 5.0, color: '#d6cfc2', stroke: '#948b7c', z: 0 }
+  'path':           { type: 'path', name: 'مسیر سنگفرش', w: 1.6, h: 5.0, color: '#d6cfc2', stroke: '#948b7c', z: 0 },
+  'bbq':            { type: 'bbq', name: 'باربیکیو / آتشکده', w: 1.50, h: 0.70, color: '#334155', stroke: '#0f172a', z: 2 }
 };
 
 // Base64 UTF-8 URL Share Codec (works offline / zero-server too!)

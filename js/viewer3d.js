@@ -1427,7 +1427,7 @@ export class Viewer3D {
         grp.add(body, top, vDec);
       } else if (it.type === 'column') {
         const col = new THREE.Mesh(new THREE.BoxGeometry(it.w, ch, it.h), matWall); col.position.y = ch / 2; col.castShadow = true; grp.add(col);
-      } else if (it.type === 'bed') {
+      } else if (it.type === 'bed' || it.type === 'bed-single') {
         // Planner 5D luxury bedroom set: oak platform + rounded plush mattress + folded throw + tufted headboard + pillows
         const base = new THREE.Mesh(this._roundedBoxGeo(it.w, 0.24, it.h, 0.025), matWood); base.position.y = 0.16; base.castShadow = true; base.receiveShadow = true;
         for (const lx of [-it.w / 2 + 0.10, it.w / 2 - 0.10]) for (const lz of [-it.h / 2 + 0.10, it.h / 2 - 0.10]) {
@@ -1444,10 +1444,110 @@ export class Viewer3D {
         head.position.set(0, 0.58, -it.h / 2 + 0.055); head.castShadow = true;
         const headPad = new THREE.Mesh(this._roundedBoxGeo(it.w - 0.06, 0.72, 0.06, 0.03), matSofa);
         headPad.position.set(0, 0.74, -it.h / 2 + 0.115);
-        const pilGeo = this._roundedBoxGeo(it.w * 0.38, 0.14, 0.36, 0.05);
-        const pil1 = new THREE.Mesh(pilGeo, matCeramic); pil1.position.set(-it.w * 0.23, 0.54, -it.h / 2 + 0.33); pil1.rotation.x = 0.12; pil1.castShadow = true;
-        const pil2 = pil1.clone(); pil2.position.x = it.w * 0.23;
-        grp.add(base, mattress, duvet, throwBlanket, head, headPad, pil1, pil2);
+        if (it.type === 'bed-single') {
+          const pil = new THREE.Mesh(this._roundedBoxGeo(it.w * 0.62, 0.14, 0.36, 0.05), matCeramic);
+          pil.position.set(0, 0.54, -it.h / 2 + 0.33); pil.rotation.x = 0.12; pil.castShadow = true;
+          grp.add(pil);
+        } else {
+          const pilGeo = this._roundedBoxGeo(it.w * 0.38, 0.14, 0.36, 0.05);
+          const pil1 = new THREE.Mesh(pilGeo, matCeramic); pil1.position.set(-it.w * 0.23, 0.54, -it.h / 2 + 0.33); pil1.rotation.x = 0.12; pil1.castShadow = true;
+          const pil2 = pil1.clone(); pil2.position.x = it.w * 0.23;
+          grp.add(pil1, pil2);
+        }
+        grp.add(base, mattress, duvet, throwBlanket, head, headPad);
+      } else if (it.type === 'sofa-l') {
+        // Modern L-shaped sectional sofa (main horizontal run + chaise lounge!)
+        const mainD = Math.min(0.92, it.h * 0.5);
+        const chaiseW = Math.min(0.95, it.w * 0.38);
+        const sMain = new THREE.Mesh(this._roundedBoxGeo(it.w, 0.30, mainD, 0.04), matSofa);
+        sMain.position.set(0, 0.25, -it.h / 2 + mainD / 2); sMain.castShadow = true; sMain.receiveShadow = true;
+        const bMain = new THREE.Mesh(this._roundedBoxGeo(it.w, 0.44, 0.20, 0.04), matSofa);
+        bMain.position.set(0, 0.54, -it.h / 2 + 0.11); bMain.castShadow = true;
+        const sChaise = new THREE.Mesh(this._roundedBoxGeo(chaiseW, 0.30, it.h - mainD + 0.08, 0.04), matSofa);
+        sChaise.position.set(it.w / 2 - chaiseW / 2, 0.25, mainD / 2 - 0.04); sChaise.castShadow = true; sChaise.receiveShadow = true;
+        const armL = new THREE.Mesh(this._roundedBoxGeo(0.18, 0.36, mainD, 0.04), matSofa);
+        armL.position.set(-it.w / 2 + 0.09, 0.42, -it.h / 2 + mainD / 2); armL.castShadow = true;
+        const pil1 = new THREE.Mesh(this._roundedBoxGeo(0.36, 0.34, 0.11, 0.04), matTerra);
+        pil1.position.set(-it.w * 0.28, 0.56, -it.h / 2 + 0.26); pil1.rotation.x = -0.22;
+        const pil2 = pil1.clone(); pil2.position.x = it.w * 0.25;
+        grp.add(sMain, bMain, sChaise, armL, pil1, pil2);
+      } else if (it.type === 'wardrobe') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(it.w, 2.35, it.h), matCreamCab);
+        body.position.y = 1.175; body.castShadow = true; body.receiveShadow = true;
+        const seam = new THREE.Mesh(new THREE.BoxGeometry(0.015, 2.28, it.h + 0.01), matFrame);
+        seam.position.y = 1.175;
+        const hL = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.55, 0.03), matWoodDark); hL.position.set(-0.08, 1.15, it.h / 2 + 0.015);
+        const hR = hL.clone(); hR.position.x = 0.08;
+        grp.add(body, seam, hL, hR);
+      } else if (it.type === 'desk') {
+        const top = new THREE.Mesh(this._roundedBoxGeo(it.w, 0.045, it.h, 0.015), matWood);
+        top.position.y = 0.74; top.castShadow = true; top.receiveShadow = true;
+        for (const lx of [-it.w / 2 + 0.07, it.w / 2 - 0.07]) for (const lz of [-it.h / 2 + 0.07, it.h / 2 - 0.07]) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.014, 0.72, 10), matFrame);
+          leg.position.set(lx, 0.36, lz); grp.add(leg);
+        }
+        const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.34, 0.025), matFrame);
+        monitor.position.set(0, 1.02, -it.h * 0.22);
+        const stand = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.04), matSteel);
+        stand.position.set(0, 0.82, -it.h * 0.22);
+        const chairSeat = new THREE.Mesh(this._roundedBoxGeo(0.46, 0.06, 0.44, 0.03), matTerra);
+        chairSeat.position.set(0, 0.46, it.h * 0.42); chairSeat.castShadow = true;
+        const chairBack = new THREE.Mesh(this._roundedBoxGeo(0.44, 0.38, 0.05, 0.03), matTerra);
+        chairBack.position.set(0, 0.68, it.h * 0.62);
+        const chairPole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.44, 10), matFrame);
+        chairPole.position.set(0, 0.22, it.h * 0.42);
+        grp.add(top, monitor, stand, chairSeat, chairBack, chairPole);
+      } else if (it.type === 'bookshelf') {
+        const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 2.05, it.h), matWoodDark); sideL.position.set(-it.w / 2 + 0.02, 1.025, 0);
+        const sideR = sideL.clone(); sideR.position.x = it.w / 2 - 0.02;
+        grp.add(sideL, sideR);
+        for (let sh = 0; sh < 5; sh++) {
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.035, it.h), matWood);
+          shelf.position.y = 0.12 + sh * 0.46; shelf.castShadow = true; grp.add(shelf);
+          if (sh > 0 && sh < 4) {
+            const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.26, it.h * 0.65), matTerra); b1.position.set(-it.w * 0.22, 0.27 + sh * 0.46, 0);
+            const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, it.h * 0.65), matCeramic); b2.position.set(it.w * 0.18, 0.25 + sh * 0.46, 0);
+            grp.add(b1, b2);
+          }
+        }
+      } else if (it.type === 'fireplace') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(it.w, 1.05, it.h), matFrame); body.position.y = 0.525; body.castShadow = true;
+        const hearth = new THREE.Mesh(new THREE.BoxGeometry(it.w * 0.72, 0.34, 0.06), new THREE.MeshStandardMaterial({ color: 0xff6b2b, emissive: 0xff5a1f, emissiveIntensity: 1.3 }));
+        hearth.position.set(0, 0.48, it.h / 2 - 0.02);
+        const mantel = new THREE.Mesh(new THREE.BoxGeometry(it.w + 0.08, 0.06, it.h + 0.06), matWood); mantel.position.y = 1.08;
+        grp.add(body, hearth, mantel);
+      } else if (it.type === 'fridge') {
+        const body = new THREE.Mesh(this._roundedBoxGeo(it.w, 1.98, it.h, 0.025), matSteel); body.position.y = 0.99; body.castShadow = true;
+        const seam = new THREE.Mesh(new THREE.BoxGeometry(0.015, 1.92, 0.02), matFrame); seam.position.set(0, 0.99, it.h / 2 + 0.005);
+        grp.add(body, seam);
+      } else if (it.type === 'vanity') {
+        const cab = new THREE.Mesh(this._roundedBoxGeo(it.w, 0.48, it.h, 0.02), matWood); cab.position.y = 0.60; cab.castShadow = true;
+        const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.16, 0.12, 22), matCeramic); basin.position.set(0, 0.90, 0.02);
+        const mir = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.03, 28), matGlass);
+        mir.rotation.x = Math.PI / 2; mir.position.set(0, 1.50, -it.h / 2 + 0.03);
+        const mirRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.015, 8, 28), matBrass);
+        mirRing.position.set(0, 1.50, -it.h / 2 + 0.04);
+        grp.add(cab, basin, mir, mirRing);
+      } else if (it.type === 'toilet') {
+        const tank = new THREE.Mesh(this._roundedBoxGeo(it.w * 0.9, 0.72, 0.18, 0.03), matCeramic); tank.position.set(0, 0.42, -it.h / 2 + 0.10);
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(it.w * 0.44, it.w * 0.32, 0.40, 20), matCeramic); bowl.position.set(0, 0.20, 0.08); bowl.castShadow = true;
+        grp.add(tank, bowl);
+      } else if (it.type === 'shower') {
+        const tray = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.06, it.h), matCeramic); tray.position.y = 0.03;
+        const g1 = new THREE.Mesh(new THREE.BoxGeometry(it.w, 2.15, 0.04), matSmoked); g1.position.set(0, 1.10, it.h / 2 - 0.02);
+        const g2 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 2.15, it.h), matSmoked); g2.position.set(it.w / 2 - 0.02, 1.10, 0);
+        const head = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 16), matSteel); head.position.set(0, 2.15, -it.h * 0.2);
+        grp.add(tray, g1, g2, head);
+      } else if (it.type === 'mirror') {
+        const frame = new THREE.Mesh(this._roundedBoxGeo(it.w, 1.75, 0.05, 0.02), matBrass); frame.position.y = 0.90; frame.castShadow = true;
+        const pane = new THREE.Mesh(new THREE.BoxGeometry(it.w - 0.07, 1.66, 0.06), matGlass); pane.position.y = 0.90;
+        grp.add(frame, pane);
+      } else if (it.type === 'bbq') {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.88, it.h), matFrame); base.position.y = 0.44; base.castShadow = true;
+        const grill = new THREE.Mesh(new THREE.BoxGeometry(it.w * 0.56, 0.06, it.h * 0.72), matSteel); grill.position.set(-it.w * 0.12, 0.91, 0);
+        const ember = new THREE.Mesh(new THREE.BoxGeometry(it.w * 0.50, 0.02, it.h * 0.60), new THREE.MeshStandardMaterial({ color: 0xff5a1f, emissive: 0xff4500, emissiveIntensity: 1.1 }));
+        ember.position.set(-it.w * 0.12, 0.94, 0);
+        grp.add(base, grill, ember);
       } else if (it.type === 'pool') {
         // Travertine stone coping deck + recessed deep turquoise tiled water + shimmer
         const rim = new THREE.Mesh(new THREE.BoxGeometry(it.w + 0.35, 0.12, it.h + 0.35), matCreamCab);

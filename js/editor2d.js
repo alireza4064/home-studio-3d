@@ -756,26 +756,54 @@ export class Editor2D {
       ctx.fillStyle = 'rgba(250, 215, 130, 0.35)'; ctx.beginPath(); ctx.arc(0, 0, r * 1.3, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#f5eedc'; ctx.strokeStyle = isSel ? primaryCol : '#b39a68'; ctx.lineWidth = isSel ? 2.2 : 1.4;
       ctx.beginPath(); ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    } else if (it.type === 'bed') {
+    } else if (it.type === 'bed' || it.type === 'bed-single') {
       // Planner 5D luxury top-down bed: wood frame + headboard + stitched pillows + folded duvet + throw
       ctx.fillStyle = '#9c663d'; ctx.strokeStyle = isSel ? primaryCol : '#633c1f'; ctx.lineWidth = isSel ? 2.4 : 1.4;
       ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 7); ctx.fill(); ctx.stroke();
       ctx.shadowColor = 'transparent';
-      // Tufted headboard bar
       ctx.fillStyle = '#6b4223';
       ctx.beginPath(); ctx.roundRect(-w / 2 - 1, -h / 2, w + 2, Math.max(5, h * 0.08), 3); ctx.fill();
-      // Crisp white mattress sheet
       ctx.fillStyle = '#faf8f4';
       ctx.beginPath(); ctx.roundRect(-w / 2 + 3, -h / 2 + Math.max(5, h * 0.08), w - 6, h - Math.max(8, h * 0.11), 5); ctx.fill();
-      // Folded duvet + terracotta foot throw
       ctx.fillStyle = '#ebe4d6'; ctx.strokeStyle = 'rgba(120,108,94,0.28)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.roundRect(-w / 2 + 3, -h * 0.10, w - 6, h * 0.56, 4); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#d45e36'; ctx.globalAlpha = 0.72;
       ctx.beginPath(); ctx.roundRect(-w / 2 + 3, h * 0.25, w - 6, h * 0.20, 3); ctx.fill(); ctx.globalAlpha = 1;
-      // 2 Plump shaded pillows with inner stitch
       ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.roundRect(-w * 0.42, -h * 0.37, w * 0.38, h * 0.21, 5); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.roundRect(w * 0.04, -h * 0.37, w * 0.38, h * 0.21, 5); ctx.fill(); ctx.stroke();
+      if (it.type === 'bed-single') {
+        ctx.beginPath(); ctx.roundRect(-w * 0.32, -h * 0.37, w * 0.64, h * 0.21, 5); ctx.fill(); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.roundRect(-w * 0.42, -h * 0.37, w * 0.38, h * 0.21, 5); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(w * 0.04, -h * 0.37, w * 0.38, h * 0.21, 5); ctx.fill(); ctx.stroke();
+      }
+    } else if (it.type === 'sofa-l') {
+      const mainD = Math.min(h * 0.5, 0.92 * s), chW = Math.min(w * 0.38, 0.95 * s);
+      ctx.fillStyle = it.color; ctx.strokeStyle = isSel ? primaryCol : '#8c8070'; ctx.lineWidth = isSel ? 2.4 : 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-w / 2, -h / 2); ctx.lineTo(w / 2, -h / 2); ctx.lineTo(w / 2, h / 2);
+      ctx.lineTo(w / 2 - chW, h / 2); ctx.lineTo(w / 2 - chW, -h / 2 + mainD);
+      ctx.lineTo(-w / 2, -h / 2 + mainD); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = 'rgba(15,23,42,0.08)';
+      ctx.fillRect(-w / 2 + 2, -h / 2 + 2, w - 4, mainD * 0.28);
+    } else if (it.type === 'shower') {
+      ctx.fillStyle = '#f1f5f9'; ctx.strokeStyle = isSel ? primaryCol : '#334155'; ctx.lineWidth = isSel ? 2.4 : 1.6;
+      ctx.fillRect(-w / 2, -h / 2, w, h); ctx.strokeRect(-w / 2, -h / 2, w, h);
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = 'rgba(15,23,42,0.22)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-w / 2, -h / 2); ctx.lineTo(w / 2, h / 2); ctx.moveTo(w / 2, -h / 2); ctx.lineTo(-w / 2, h / 2); ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.arc(0, 0, Math.max(3, Math.min(w, h) * 0.08), 0, Math.PI * 2); ctx.fill();
+    } else if (it.type === 'toilet') {
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = isSel ? primaryCol : '#64748b'; ctx.lineWidth = isSel ? 2.4 : 1.3;
+      ctx.beginPath(); ctx.roundRect(-w * 0.44, -h * 0.48, w * 0.88, h * 0.28, 3); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, h * 0.10, w * 0.40, h * 0.36, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (it.type === 'vanity') {
+      ctx.fillStyle = '#b47b4e'; ctx.strokeStyle = isSel ? primaryCol : '#6e4524'; ctx.lineWidth = isSel ? 2.4 : 1.3;
+      ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 4); ctx.fill(); ctx.stroke();
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.ellipse(0, 0, w * 0.28, h * 0.34, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     } else if (it.type === 'window' || it.type === 'window-terrace') {
       // Crisp Planner 5D architectural double-glazed window symbol
       ctx.fillStyle = '#ffffff'; ctx.strokeStyle = isSel ? primaryCol : '#334155'; ctx.lineWidth = isSel ? 2.4 : 1.4;
