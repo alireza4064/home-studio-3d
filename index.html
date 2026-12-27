@@ -186,13 +186,17 @@
         <div class="panel-body">
           <!-- TAB 1: CATEGORIZED ASSET CATALOG (Living, Rugs, Kitchen, Bedroom/Bath, Decor, Garden) -->
           <section id="tab-furn" class="tab-panel" style="display:flex;flex-direction:column;gap:9px;">
-            <div class="cat-pills" id="assetCatPills">
-              <button type="button" class="cat-pill active" data-acat="living">نشیمن</button>
-              <button type="button" class="cat-pill" data-acat="rug">فرش</button>
-              <button type="button" class="cat-pill" data-acat="kitchen">آشپزخانه</button>
-              <button type="button" class="cat-pill" data-acat="bedroom">اتاق و سرویس</button>
-              <button type="button" class="cat-pill" data-acat="decor">دکور</button>
-              <button type="button" class="cat-pill" data-acat="garden">باغ و ویلا</button>
+            <div class="cat-pills-wrap">
+              <button type="button" class="cat-arrow" id="catScrollRight" title="قبلی"><i data-lucide="chevron-right" class="ico-xs"></i></button>
+              <div class="cat-pills" id="assetCatPills">
+                <button type="button" class="cat-pill active" data-acat="living">نشیمن</button>
+                <button type="button" class="cat-pill" data-acat="rug">فرش</button>
+                <button type="button" class="cat-pill" data-acat="kitchen">آشپزخانه</button>
+                <button type="button" class="cat-pill" data-acat="bedroom">اتاق و سرویس</button>
+                <button type="button" class="cat-pill" data-acat="decor">دکور</button>
+                <button type="button" class="cat-pill" data-acat="garden">باغ و ویلا</button>
+              </div>
+              <button type="button" class="cat-arrow" id="catScrollLeft" title="بعدی"><i data-lucide="chevron-left" class="ico-xs"></i></button>
             </div>
 
             <!-- SUB-CAT: LIVING ROOM -->

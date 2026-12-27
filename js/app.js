@@ -283,8 +283,26 @@ function openAssetCat(cat) {
   updateContextGuidePill();
 }
 document.querySelectorAll('[data-acat]').forEach(b => {
-  b.onclick = () => openAssetCat(b.dataset.acat);
+  b.onclick = () => {
+    openAssetCat(b.dataset.acat);
+    b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  };
 });
+const catStrip = document.getElementById('assetCatPills');
+if (catStrip) {
+  document.getElementById('catScrollRight')?.addEventListener('click', () => {
+    catStrip.scrollBy({ left: 130, behavior: 'smooth' });
+  });
+  document.getElementById('catScrollLeft')?.addEventListener('click', () => {
+    catStrip.scrollBy({ left: -130, behavior: 'smooth' });
+  });
+  catStrip.addEventListener('wheel', e => {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault();
+      catStrip.scrollLeft -= e.deltaY;
+    }
+  }, { passive: false });
+}
 
 function openTab(tabName, openSheetOnMobile = true) {
   if (tabName === 'rug') { tabName = 'furn'; openAssetCat('rug'); }

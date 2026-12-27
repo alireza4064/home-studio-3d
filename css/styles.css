@@ -991,9 +991,21 @@ body.dark .minimap-3d {
   }
 }
 
-/* === CATEGORIZED ASSET SUB-TABS === */
+/* === CATEGORIZED ASSET SUB-TABS WITH SMOOTH ARROWS === */
+.cat-pills-wrap {
+  display: flex; align-items: center; gap: 4px; width: 100%;
+}
+.cat-arrow {
+  flex: 0 0 auto; width: 26px; height: 26px; min-height: 26px; padding: 0;
+  border-radius: 50%; background: var(--surface); border: 1px solid var(--border-strong);
+  color: var(--text); display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+.cat-arrow:hover { background: var(--surface-2); }
 .cat-pills {
-  display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px;
+  flex: 1; min-width: 0;
+  display: flex; gap: 5px; overflow-x: auto; padding: 2px 1px;
+  scroll-behavior: smooth;
   scrollbar-width: none; -webkit-overflow-scrolling: touch;
 }
 .cat-pills::-webkit-scrollbar { display: none; }
