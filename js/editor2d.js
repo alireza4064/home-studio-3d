@@ -137,14 +137,17 @@ export class Editor2D {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, lay.vw, lay.vh);
     } else {
-      // Fast cached blueprint dot-grid pattern (1 single fillRect instead of 800 loops -> 60fps on mobile!)
-      ctx.fillStyle = isDark ? '#0b0e13' : '#eae9e4';
+      // Fast cached architectural square-grid pattern (1 single fillRect -> 60fps on mobile!)
+      ctx.fillStyle = isDark ? '#191919' : '#f4f4f1';
       ctx.fillRect(0, 0, lay.vw, lay.vh);
-      const patKey = isDark ? 'dark' : 'light';
+      const patKey = isDark ? 'dark-grid' : 'light-grid';
       if (!this._dotPat || this._dotPatKey !== patKey) {
         const pc = document.createElement('canvas'); pc.width = 24; pc.height = 24;
         const pg = pc.getContext('2d');
-        pg.fillStyle = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.07)';
+        pg.strokeStyle = isDark ? 'rgba(255,255,255,0.075)' : 'rgba(0,0,0,0.05)';
+        pg.lineWidth = 1;
+        pg.beginPath(); pg.moveTo(0.5, 0); pg.lineTo(0.5, 24); pg.moveTo(0, 0.5); pg.lineTo(24, 0.5); pg.stroke();
+        pg.fillStyle = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.10)';
         pg.fillRect(0, 0, 1.5, 1.5);
         this._dotPat = ctx.createPattern(pc, 'repeat');
         this._dotPatKey = patKey;

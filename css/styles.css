@@ -1087,6 +1087,17 @@ body.dark .tile-btn:hover {
 .io-trigger-btn { gap: 4px; }
 .theme-toggle-btn { padding: 6px 8px !important; min-width: 32px; justify-content: center; }
 body.dark .wbar-btn.active { background: #ffffff; color: #191919; }
+body.dark .wild-side-dock,
+body.dark .wild-view-dock,
+body.dark .wild-profile-capsule,
+body.dark .wild-mode-pill {
+  background: #26262a;
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
+}
+body.dark .side-btn { color: rgba(255, 255, 255, 0.88); }
+body.dark .side-btn:hover { background: rgba(255, 255, 255, 0.14); color: #ffffff; }
+body.dark .side-sep { background: rgba(255, 255, 255, 0.18); }
 body.dark .mm-switch { background: #ffffff; color: #191919; }
 body.dark .context-guide-pill {
   background: rgba(32, 32, 32, 0.94);
