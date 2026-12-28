@@ -262,14 +262,24 @@ document.getElementById('btnRedo').onclick = () => {
   }
 };
 
-// Theme
-document.getElementById('btnTheme').onclick = () => {
-  document.body.classList.toggle('dark');
-  const isDark = document.body.classList.contains('dark');
-  document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+// Theme (1-Click Light / Dark Mode synced across 2D, 3D, Mini-Map & saved in localStorage!)
+function applyTheme(isDark, persist = true) {
+  document.body.classList.toggle('dark', isDark);
+  if (persist) {
+    try { localStorage.setItem('hs_theme', isDark ? 'dark' : 'light'); } catch {}
+  }
+  const iconName = isDark ? 'sun' : 'moon';
+  const popIcon = document.getElementById('themeIcon');
+  if (popIcon) popIcon.innerHTML = `<i data-lucide="${iconName}" class="ico-xs"></i>`;
+  const quickBtn = document.getElementById('btnThemeQuick');
+  if (quickBtn) quickBtn.innerHTML = `<i data-lucide="${iconName}" class="ico-xs"></i>`;
+  if (window.lucide) window.lucide.createIcons();
   editor2D.draw();
   viewer3D.setDark(isDark);
-};
+  if (viewMode === '3d') renderMiniMap3D();
+}
+document.getElementById('btnTheme').onclick = () => applyTheme(!document.body.classList.contains('dark'));
+document.getElementById('btnThemeQuick')?.addEventListener('click', () => applyTheme(!document.body.classList.contains('dark')));
 
 // === TABS & MOBILE BOTTOM SHEET ===
 const sidebar = document.getElementById('sidebar');
@@ -1612,6 +1622,10 @@ document.getElementById('btnWelcomeGuest').onclick = () => {
 
 async function boot() {
   if (window.lucide) window.lucide.createIcons();
+  // Restore user's saved Light / Dark mode preference
+  try {
+    if (localStorage.getItem('hs_theme') === 'dark') applyTheme(true, false);
+  } catch {}
   // On mobile, start the mini 3D preview collapsed so 2D boots instantaneously without loading Three.js!
   if (window.innerWidth <= 880) {
     const miniBox = document.getElementById('mini3DPreview');

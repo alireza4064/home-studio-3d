@@ -356,7 +356,7 @@ body.dark .proj-name-btn {
   border-radius: 20px;
   padding: 6px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
   box-shadow: 0 12px 34px rgba(10, 14, 22, 0.16);
 }
@@ -1083,6 +1083,23 @@ body.dark .tile-btn:hover {
 /* === 1-CLICK TOP BAR UPLOAD / DOWNLOAD MENU & 2D CAMERA JUMP === */
 .io-menu-wrap { position: relative; }
 .io-trigger-btn { gap: 4px; }
+.theme-toggle-btn { padding: 6px 8px !important; min-width: 32px; justify-content: center; }
+body.dark .wbar-btn.active { background: #ffffff; color: #000000; }
+body.dark .modal, body.dark .view-popover, body.dark .io-popover {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+body.dark .field input, body.dark .field select, body.dark .sketch-scale-sel {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+body.dark .cat-pill.active {
+  background: var(--block-lime);
+  color: #000000;
+  border-color: var(--block-lime);
+}
 .cam-jump-btn {
   background: rgba(29, 78, 216, 0.10) !important;
   border-color: rgba(29, 78, 216, 0.32) !important;
