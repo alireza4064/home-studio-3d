@@ -154,13 +154,21 @@ async function open3DAtPin(pose) {
   showToast('دید اول‌شخص از موقعیت دوربین فعال شد');
 }
 
+let walkHintTimer = null;
 function setWalkUI(on, customPose = null) {
   viewer3D.setWalkMode(on, plan, customPose);
   document.body.classList.toggle('walk-active', on);
   document.getElementById('btnWalkMode').classList.toggle('active', on);
   if (on) document.querySelectorAll('[data-cam]').forEach(b => b.classList.remove('active'));
   document.getElementById('walkPad').classList.toggle('active', on);
-  document.getElementById('walkHint').classList.toggle('active', on);
+  const wh = document.getElementById('walkHint');
+  clearTimeout(walkHintTimer);
+  if (wh) {
+    wh.classList.toggle('active', on);
+    if (on) {
+      walkHintTimer = setTimeout(() => wh.classList.remove('active'), 4000);
+    }
+  }
 }
 
 document.getElementById('mode2D').onclick = () => setViewMode('2d');
