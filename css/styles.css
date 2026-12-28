@@ -1097,6 +1097,8 @@ body.dark .wild-mode-pill {
 }
 body.dark .side-btn { color: rgba(255, 255, 255, 0.88); }
 body.dark .side-btn:hover { background: rgba(255, 255, 255, 0.14); color: #ffffff; }
+body.dark .side-btn.active { background: #ffffff; color: #191919; }
+body.dark .side-btn.active:hover { background: #f0f0f0; color: #191919; }
 body.dark .side-sep { background: rgba(255, 255, 255, 0.18); }
 body.dark .mm-switch { background: #ffffff; color: #191919; }
 body.dark .context-guide-pill {
