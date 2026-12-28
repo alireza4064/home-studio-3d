@@ -1656,6 +1656,38 @@ body.sidebar-collapsed .sidebar-collapse-btn svg { transform: rotate(180deg); }
 }
 @media (max-width: 880px) { .sidebar-collapse-btn { display: none !important; } }
 
+/* Desktop-Only Bottom-Right Floating Keyboard Shortcuts FAB */
+.shortcuts-fab {
+  position: absolute;
+  bottom: 16px;
+  right: 14px;
+  z-index: 26;
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, background 0.14s, border-color 0.14s;
+}
+.shortcuts-fab:hover {
+  background: var(--surface-2);
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+body.dark .shortcuts-fab {
+  background: #26262a;
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+@media (max-width: 880px) { .shortcuts-fab { display: none !important; } }
+
 /* 6. Proportional Scale Lock & Reset Mini Buttons in Edit Panel */
 .ed-dim-header {
   display: flex; align-items: center; justify-content: space-between; gap: 6px;
