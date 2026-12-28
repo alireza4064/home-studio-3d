@@ -579,34 +579,82 @@
     </div>
   </div>
 
-  <!-- MODAL 3: SHARE & EXPORT -->
+  <!-- MODAL 3: SHARE & EXPORT (Figma Categorized Share Dialog — Pure Lucide Icons!) -->
   <div class="modal-backdrop" id="modalShare">
-    <div class="modal">
+    <div class="modal modal-wide" style="max-width:540px;">
       <div class="modal-head">
-        <span>🔗 اشتراک‌گذاری و خروجی نقشه</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <i data-lucide="share-2" class="ico-sm"></i>
+          <span>اشتراک‌گذاری و خروجی نقشه</span>
+        </div>
         <button data-close="modalShare">✕</button>
       </div>
-      <div class="modal-body">
-        <div class="card">
-          <div class="card-title">لینک اختصاصی اشتراک‌گذاری</div>
-          <div class="hint">هر کسی این لینک رو باز کنه دقیقاً همین نقشه، دیوارها، مبلمان و نمای 3D شما رو می‌بینه!</div>
-          <input type="text" id="shareUrlInput" readonly dir="ltr" style="padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);" />
-          <div class="pill-row-2">
-            <button id="btnCopyShare" class="primary">📋 کپی لینک</button>
-            <button id="btnNativeShare" class="accent">📤 ارسال مستقیم (تلگرام/واتساپ)</button>
+      <div class="modal-body" style="gap:14px;">
+        <!-- Section 1: Online Share Link -->
+        <div>
+          <div class="proj-sec-title">لینک اشتراک‌گذاری زنده (۲بعدی و ۳بعدی)</div>
+          <div class="share-link-bar">
+            <input type="text" id="shareUrlInput" readonly dir="ltr" />
+            <button type="button" id="btnCopyShare" class="primary"><i data-lucide="copy" class="ico-xs"></i> کپی لینک</button>
+          </div>
+          <button type="button" id="btnNativeShare" class="share-native-btn">
+            <i data-lucide="send" class="ico-xs"></i> ارسال مستقیم در تلگرام، واتساپ یا پیام‌رسان‌ها
+          </button>
+        </div>
+
+        <!-- Section 2: Image Exports -->
+        <div>
+          <div class="proj-sec-title">خروجی تصویر باکیفیت (PNG)</div>
+          <div class="export-grid-2">
+            <button type="button" id="btnExportPng" class="export-card">
+              <div class="npc-ico"><i data-lucide="image" class="ico-sm"></i></div>
+              <div class="ec-text">
+                <b>عکس پلان ۲بعدی</b>
+                <small>نقشه تمیز با ابعاد و پس‌زمینه سفید</small>
+              </div>
+            </button>
+            <button type="button" id="btnExport3dPng" class="export-card">
+              <div class="npc-ico"><i data-lucide="camera" class="ico-sm"></i></div>
+              <div class="ec-text">
+                <b>عکس نمای ۳بعدی</b>
+                <small>اسنپ‌شات مستقیم از زاویه فعلی</small>
+              </div>
+            </button>
           </div>
         </div>
-        <div class="card">
-          <div class="card-title">خروجی AutoCAD و فایل‌ها</div>
-          <div class="pill-row-2" style="margin-bottom:6px;">
-            <button id="btnExportDxf" class="primary"><i data-lucide="file-down" class="ico-xs"></i> خروجی AutoCAD (.DXF)</button>
-            <button id="btnImportDxfShare"><i data-lucide="file-up" class="ico-xs"></i> ورود AutoCAD (.DXF)</button>
-          </div>
-          <div class="pill-row-2">
-            <button id="btnExportPng">📸 دانلود عکس 2D (PNG)</button>
-            <button id="btnExport3dPng">📸 دانلود عکس 3D (PNG)</button>
-            <button id="btnSaveJson">⬇️ ذخیره فایل پروژه (.json)</button>
-            <button id="btnLoadJson">⬆️ باز کردن فایل (.json)</button>
+
+        <!-- Section 3: CAD & Project Files -->
+        <div>
+          <div class="proj-sec-title">فایل‌های مهندسی AutoCAD و پروژه</div>
+          <div class="export-grid-2">
+            <button type="button" id="btnExportDxf" class="export-card">
+              <div class="npc-ico"><i data-lucide="file-down" class="ico-sm"></i></div>
+              <div class="ec-text">
+                <b>خروجی AutoCAD (.DXF)</b>
+                <small>دانلود با لایه‌های استاندارد معماری</small>
+              </div>
+            </button>
+            <button type="button" id="btnImportDxfShare" class="export-card">
+              <div class="npc-ico"><i data-lucide="file-up" class="ico-sm"></i></div>
+              <div class="ec-text">
+                <b>ورود AutoCAD (.DXF)</b>
+                <small>تبدیل فایل اتوکد به ۲بعدی و ۳بعدی</small>
+              </div>
+            </button>
+            <button type="button" id="btnSaveJson" class="export-card">
+              <div class="npc-ico"><i data-lucide="download" class="ico-sm"></i></div>
+              <div class="ec-text">
+                <b>ذخیره پروژه (.JSON)</b>
+                <small>پشتیبان‌گیری کامل از کل نقشه</small>
+              </div>
+            </button>
+            <button type="button" id="btnLoadJson" class="export-card">
+              <div class="npc-ico"><i data-lucide="upload" class="ico-sm"></i></div>
+              <div class="ec-text">
+                <b>باز کردن پروژه (.JSON)</b>
+                <small>بازیابی نقشه ذخیره‌شده قبلی</small>
+              </div>
+            </button>
           </div>
           <input type="file" id="fileLoadJson" accept=".json" style="display:none" />
         </div>
