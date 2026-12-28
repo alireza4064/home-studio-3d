@@ -40,9 +40,43 @@
             <button type="button" class="io-item" id="ioPng3D"><i data-lucide="camera" class="ico-xs"></i> دانلود عکس ۳بعدی (PNG)</button>
             <button type="button" class="io-item" id="ioJsonOut"><i data-lucide="download" class="ico-xs"></i> ذخیره فایل پروژه (.JSON)</button>
             <button type="button" class="io-item" id="ioJsonIn"><i data-lucide="upload" class="ico-xs"></i> آپلود فایل پروژه (.JSON)</button>
+            <div class="io-sec-lbl">پاک‌سازی هوشمند</div>
+            <button type="button" class="io-item" id="ioClearFurn"><i data-lucide="armchair" class="ico-xs"></i> پاک کردن فقط مبلمان</button>
+            <button type="button" class="io-item" id="ioClearRugs"><i data-lucide="grid-2x2" class="ico-xs"></i> پاک کردن فقط فرش‌ها</button>
+            <button type="button" class="io-item" id="ioClearMeasure"><i data-lucide="ruler" class="ico-xs"></i> پاک کردن خط‌کش</button>
+            <button type="button" class="io-item danger-item" id="ioClearAllItems"><i data-lucide="eraser" class="ico-xs"></i> حذف همه وسایل (حفظ دیوارها)</button>
+          </div>
+        </div>
+        <div class="io-menu-wrap">
+          <button id="btnLayerVis" class="proj-name-btn" title="نمایش لایه‌ها و استایل 3D"><i data-lucide="eye" class="ico-xs"></i></button>
+          <div class="io-popover vis-popover" id="layerVisPopover">
+            <div class="io-sec-lbl">نمایش لایه‌ها</div>
+            <label class="pop-row"><span>دیوارها</span><input type="checkbox" id="visWalls" checked /></label>
+            <label class="pop-row"><span>مبلمان و دکور</span><input type="checkbox" id="visFurniture" checked /></label>
+            <label class="pop-row"><span>فرش‌ها</span><input type="checkbox" id="visRugs" checked /></label>
+            <label class="pop-row"><span>نام فضاها</span><input type="checkbox" id="visLabels" checked /></label>
+            <label class="pop-row"><span>سقف (3D)</span><input type="checkbox" id="visCeiling" /></label>
+            <button type="button" class="io-item" id="btnUnhideAll"><i data-lucide="eye" class="ico-xs"></i> نمایش همه مخفی‌ها (Alt+H)</button>
+            <div class="io-sec-lbl">استایل نمایش 3D</div>
+            <div class="vis-style-row" id="visStyleRow">
+              <button type="button" class="vis-style-btn active" data-3d-style="material">متریال</button>
+              <button type="button" class="vis-style-btn" data-3d-style="white">ماکت سفید</button>
+              <button type="button" class="vis-style-btn" data-3d-style="wireframe">خطی</button>
+            </div>
+          </div>
+        </div>
+        <div class="io-menu-wrap" id="smartCamWrap" style="display:none;">
+          <button id="btnSmartCams" class="proj-name-btn" title="زوایای هوشمند اتاق‌ها و دوربین‌های ذخیره‌شده"><i data-lucide="camera" class="ico-xs"></i><span>زوایا</span></button>
+          <div class="io-popover cam-popover" id="smartCamPopover">
+            <div class="io-sec-lbl">زوایای هوشمند اتاق‌ها</div>
+            <div id="smartCamList" class="cam-pop-list"></div>
+            <div class="io-sec-lbl">زوایای ذخیره‌شده من</div>
+            <div id="savedCamList" class="cam-pop-list"></div>
+            <button type="button" class="io-item primary-io" id="btnSaveCurrentCam"><i data-lucide="bookmark-plus" class="ico-xs"></i> ذخیره زاویه فعلی</button>
           </div>
         </div>
         <button id="btnJump3DFromPin" class="proj-name-btn cam-jump-btn" title="دید ۳بعدی مستقیم از موقعیت دوربین آبی روی نقشه ۲بعدی"><i data-lucide="video" class="ico-xs"></i><span>دید از دوربین</span></button>
+        <button id="btnShortcuts" class="proj-name-btn theme-toggle-btn" title="میانبرهای کیبورد و موس (?)"><i data-lucide="keyboard" class="ico-xs"></i></button>
         <button id="btnThemeQuick" class="proj-name-btn theme-toggle-btn" title="تغییر تم روشن / تاریک"><i data-lucide="moon" class="ico-xs"></i></button>
       </div>
 
@@ -137,6 +171,27 @@
         <div id="viewer3dContainer"></div>
       </div>
 
+      <!-- Contextual Floating Action Bar right above selected object in 2D (Coohom Style) -->
+      <div class="float-item-bar hidden" id="floatItemBar">
+        <button type="button" id="fbRot90" title="چرخش ۹۰° (R)"><i data-lucide="rotate-cw" class="ico-xs"></i></button>
+        <button type="button" id="fbFlip" title="قرینه (Flip)"><i data-lucide="flip-horizontal-2" class="ico-xs"></i></button>
+        <button type="button" id="fbDup" title="کپی سریع (Ctrl+D)"><i data-lucide="copy" class="ico-xs"></i></button>
+        <button type="button" id="fbLock" title="قفل / باز کردن (L)"><i data-lucide="lock" class="ico-xs"></i></button>
+        <button type="button" id="fbHide" title="مخفی کردن (H)"><i data-lucide="eye-off" class="ico-xs"></i></button>
+        <button type="button" id="fbDel" class="danger" title="حذف (Del)"><i data-lucide="trash-2" class="ico-xs"></i></button>
+      </div>
+
+      <!-- Direct Numeric Wall Length Input Pill (Active while drawing a wall in 2D) -->
+      <div class="wall-len-pill hidden" id="wallLenPill">
+        <span class="wlp-lbl">طول دیوار:</span>
+        <input type="text" id="wallLenInput" inputmode="decimal" placeholder="مثلاً 3.5" dir="ltr" />
+        <span class="wlp-unit">m</span>
+        <span class="wlp-hint">Shift: عمود • Enter: ثبت</span>
+      </div>
+
+      <!-- Smart Right-Click Context Menu on Canvas & Objects -->
+      <div class="canvas-ctx-menu" id="canvasCtxMenu"></div>
+
       <!-- Contextual Selection Pill (floats above bottom bar in BOTH 2D & 3D) -->
       <div class="selected-bar hidden" id="selectedBar">
         <span class="sel-name" id="selBarName">—</span>
@@ -149,8 +204,10 @@
         <button id="qMoveD" class="nudge3d" style="display:none;" title="پایین"><i data-lucide="chevron-down" class="ico-xs"></i></button>
         <button id="qEdit"><i data-lucide="sliders-horizontal" class="ico-xs"></i> ابعاد</button>
         <button id="qRot90"><i data-lucide="rotate-cw" class="ico-xs"></i> ۹۰°</button>
+        <button id="qFlip" title="قرینه"><i data-lucide="flip-horizontal-2" class="ico-xs"></i></button>
         <button id="qRot15">۱۵°</button>
         <button id="qLock"><i data-lucide="lock" class="ico-xs"></i> قفل</button>
+        <button id="qHide" title="مخفی کردن (H)"><i data-lucide="eye-off" class="ico-xs"></i></button>
         <button id="qDup"><i data-lucide="copy" class="ico-xs"></i> کپی</button>
         <button id="qDel" class="danger"><i data-lucide="trash-2" class="ico-xs"></i> حذف</button>
       </div>
@@ -172,6 +229,11 @@
         </nav>
       </div>
     </div>
+
+    <!-- Desktop Sidebar Collapse Toggle Pill (Ctrl+0) -->
+    <button type="button" id="btnCollapseSidebar" class="sidebar-collapse-btn" title="جمع / باز کردن پنل کناری (Ctrl+0)">
+      <i data-lucide="panel-right-close" class="ico-xs"></i>
+    </button>
 
     <!-- Inspector Panel (Desktop Side / Mobile Slide-Up Sheet) -->
     <aside class="sidebar" id="sidebar">
@@ -421,11 +483,19 @@
               <!-- Item Editor -->
               <div id="edItemControls" style="display:none;flex-direction:column;gap:7px;">
                 <div class="field"><label>نام</label><input type="text" id="edName" /></div>
+                <div class="ed-dim-header">
+                  <span style="font-size:11px;color:var(--muted);font-weight:600;">ابعاد (متر)</span>
+                  <div style="display:flex;gap:4px;">
+                    <button type="button" id="edScaleLock" class="ed-mini-btn" title="قفل تناسب طول و عرض"><i data-lucide="link-2" class="ico-xxs"></i> تناسب</button>
+                    <button type="button" id="edResetSize" class="ed-mini-btn" title="بازنشانی به ابعاد اصلی"><i data-lucide="rotate-ccw" class="ico-xxs"></i> اصلی</button>
+                  </div>
+                </div>
                 <div class="field-grid">
                   <div class="field"><label>عرض (متر)</label><input type="number" id="edW" step="0.05" min="0.1" max="18" /></div>
                   <div class="field"><label>طول / عمق (متر)</label><input type="number" id="edH" step="0.05" min="0.1" max="18" /></div>
                 </div>
                 <div class="field"><label>زاویه: <span id="edAngleVal">0°</span></label><input type="range" id="edAngle" min="-180" max="180" step="5" /></div>
+                <div class="field"><label>ارتفاع از کف (3D): <span id="edElevVal">0.00m</span></label><input type="range" id="edElev" min="0" max="2.6" step="0.05" value="0" /></div>
                 <details class="mini-details">
                   <summary>مختصات دقیق (X / Y)</summary>
                   <div class="field-grid" style="margin-top:6px;">
@@ -435,6 +505,7 @@
                 </details>
                 <div class="pill-row">
                   <button id="edRot90"><i data-lucide="rotate-cw" class="ico-xs"></i> ۹۰°</button>
+                  <button id="edFlip" title="قرینه"><i data-lucide="flip-horizontal-2" class="ico-xs"></i> قرینه</button>
                   <button id="edDup"><i data-lucide="copy" class="ico-xs"></i> کپی</button>
                   <button id="edDel" class="danger"><i data-lucide="trash-2" class="ico-xs"></i> حذف</button>
                 </div>
@@ -1121,6 +1192,46 @@
           <button type="button" id="btnExportDxfFromCad"><i data-lucide="file-down" class="ico-xs"></i> خروجی DXF از نقشه فعلی</button>
           <div style="flex:1;"></div>
           <button type="button" id="btnCadConfirmImport" class="accent" disabled><i data-lucide="box" class="ico-xs"></i> ساخت نقشه ۲بعدی و ۳بعدی</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 11: KEYBOARD SHORTCUTS & MOUSE CONTROLS (Coohom Style) -->
+  <div class="modal-backdrop" id="modalShortcuts">
+    <div class="modal modal-wide" style="max-width:560px;">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <i data-lucide="keyboard" class="ico-sm"></i>
+          <span>میانبرهای کیبورد و کنترل موس</span>
+        </div>
+        <button data-close="modalShortcuts">✕</button>
+      </div>
+      <div class="modal-body" style="gap:12px;">
+        <div class="sc-grid">
+          <div class="sc-group">
+            <div class="proj-sec-title">نما و دوربین</div>
+            <div class="sc-row"><span>تغییر حالت 2D ↔ 3D</span><kbd>`</kbd></div>
+            <div class="sc-row"><span>تنظیم کامل نقشه در کادر</span><kbd>Space</kbd></div>
+            <div class="sc-row"><span>جمع / باز کردن پنل کناری</span><kbd>Ctrl+0</kbd></div>
+            <div class="sc-row"><span>راه رفتن در 3D (فارسی/انگلیسی)</span><kbd>W A S D</kbd></div>
+            <div class="sc-row"><span>چرخش دوربین در 3D</span><kbd>Q / E</kbd></div>
+            <div class="sc-row"><span>استایل 3D (متریال / ماکت / خطی)</span><kbd>1 / 2 / 3</kbd></div>
+          </div>
+          <div class="sc-group">
+            <div class="proj-sec-title">ویرایش و ابزارها</div>
+            <div class="sc-row"><span>کپی سریع آیتم انتخاب‌شده</span><kbd>Ctrl+D</kbd></div>
+            <div class="sc-row"><span>چرخش ۹۰ درجه</span><kbd>R</kbd></div>
+            <div class="sc-row"><span>قفل / باز کردن آیتم</span><kbd>L</kbd></div>
+            <div class="sc-row"><span>مخفی کردن / نمایش همه</span><kbd>H / Alt+H</kbd></div>
+            <div class="sc-row"><span>جابجایی دقیق (۱۰ برابر با Shift)</span><kbd>← ↑ ↓ →</kbd></div>
+            <div class="sc-row"><span>رسم دیوار / خط‌کش / انتخاب</span><kbd>B / M / V</kbd></div>
+            <div class="sc-row"><span>بازگشت / جلو</span><kbd>Ctrl+Z / Y</kbd></div>
+            <div class="sc-row"><span>حذف آیتم یا دیوار انتخاب‌شده</span><kbd>Delete</kbd></div>
+          </div>
+        </div>
+        <div class="card compact-card" style="font-size:11.5px;color:var(--muted);line-height:1.7;">
+          <b style="color:var(--text);">کنترل موس:</b> راست‌کلیک روی هر وسیله یا بوم برای منوی سریع • در حالت رسم دیوار با نگه داشتن <kbd>Shift</kbd> خط کاملاً عمود/افقی می‌شود و می‌توانید طول دقیق را تایپ کرده و <kbd>Enter</kbd> بزنید.
         </div>
       </div>
     </div>

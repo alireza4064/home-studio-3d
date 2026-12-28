@@ -202,7 +202,13 @@ export class Editor2D {
     }
 
     // 3. Rugs & Furniture sorted by z-order (under walls for z=0..3)
-    const underItems = st.items.filter(i => i.visible !== false && (i.z || 0) >= 0 && (i.z || 0) < 4).sort((a, b) => (a.z || 1) - (b.z || 1));
+    const lv = st.layerVis || {};
+    const underItems = st.items.filter(i => {
+      if (i.visible === false || (i.z || 0) < 0 || (i.z || 0) >= 4) return false;
+      if (i.type === 'rug' && lv.rugs === false) return false;
+      if (i.type !== 'rug' && !i.type.startsWith('zone-') && lv.furniture === false) return false;
+      return true;
+    }).sort((a, b) => (a.z || 1) - (b.z || 1));
     for (const it of underItems) {
       const p = this.m2px(it.x, it.y, lay);
       ctx.save();
@@ -213,14 +219,20 @@ export class Editor2D {
     }
 
     // 4. ALL Architectural Walls (every single wall is clickable & resizable!)
-    for (const wl of (st.walls || [])) {
-      const isSel = this.selected?.kind === 'wall' && this.selected.id === wl.id && !exportWhite;
-      this._drawWallSegment(wl, lay, isSel, isDark);
+    if (lv.walls !== false) {
+      for (const wl of (st.walls || [])) {
+        const isSel = this.selected?.kind === 'wall' && this.selected.id === wl.id && !exportWhite;
+        this._drawWallSegment(wl, lay, isSel, isDark);
+      }
     }
     if (this.draftWall) this._drawWallSegment(this.draftWall, lay, true, isDark, true);
 
     // 5. Over-wall Architectural Elements (windows, doors, labels, z >= 4)
-    const overItems = st.items.filter(i => i.visible !== false && (i.z || 0) >= 4).sort((a, b) => (a.z || 4) - (b.z || 4));
+    const overItems = st.items.filter(i => {
+      if (i.visible === false || (i.z || 0) < 4) return false;
+      if (i.type === 'label' && lv.labels === false) return false;
+      return true;
+    }).sort((a, b) => (a.z || 4) - (b.z || 4));
     for (const it of overItems) {
       const p = this.m2px(it.x, it.y, lay);
       ctx.save();
@@ -239,6 +251,45 @@ export class Editor2D {
     }
     if (this.measurePts) this._drawRuler(this.measurePts, lay);
     if (!exportWhite && this.cameraPin) this._drawCameraPin(lay);
+    if (!exportWhite) this.cb.onAfterDraw?.();
+  }
+
+  getSelectedScreenAnchor() {
+    if (!this.selected || this.gesture) return null;
+    const st = this.cb.getState();
+    const lay = this.computeLayout();
+    if (this.selected.kind === 'wall') {
+      const wl = (st.walls || []).find(w => w.id === this.selected.id);
+      if (!wl) return null;
+      const p1 = this.m2px(wl.x1, wl.y1, lay), p2 = this.m2px(wl.x2, wl.y2, lay);
+      return { x: (p1.x + p2.x) / 2, y: Math.min(p1.y, p2.y) - 18 };
+    }
+    const it = (st.items || []).find(i => i.id === this.selected.id);
+    if (!it || it.visible === false) return null;
+    const p = this.m2px(it.x, it.y, lay);
+    const halfH = (Math.max(it.w, it.h) * lay.scale) / 2;
+    return { x: p.x, y: p.y - halfH - 16 };
+  }
+
+  commitDraftWallWithLength(meters) {
+    if (!this.draftWall || !Number.isFinite(meters) || meters < 0.15) return false;
+    const dx = this.draftWall.x2 - this.draftWall.x1;
+    const dy = this.draftWall.y2 - this.draftWall.y1;
+    const ang = (Math.hypot(dx, dy) > 0.02) ? Math.atan2(dy, dx) : 0;
+    this.draftWall.x2 = +(this.draftWall.x1 + Math.cos(ang) * meters).toFixed(2);
+    this.draftWall.y2 = +(this.draftWall.y1 + Math.sin(ang) * meters).toFixed(2);
+    const st = this.cb.getState();
+    st.walls = st.walls || [];
+    st.walls.push(this.draftWall);
+    this.selected = { kind: 'wall', id: this.draftWall.id };
+    this.draftWall = null;
+    this.gesture = null;
+    this.cb.onDraftWall?.(null);
+    this.cb.onSelect?.(this.selected);
+    this.cb.onCommit?.();
+    this.cb.onToast?.(`دیوار ${meters.toFixed(2)} متری رسم شد`);
+    this.draw();
+    return true;
   }
 
   _drawCameraPin(lay) {
@@ -357,10 +408,11 @@ export class Editor2D {
         ctx.beginPath(); ctx.arc(pt.x, pt.y, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
       const midX = (p1.x + p2.x) / 2, midY = (p1.y + p2.y) / 2;
-      const txt = `${lenM.toFixed(2)}m`;
+      const deg = Math.round((Math.atan2(wl.y2 - wl.y1, wl.x2 - wl.x1) * 180 / Math.PI + 360) % 180);
+      const txt = isDraft ? `${lenM.toFixed(2)}m · ${deg}°` : `${lenM.toFixed(2)}m`;
       ctx.font = 'bold 11px Tahoma, sans-serif';
       const tw = ctx.measureText(txt).width + 14;
-      ctx.fillStyle = '#d95d39';
+      ctx.fillStyle = isDraft ? '#1d4ed8' : '#d95d39';
       ctx.beginPath(); ctx.roundRect(midX - tw / 2, midY - 24, tw, 20, 999); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(txt, midX, midY - 14);
@@ -1062,10 +1114,23 @@ export class Editor2D {
         this.cb.onCameraPinMove?.(this.cameraPin);
       } else if (this.gesture === 'measure' && this.measurePts) { this.measurePts.x2 = this.snap(m.x); this.measurePts.y2 = this.snap(m.y); this.scheduleDraw(); }
       else if (this.gesture === 'draw-wall' && this.draftWall) {
-        const sp = this.snapPointToAnchors(m.x, m.y);
-        if (Math.abs(sp.x - this.draftWall.x1) < 0.18) sp.x = this.draftWall.x1;
-        if (Math.abs(sp.y - this.draftWall.y1) < 0.18) sp.y = this.draftWall.y1;
-        this.draftWall.x2 = sp.x; this.draftWall.y2 = sp.y; this.scheduleDraw();
+        let sp = this.snapPointToAnchors(m.x, m.y);
+        if (e.shiftKey) {
+          // Shift = Ortho 45°/90° lock (Coohom precision wall drawing!)
+          const dx = sp.x - this.draftWall.x1, dy = sp.y - this.draftWall.y1;
+          const dist = Math.hypot(dx, dy);
+          const snappedAng = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+          sp = {
+            x: +(this.draftWall.x1 + Math.cos(snappedAng) * dist).toFixed(2),
+            y: +(this.draftWall.y1 + Math.sin(snappedAng) * dist).toFixed(2)
+          };
+        } else {
+          if (Math.abs(sp.x - this.draftWall.x1) < 0.18) sp.x = this.draftWall.x1;
+          if (Math.abs(sp.y - this.draftWall.y1) < 0.18) sp.y = this.draftWall.y1;
+        }
+        this.draftWall.x2 = sp.x; this.draftWall.y2 = sp.y;
+        this.cb.onDraftWall?.(this.draftWall);
+        this.scheduleDraw();
       } else if (this.gesture === 'drag-wall-p1' || this.gesture === 'drag-wall-p2') {
         const wl = (st.walls || []).find(w => w.id === this.selected?.id); if (!wl) return;
         const sp = this.snapPointToAnchors(m.x, m.y);
@@ -1107,7 +1172,7 @@ export class Editor2D {
           this.cb.onSelect?.(this.selected); this.cb.onCommit?.();
           this.cb.onToast?.(`دیوار ${len.toFixed(2)} متری رسم شد 🧱`);
         }
-        this.draftWall = null; this.draw();
+        this.draftWall = null; this.cb.onDraftWall?.(null); this.draw();
       } else if (['drag-item', 'resize-item', 'drag-wall', 'drag-wall-p1', 'drag-wall-p2'].includes(this.gesture)) {
         const upPx = this._getPx(e);
         const movedPx = this._downPx ? Math.hypot(upPx.x - this._downPx.x, upPx.y - this._downPx.y) : 99;
@@ -1119,11 +1184,32 @@ export class Editor2D {
         }
         this._wasAlreadySelectedOnDown = false;
       }
-      if (this.activePointers.size === 0) { this.gesture = null; this.pinchStart = null; c.classList.remove('dragging'); }
+      if (this.activePointers.size === 0) { this.gesture = null; this.pinchStart = null; c.classList.remove('dragging'); this.cb.onAfterDraw?.(); }
     };
     c.addEventListener('pointerup', endPtr);
     c.addEventListener('pointercancel', endPtr);
     c.addEventListener('wheel', e => { e.preventDefault(); this.setZoom(this.zoom + (e.deltaY < 0 ? 0.1 : -0.1)); }, { passive: false });
+    c.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      const p = this._getPx(e), lay = this.computeLayout(), m = this.px2m(p.x, p.y, lay);
+      const hi = this._hitItem(m.x, m.y);
+      if (hi) {
+        this.selected = { kind: 'item', id: hi.id };
+        this.cb.onSelect?.(this.selected);
+        this.draw();
+        this.cb.onContextMenu?.({ clientX: e.clientX, clientY: e.clientY, target: { kind: 'item', id: hi.id } });
+        return;
+      }
+      const hw = this._hitWallSegment(m.x, m.y);
+      if (hw) {
+        this.selected = { kind: 'wall', id: hw.id };
+        this.cb.onSelect?.(this.selected);
+        this.draw();
+        this.cb.onContextMenu?.({ clientX: e.clientX, clientY: e.clientY, target: { kind: 'wall', id: hw.id } });
+        return;
+      }
+      this.cb.onContextMenu?.({ clientX: e.clientX, clientY: e.clientY, target: { kind: 'canvas' } });
+    });
   }
 
   captureDataURL() { this.draw(true); const url = this.canvas.toDataURL('image/png'); this.draw(false); return url; }

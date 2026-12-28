@@ -47,6 +47,7 @@ export class Viewer3D {
     this.walkKeys = { fwd: false, back: false, left: false, right: false, turnL: false, turnR: false };
     this._walkVel = { x: 0, z: 0 };
     this.lightMood = 'day'; // 'day' | 'sunset' | 'night'
+    this.displayStyle = 'material'; // 'material' | 'white' | 'wireframe'
     this._lights = null;
     this._lookDrag = null;
     this._tapStart = null;
@@ -489,6 +490,57 @@ export class Viewer3D {
   }
 
   setCeilingVisible(vis, state) { this.showCeiling = vis; if (state) this.rebuild(state); }
+
+  setDisplayStyle(style) {
+    this.displayStyle = style || 'material';
+    if (!this.initialized || !this.scene) return;
+    if (this.displayStyle === 'white') {
+      if (!this._whiteClayMat) {
+        this._whiteClayMat = new THREE.MeshStandardMaterial({ color: 0xf0eee9, roughness: 0.85, metalness: 0.02 });
+      }
+      this.scene.overrideMaterial = this._whiteClayMat;
+    } else if (this.displayStyle === 'wireframe') {
+      if (!this._wireMat) {
+        this._wireMat = new THREE.MeshBasicMaterial({ color: 0x2563eb, wireframe: true });
+      }
+      this.scene.overrideMaterial = this._wireMat;
+    } else {
+      this.scene.overrideMaterial = null;
+    }
+    this.requestRender(500);
+  }
+
+  getFullCameraState() {
+    if (!this.initialized || !this.camera) return null;
+    return {
+      walkMode: this.walkMode,
+      pos: [this.camera.position.x, this.camera.position.y, this.camera.position.z],
+      target: this.controls ? [this.controls.target.x, this.controls.target.y, this.controls.target.z] : [0, 1, 0],
+      yaw: this.walkYaw,
+      pitch: this.walkPitch
+    };
+  }
+
+  applyCameraState(cam, state) {
+    if (!this.initialized || !cam) return;
+    if (cam.walkMode) {
+      this.walkMode = true;
+      this.controls.enabled = false;
+      this.camera.position.set(cam.pos[0], cam.pos[1], cam.pos[2]);
+      this.walkYaw = this._targetYaw = cam.yaw || 0;
+      this.walkPitch = this._targetPitch = cam.pitch || -0.05;
+      if (state) this.rebuild(state);
+      this._applyWalkCameraLook();
+    } else {
+      this.walkMode = false;
+      this.controls.enabled = true;
+      this.camera.position.set(cam.pos[0], cam.pos[1], cam.pos[2]);
+      this.controls.target.set(cam.target[0], cam.target[1], cam.target[2]);
+      this.controls.update();
+    }
+    this.requestRender(600);
+    this.cb.onCameraMove?.(this.getCameraPose());
+  }
 
   setWallCutMode(mode, state) {
     this.wallCutMode = mode === 'half' ? 'half' : 'full';
@@ -952,8 +1004,9 @@ export class Viewer3D {
     }
 
     // 2. ALL Walls + Crisp Baseboards (قرنیز) + Homestyler Half-Wall Cutaway Support!
+    const lv = state.layerVis || {};
     const cutH = this.wallCutMode === 'half' && !isGarden ? 1.15 : null;
-    for (const wl of (state.walls || [])) {
+    if (lv.walls !== false) for (const wl of (state.walls || [])) {
       const len = Math.hypot(wl.x2 - wl.x1, wl.y2 - wl.y1);
       if (len < 0.05) continue;
       const wh = cutH ? Math.min(wl.height || ch, cutH) : (wl.height || ch);
@@ -986,8 +1039,10 @@ export class Viewer3D {
     // 3. All Furniture, Rugs, Kitchen & Windows in Upgraded 3D!
     for (const it of state.items) {
       if (it.visible === false) continue;
+      if (it.type === 'rug' && lv.rugs === false) continue;
+      if (it.type !== 'rug' && !it.type.startsWith('zone-') && !['door', 'glass-door', 'glass-wall', 'window', 'window-terrace', 'column'].includes(it.type) && lv.furniture === false) continue;
       const grp = new THREE.Group();
-      grp.position.set(it.x, 0, it.y);
+      grp.position.set(it.x, it.elevation || 0, it.y);
       grp.rotation.y = -(it.angle || 0) * Math.PI / 180;
       grp.userData = { itemId: it.id, w: it.w, h: it.h };
 

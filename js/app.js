@@ -38,13 +38,16 @@ const container3D = document.getElementById('viewer3dContainer');
 
 const editor2D = new Editor2D(canvas2D, {
   getState: () => plan,
-  onSelect: sel => { syncUI(); },
+  onSelect: sel => { syncUI(); positionFloatItemBar(); },
   onChange: () => { syncRugStats(); syncEditorPanel(); scheduleMini3DPreview(true); },
-  onCommit: () => { commitChange(); scheduleMini3DPreview(true); },
-  onZoomChange: z => { const zl = document.getElementById('zoomLabel'); if (zl) zl.textContent = `${Math.round(z * 100)}%`; },
+  onCommit: () => { commitChange(); scheduleMini3DPreview(true); positionFloatItemBar(); },
+  onZoomChange: z => { const zl = document.getElementById('zoomLabel'); if (zl) zl.textContent = `${Math.round(z * 100)}%`; positionFloatItemBar(); },
   onToast: showToast,
   onOpen3DFromPin: pose => { open3DAtPin(pose); },
-  onCameraPinMove: () => { scheduleMini3DPreview(false); }
+  onCameraPinMove: () => { scheduleMini3DPreview(false); },
+  onAfterDraw: () => { positionFloatItemBar(); },
+  onContextMenu: info => { openCanvasContextMenu(info); },
+  onDraftWall: dw => { updateWallLenPill(dw); }
 });
 
 const viewer3D = new Viewer3D(container3D, {
@@ -119,6 +122,12 @@ async function setViewMode(m) {
   if (mini3d) mini3d.style.display = m === '2d' ? 'flex' : 'none';
   const jumpPinBtn = document.getElementById('btnJump3DFromPin');
   if (jumpPinBtn) jumpPinBtn.style.display = m === '2d' ? 'inline-flex' : 'none';
+  const smartCamWrap = document.getElementById('smartCamWrap');
+  if (smartCamWrap) smartCamWrap.style.display = m === '3d' ? 'block' : 'none';
+  if (m === '3d') {
+    document.getElementById('floatItemBar')?.classList.add('hidden');
+    renderSmartCamList();
+  }
   container3D.classList.toggle('active', m === '3d');
   canvas2D.style.display = m === '2d' ? 'block' : 'none';
 
@@ -401,6 +410,7 @@ function syncEditorPanel() {
     bar.classList.add('hidden');
     emptyH.style.display = 'block';
     document.getElementById('edTitle').textContent = 'یک وسیله یا دیوار انتخاب کنید';
+    positionFloatItemBar();
     return;
   }
   document.body.classList.add('has-selection');
@@ -470,8 +480,13 @@ function syncEditorPanel() {
   document.getElementById('edH').value = it.h;
   document.getElementById('edAngle').value = it.angle || 0;
   document.getElementById('edAngleVal').textContent = `${it.angle || 0}°`;
+  const edElev = document.getElementById('edElev');
+  const edElevVal = document.getElementById('edElevVal');
+  if (edElev) edElev.value = it.elevation || 0;
+  if (edElevVal) edElevVal.textContent = `${(it.elevation || 0).toFixed(2)}m`;
   document.getElementById('edX').value = it.x.toFixed(2);
   document.getElementById('edY').value = it.y.toFixed(2);
+  positionFloatItemBar();
 }
 
 function syncItemList() {
@@ -484,17 +499,26 @@ function syncItemList() {
     const len = Math.hypot(wl.x2 - wl.x1, wl.y2 - wl.y1);
     const row = document.createElement('div');
     row.className = 'item-row' + (editor2D.selected?.kind === 'wall' && editor2D.selected.id === wl.id ? ' selected' : '');
-    row.innerHTML = `<div style="display:flex;align-items:center;gap:8px;"><span class="swatch" style="background:#334155"></span><span style="font-weight:600;">🧱 ${wl.name || 'دیوار'}</span></div><span style="font-size:11px;color:var(--muted);direction:ltr;">${len.toFixed(2)}m</span>`;
+    row.innerHTML = `<div style="display:flex;align-items:center;gap:8px;"><span class="swatch" style="background:#334155"></span><span style="font-weight:600;">${wl.name || 'دیوار'}</span></div><span style="font-size:11px;color:var(--muted);direction:ltr;">${len.toFixed(2)}m</span>`;
     row.onclick = () => { editor2D.setSelected({ kind: 'wall', id: wl.id }); syncUI(); };
     list.appendChild(row);
   }
   for (const it of plan.items) {
+    const isHidden = it.visible === false;
     const row = document.createElement('div');
-    row.className = 'item-row' + (editor2D.selected?.kind === 'item' && editor2D.selected.id === it.id ? ' selected' : '');
-    row.innerHTML = `<div style="display:flex;align-items:center;gap:8px;min-width:0;"><span class="swatch" style="background:${it.color}"></span><span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.locked ? '🔒 ' : ''}${it.name}</span></div><span style="font-size:11px;color:var(--muted);direction:ltr;flex-shrink:0;">${it.w.toFixed(2)}×${it.h.toFixed(2)}m</span>`;
+    row.className = 'item-row'
+      + (editor2D.selected?.kind === 'item' && editor2D.selected.id === it.id ? ' selected' : '')
+      + (isHidden ? ' is-hidden' : '');
+    row.innerHTML = `<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;"><span class="swatch" style="background:${it.color}"></span><span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.locked ? '[قفل] ' : ''}${it.name}</span></div><div style="display:flex;align-items:center;gap:4px;flex-shrink:0;"><span style="font-size:11px;color:var(--muted);direction:ltr;">${it.w.toFixed(2)}×${it.h.toFixed(2)}m</span><button type="button" class="layer-eye-btn" title="${isHidden ? 'نمایش' : 'مخفی'}"><i data-lucide="${isHidden ? 'eye-off' : 'eye'}" class="ico-xxs"></i></button></div>`;
     row.onclick = () => { editor2D.setSelected({ kind: 'item', id: it.id }); syncUI(); };
+    row.querySelector('.layer-eye-btn').onclick = e => {
+      e.stopPropagation();
+      it.visible = it.visible === false ? true : false;
+      commitChange(); syncUI(); editor2D.draw();
+    };
     list.appendChild(row);
   }
+  if (window.lucide) window.lucide.createIcons();
 }
 
 function syncUI() {
@@ -582,11 +606,54 @@ function addTemplate(key) {
 }
 document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => addTemplate(b.dataset.add));
 
-// Selected item edits
+// Selected item edits (with Proportional Scale Lock, Reset Size & 3D Elevation!)
+let scaleLocked = false;
+document.getElementById('edScaleLock')?.addEventListener('click', e => {
+  scaleLocked = !scaleLocked;
+  e.currentTarget.classList.toggle('active', scaleLocked);
+  showToast(scaleLocked ? 'قفل تناسب طول و عرض فعال شد' : 'قفل تناسب غیرفعال شد');
+});
+document.getElementById('edResetSize')?.addEventListener('click', () => {
+  const it = plan.items.find(i => i.id === editor2D.selected?.id);
+  if (!it) return;
+  const tpl = TEMPLATES[it.type];
+  if (tpl) { it.w = tpl.w; it.h = tpl.h; it.elevation = 0; }
+  else { it.elevation = 0; }
+  commitChange(); syncUI(); editor2D.draw();
+  showToast('ابعاد به حالت اصلی بازگشت');
+});
 document.getElementById('edName').oninput = e => { const it = plan.items.find(i => i.id === editor2D.selected?.id); if (it) { it.name = e.target.value; commitChange(); syncItemList(); editor2D.draw(); } };
-document.getElementById('edW').oninput = e => { const it = plan.items.find(i => i.id === editor2D.selected?.id), v = parseFloat(e.target.value); if (it && v >= 0.1) { it.w = v; commitChange(); syncRugStats(); editor2D.draw(); } };
-document.getElementById('edH').oninput = e => { const it = plan.items.find(i => i.id === editor2D.selected?.id), v = parseFloat(e.target.value); if (it && v >= 0.1) { it.h = v; commitChange(); syncRugStats(); editor2D.draw(); } };
+document.getElementById('edW').oninput = e => {
+  const it = plan.items.find(i => i.id === editor2D.selected?.id), v = parseFloat(e.target.value);
+  if (it && v >= 0.1) {
+    if (scaleLocked && it.w > 0) {
+      const ratio = it.h / it.w;
+      it.h = Math.max(0.1, +(v * ratio).toFixed(2));
+      document.getElementById('edH').value = it.h;
+    }
+    it.w = v; commitChange(); syncRugStats(); editor2D.draw();
+  }
+};
+document.getElementById('edH').oninput = e => {
+  const it = plan.items.find(i => i.id === editor2D.selected?.id), v = parseFloat(e.target.value);
+  if (it && v >= 0.1) {
+    if (scaleLocked && it.h > 0) {
+      const ratio = it.w / it.h;
+      it.w = Math.max(0.1, +(v * ratio).toFixed(2));
+      document.getElementById('edW').value = it.w;
+    }
+    it.h = v; commitChange(); syncRugStats(); editor2D.draw();
+  }
+};
 document.getElementById('edAngle').oninput = e => { const it = plan.items.find(i => i.id === editor2D.selected?.id); if (it) { it.angle = Number(e.target.value); document.getElementById('edAngleVal').textContent = `${it.angle}°`; commitChange(); editor2D.draw(); } };
+document.getElementById('edElev')?.addEventListener('input', e => {
+  const it = plan.items.find(i => i.id === editor2D.selected?.id);
+  if (!it) return;
+  it.elevation = +parseFloat(e.target.value).toFixed(2);
+  const lbl = document.getElementById('edElevVal');
+  if (lbl) lbl.textContent = `${it.elevation.toFixed(2)}m`;
+  commitChange();
+});
 document.getElementById('edX').oninput = e => { const it = plan.items.find(i => i.id === editor2D.selected?.id), v = parseFloat(e.target.value); if (it && !isNaN(v)) { it.x = v; commitChange(); editor2D.draw(); } };
 document.getElementById('edY').oninput = e => { const it = plan.items.find(i => i.id === editor2D.selected?.id), v = parseFloat(e.target.value); if (it && !isNaN(v)) { it.y = v; commitChange(); editor2D.draw(); } };
 
@@ -1708,6 +1775,409 @@ document.getElementById('btnWelcomeGuest').onclick = () => {
   markWelcomed();
   closeModal('modalWelcome');
 };
+
+// ============================================================
+// COOHOM-INSPIRED PRO WORKFLOWS (ALL 9 FEATURES)
+// ============================================================
+
+// 1. Flip, Hide, Unhide & Contextual Floating Bar above selected item in 2D
+function flipSelected() {
+  if (editor2D.selected?.kind !== 'item') return;
+  const it = plan.items.find(i => i.id === editor2D.selected.id);
+  if (!it || it.locked) return;
+  it.angle = (((it.angle || 0) + 180 + 180) % 360) - 180;
+  commitChange(); syncUI(); editor2D.draw();
+  showToast('آیتم قرینه شد');
+}
+function hideSelected() {
+  if (editor2D.selected?.kind !== 'item') return;
+  const it = plan.items.find(i => i.id === editor2D.selected.id);
+  if (!it) return;
+  it.visible = false;
+  editor2D.setSelected(null);
+  commitChange(); syncUI(); editor2D.draw();
+  showToast('آیتم مخفی شد — برای بازگشت Alt+H بزنید');
+}
+function unhideAllItems() {
+  let count = 0;
+  for (const it of (plan.items || [])) {
+    if (it.visible === false) { it.visible = true; count++; }
+  }
+  if (plan.layerVis) plan.layerVis = { walls: true, furniture: true, rugs: true, labels: true };
+  syncLayerVisUI();
+  commitChange(); syncUI(); editor2D.draw();
+  showToast(count > 0 ? `${count} آیتم مخفی دوباره نمایش داده شد` : 'همه لایه‌ها نمایش داده شدند');
+}
+
+document.getElementById('qFlip')?.addEventListener('click', flipSelected);
+document.getElementById('edFlip')?.addEventListener('click', flipSelected);
+document.getElementById('qHide')?.addEventListener('click', hideSelected);
+document.getElementById('fbRot90')?.addEventListener('click', () => rotateSelected(90));
+document.getElementById('fbFlip')?.addEventListener('click', flipSelected);
+document.getElementById('fbDup')?.addEventListener('click', dupSelected);
+document.getElementById('fbLock')?.addEventListener('click', toggleLock);
+document.getElementById('fbHide')?.addEventListener('click', hideSelected);
+document.getElementById('fbDel')?.addEventListener('click', deleteSelected);
+
+function positionFloatItemBar() {
+  const fb = document.getElementById('floatItemBar');
+  if (!fb) return;
+  if (viewMode !== '2d' || window.innerWidth <= 880 || !editor2D.selected) {
+    fb.classList.add('hidden');
+    return;
+  }
+  const anchor = editor2D.getSelectedScreenAnchor();
+  if (!anchor) { fb.classList.add('hidden'); return; }
+  const isWall = editor2D.selected.kind === 'wall';
+  const it = !isWall ? plan.items.find(i => i.id === editor2D.selected.id) : null;
+  document.getElementById('fbFlip').style.display = isWall ? 'none' : 'inline-flex';
+  document.getElementById('fbLock').style.display = isWall ? 'none' : 'inline-flex';
+  document.getElementById('fbHide').style.display = isWall ? 'none' : 'inline-flex';
+  if (it) document.getElementById('fbLock').classList.toggle('active', Boolean(it.locked));
+  const stage = document.querySelector('.stage-wrap');
+  const sw = stage ? stage.clientWidth : window.innerWidth;
+  const x = Math.max(120, Math.min(sw - 120, anchor.x));
+  const y = Math.max(96, anchor.y);
+  fb.style.left = `${x}px`;
+  fb.style.top = `${y}px`;
+  fb.classList.remove('hidden');
+}
+
+// 2. Layer Visibility & 3D Display Styles (Material / White Model / Wireframe)
+const layerVisPop = document.getElementById('layerVisPopover');
+document.getElementById('btnLayerVis')?.addEventListener('click', e => {
+  e.stopPropagation();
+  smartCamPop?.classList.remove('open');
+  ioPop?.classList.remove('open');
+  layerVisPop?.classList.toggle('open');
+});
+function syncLayerVisUI() {
+  const lv = plan.layerVis || {};
+  const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = val !== false; };
+  setChk('visWalls', lv.walls);
+  setChk('visFurniture', lv.furniture);
+  setChk('visRugs', lv.rugs);
+  setChk('visLabels', lv.labels);
+  const vc = document.getElementById('visCeiling');
+  if (vc) vc.checked = Boolean(viewer3D.showCeiling);
+}
+['visWalls', 'visFurniture', 'visRugs', 'visLabels'].forEach(id => {
+  const key = id.replace('vis', '').toLowerCase();
+  document.getElementById(id)?.addEventListener('change', e => {
+    plan.layerVis = { ...(plan.layerVis || {}), [key]: e.target.checked };
+    editor2D.draw();
+    if (viewMode === '3d') viewer3D.rebuild(plan);
+    scheduleMini3DPreview(true);
+  });
+});
+document.getElementById('visCeiling')?.addEventListener('change', e => {
+  viewer3D.setCeilingVisible(e.target.checked, plan);
+  document.getElementById('btnToggleCeiling')?.classList.toggle('active', e.target.checked);
+});
+document.getElementById('btnUnhideAll')?.addEventListener('click', () => {
+  unhideAllItems();
+  layerVisPop?.classList.remove('open');
+});
+
+function set3DStyle(style) {
+  viewer3D.setDisplayStyle(style);
+  document.querySelectorAll('[data-3d-style]').forEach(b => b.classList.toggle('active', b.dataset['3dStyle'] === style));
+  const names = { material: 'متریال واقعی', white: 'ماکت سفید معماری', wireframe: 'نمای خطی (Wireframe)' };
+  showToast(`استایل 3D: ${names[style] || style}`);
+}
+document.querySelectorAll('[data-3d-style]').forEach(b => {
+  b.addEventListener('click', () => {
+    if (viewMode !== '3d') setViewMode('3d').then(() => set3DStyle(b.dataset['3dStyle']));
+    else set3DStyle(b.dataset['3dStyle']);
+  });
+});
+
+// 3. Granular Clear by Layer Menu
+document.getElementById('ioClearFurn')?.addEventListener('click', () => {
+  closeIO();
+  const keepTypes = new Set(['rug', 'door', 'glass-door', 'glass-wall', 'window', 'window-terrace', 'column', 'label']);
+  plan.items = plan.items.filter(i => i.type.startsWith('zone-') || keepTypes.has(i.type));
+  editor2D.setSelected(null);
+  commitChange(); syncUI(); editor2D.draw();
+  showToast('مبلمان پاک شد (دیوارها و فرش‌ها حفظ شدند)');
+});
+document.getElementById('ioClearRugs')?.addEventListener('click', () => {
+  closeIO();
+  plan.items = plan.items.filter(i => i.type !== 'rug');
+  editor2D.setSelected(null);
+  commitChange(); syncUI(); editor2D.draw();
+  showToast('فرش‌ها پاک شدند');
+});
+document.getElementById('ioClearMeasure')?.addEventListener('click', () => {
+  closeIO();
+  editor2D.measurePts = null;
+  editor2D.draw();
+  showToast('خط‌کش پاک شد');
+});
+document.getElementById('ioClearAllItems')?.addEventListener('click', () => {
+  closeIO();
+  if (!confirm('همه وسایل و فرش‌ها پاک شوند؟ (دیوارها و درب و پنجره‌ها حفظ می‌شوند)')) return;
+  const archTypes = new Set(['door', 'glass-door', 'glass-wall', 'window', 'window-terrace', 'column']);
+  plan.items = plan.items.filter(i => i.type.startsWith('zone-') || archTypes.has(i.type));
+  editor2D.setSelected(null);
+  commitChange(); syncUI(); editor2D.draw();
+  showToast('همه وسایل پاک شدند — دیوارها حفظ شدند');
+});
+
+// 4. Smart Camera Views (Auto Room Angles) + Custom Saved Views
+const smartCamPop = document.getElementById('smartCamPopover');
+document.getElementById('btnSmartCams')?.addEventListener('click', e => {
+  e.stopPropagation();
+  layerVisPop?.classList.remove('open');
+  ioPop?.classList.remove('open');
+  renderSmartCamList();
+  smartCamPop?.classList.toggle('open');
+});
+function getAutoSmartViews() {
+  const rw = plan.room.w || 5, rh = plan.room.h || 10;
+  const views = [
+    { label: 'نمای اصلی پذیرایی', cam: { walkMode: false, pos: [rw * 0.5, 1.65, Math.min(2.2, rh * 0.18)], target: [rw * 0.5, 1.1, rh * 0.82] } },
+    { label: 'نمای روبروی پنجره و ناهارخوری', cam: { walkMode: false, pos: [rw * 0.5, 1.65, rh - 1.2], target: [rw * 0.5, 1.15, rh * 0.2] } },
+    { label: 'گوشه نشیمن (Wide)', cam: { walkMode: false, pos: [0.6, 1.75, rh - 0.8], target: [rw * 0.65, 1.0, rh * 0.52] } },
+    { label: 'نمای آزاد ایزومتریک ۳۶۰°', preset: 'orbit' },
+    { label: 'نمای بالا (پلان ۳بعدی)', preset: 'top' }
+  ];
+  // Auto-add room views from plan zones (e.g. Kitchen, Master Bedroom)
+  const zones = (plan.items || []).filter(i => i.type.startsWith('zone-') && i.visible !== false && i.w >= 2 && i.h >= 2);
+  zones.slice(0, 4).forEach(z => {
+    views.push({
+      label: `زاویه ${z.name}`,
+      cam: { walkMode: false, pos: [z.x + z.w * 0.35, 1.62, z.y - z.h * 0.35], target: [z.x - z.w * 0.15, 1.0, z.y + z.h * 0.25] }
+    });
+  });
+  return views;
+}
+function renderSmartCamList() {
+  const autoWrap = document.getElementById('smartCamList');
+  const savedWrap = document.getElementById('savedCamList');
+  if (!autoWrap || !savedWrap) return;
+  autoWrap.innerHTML = '';
+  for (const v of getAutoSmartViews()) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'io-item';
+    b.innerHTML = `<i data-lucide="aperture" class="ico-xs"></i> ${v.label}`;
+    b.onclick = () => {
+      smartCamPop?.classList.remove('open');
+      setWalkUI(false);
+      if (v.preset) viewer3D.setCameraPreset(v.preset, plan);
+      else viewer3D.applyCameraState(v.cam, plan);
+      showToast(`دوربین: ${v.label}`);
+    };
+    autoWrap.appendChild(b);
+  }
+  savedWrap.innerHTML = '';
+  const saved = plan.savedViews || [];
+  if (saved.length === 0) {
+    savedWrap.innerHTML = '<div style="font-size:10.5px;color:var(--muted);padding:4px 8px;">هنوز زاویه‌ای ذخیره نشده</div>';
+  } else {
+    saved.forEach((sv, idx) => {
+      const row = document.createElement('div');
+      row.className = 'cam-saved-row';
+      row.innerHTML = `<button type="button" class="io-item"><i data-lucide="bookmark" class="ico-xs"></i> ${sv.name}</button><button type="button" class="cam-del-mini" title="حذف"><i data-lucide="x" class="ico-xxs"></i></button>`;
+      row.querySelector('.io-item').onclick = () => {
+        smartCamPop?.classList.remove('open');
+        viewer3D.applyCameraState(sv.cam, plan);
+        document.body.classList.toggle('walk-active', Boolean(sv.cam.walkMode));
+        showToast(`زاویه «${sv.name}» بارگذاری شد`);
+      };
+      row.querySelector('.cam-del-mini').onclick = e => {
+        e.stopPropagation();
+        plan.savedViews.splice(idx, 1);
+        commitChange(); renderSmartCamList();
+      };
+      savedWrap.appendChild(row);
+    });
+  }
+  if (window.lucide) window.lucide.createIcons();
+}
+document.getElementById('btnSaveCurrentCam')?.addEventListener('click', () => {
+  const cam = viewer3D.getFullCameraState();
+  if (!cam) return;
+  plan.savedViews = plan.savedViews || [];
+  const name = `زاویه من ${plan.savedViews.length + 1}`;
+  plan.savedViews.push({ id: 'cam-' + Date.now(), name, cam });
+  commitChange();
+  renderSmartCamList();
+  showToast(`«${name}» ذخیره شد`);
+});
+
+// 5. Smart Right-Click Context Menu on Canvas & Objects
+const ctxMenu = document.getElementById('canvasCtxMenu');
+function closeCanvasContextMenu() { ctxMenu?.classList.remove('open'); }
+function openCanvasContextMenu({ clientX, clientY, target }) {
+  if (!ctxMenu) return;
+  const rows = [];
+  if (target.kind === 'item') {
+    const it = plan.items.find(i => i.id === target.id);
+    if (!it) return;
+    rows.push(
+      { label: 'کپی سریع', kbd: 'Ctrl+D', icon: 'copy', fn: dupSelected },
+      { label: 'چرخش ۹۰ درجه', kbd: 'R', icon: 'rotate-cw', fn: () => rotateSelected(90) },
+      { label: 'قرینه کردن', kbd: '', icon: 'flip-horizontal-2', fn: flipSelected },
+      { sep: true },
+      { label: it.locked ? 'باز کردن قفل' : 'قفل کردن', kbd: 'L', icon: it.locked ? 'unlock' : 'lock', fn: toggleLock },
+      { label: 'مخفی کردن', kbd: 'H', icon: 'eye-off', fn: hideSelected },
+      { label: 'آوردن به رو', kbd: '', icon: 'bring-to-front', fn: () => { it.z = Math.min(3, (it.z || 1) + 1); commitChange(); editor2D.draw(); } },
+      { label: 'ارسال به زیر', kbd: '', icon: 'send-to-back', fn: () => { it.z = Math.max(0, (it.z || 1) - 1); commitChange(); editor2D.draw(); } },
+      { sep: true },
+      { label: 'حذف آیتم', kbd: 'Del', icon: 'trash-2', danger: true, fn: deleteSelected }
+    );
+  } else if (target.kind === 'wall') {
+    rows.push(
+      { label: 'کپی دیوار', kbd: 'Ctrl+D', icon: 'copy', fn: dupSelected },
+      { label: 'چرخش ۹۰ درجه', kbd: 'R', icon: 'rotate-cw', fn: () => rotateSelected(90) },
+      { label: 'افزایش طول (+۱۰cm)', kbd: '', icon: 'plus', fn: () => adjustWallLen(0.1) },
+      { label: 'کاهش طول (−۱۰cm)', kbd: '', icon: 'minus', fn: () => adjustWallLen(-0.1) },
+      { sep: true },
+      { label: 'حذف دیوار', kbd: 'Del', icon: 'trash-2', danger: true, fn: deleteSelected }
+    );
+  } else {
+    rows.push(
+      { label: 'تنظیم کامل در کادر', kbd: 'Space', icon: 'maximize-2', fn: () => editor2D.fitView() },
+      { label: 'رسم دیوار جدید', kbd: 'B', icon: 'brick-wall', fn: () => setTool2D('wall') },
+      { label: 'خط‌کش اندازه‌گیری', kbd: 'M', icon: 'ruler', fn: () => setTool2D('measure') },
+      { sep: true },
+      { label: 'نمایش همه مخفی‌ها', kbd: 'Alt+H', icon: 'eye', fn: unhideAllItems },
+      { label: 'رفتن به نمای 3D', kbd: '`', icon: 'box', fn: () => setViewMode('3d') }
+    );
+  }
+  ctxMenu.innerHTML = '';
+  for (const r of rows) {
+    if (r.sep) { const s = document.createElement('div'); s.className = 'ctx-sep'; ctxMenu.appendChild(s); continue; }
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ctx-item' + (r.danger ? ' danger' : '');
+    btn.innerHTML = `<span class="ctx-left"><i data-lucide="${r.icon}" class="ico-xs"></i>${r.label}</span>${r.kbd ? `<kbd>${r.kbd}</kbd>` : ''}`;
+    btn.onclick = () => { closeCanvasContextMenu(); r.fn(); };
+    ctxMenu.appendChild(btn);
+  }
+  ctxMenu.classList.add('open');
+  if (window.lucide) window.lucide.createIcons();
+  const mw = ctxMenu.offsetWidth || 200, mh = ctxMenu.offsetHeight || 220;
+  ctxMenu.style.left = `${Math.min(clientX, window.innerWidth - mw - 10)}px`;
+  ctxMenu.style.top = `${Math.min(clientY, window.innerHeight - mh - 10)}px`;
+}
+
+// Close all floating popovers on outside click
+document.addEventListener('click', e => {
+  if (layerVisPop && !layerVisPop.contains(e.target) && !e.target.closest('#btnLayerVis')) layerVisPop.classList.remove('open');
+  if (smartCamPop && !smartCamPop.contains(e.target) && !e.target.closest('#btnSmartCams')) smartCamPop.classList.remove('open');
+  if (ctxMenu && !ctxMenu.contains(e.target)) closeCanvasContextMenu();
+});
+
+// 6. Direct Numeric Wall Length Input Pill (while drawing a wall)
+const wallLenPill = document.getElementById('wallLenPill');
+const wallLenInput = document.getElementById('wallLenInput');
+function updateWallLenPill(dw) {
+  if (!wallLenPill || !wallLenInput) return;
+  if (!dw) {
+    wallLenPill.classList.add('hidden');
+    wallLenInput.value = '';
+    return;
+  }
+  const len = Math.hypot(dw.x2 - dw.x1, dw.y2 - dw.y1);
+  wallLenPill.classList.remove('hidden');
+  if (document.activeElement !== wallLenInput) wallLenInput.value = len.toFixed(2);
+}
+wallLenInput?.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const raw = parseFloat(wallLenInput.value.replace(',', '.'));
+    if (Number.isFinite(raw) && raw > 0) {
+      // Values > 30 are smartly treated as centimeters (e.g. 350 -> 3.50m)
+      const meters = raw > 30 ? raw / 100 : raw;
+      editor2D.commitDraftWallWithLength(meters);
+    }
+    wallLenInput.blur();
+  } else if (e.key === 'Escape') {
+    editor2D.draftWall = null;
+    editor2D.gesture = null;
+    updateWallLenPill(null);
+    editor2D.draw();
+  }
+});
+
+// 7. Desktop Collapsible Sidebar (Ctrl+0)
+function toggleSidebarCollapse() {
+  if (window.innerWidth <= 880) return;
+  document.body.classList.toggle('sidebar-collapsed');
+  setTimeout(() => {
+    editor2D.resize();
+    if (viewMode === '3d') viewer3D.resize();
+  }, 50);
+}
+document.getElementById('btnCollapseSidebar')?.addEventListener('click', toggleSidebarCollapse);
+
+// 8. Shortcuts Modal & Global Keyboard Shortcuts (Coohom Style!)
+document.getElementById('btnShortcuts')?.addEventListener('click', () => openModal('modalShortcuts'));
+
+window.addEventListener('keydown', e => {
+  const tag = document.activeElement?.tagName;
+  const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
+
+  // If drawing a wall in 2D and user starts typing digits, focus the inline wall length box immediately!
+  if (!inInput && editor2D.draftWall && /^[0-9.]$/.test(e.key) && wallLenInput) {
+    wallLenInput.value = e.key;
+    wallLenInput.focus();
+    e.preventDefault();
+    return;
+  }
+  if (inInput) return;
+
+  const ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl && e.code === 'Digit0') { e.preventDefault(); toggleSidebarCollapse(); return; }
+  if (ctrl && e.code === 'KeyZ' && !e.shiftKey) { e.preventDefault(); document.getElementById('btnUndo')?.click(); return; }
+  if ((ctrl && e.code === 'KeyY') || (ctrl && e.shiftKey && e.code === 'KeyZ')) { e.preventDefault(); document.getElementById('btnRedo')?.click(); return; }
+  if (ctrl && e.code === 'KeyD') { e.preventDefault(); dupSelected(); return; }
+  if (e.altKey && e.code === 'KeyH') { e.preventDefault(); unhideAllItems(); return; }
+  if (ctrl || e.altKey) return;
+
+  if (e.code === 'Backquote') { e.preventDefault(); setViewMode(viewMode === '2d' ? '3d' : '2d'); return; }
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (viewMode === '2d') editor2D.fitView();
+    else viewer3D.setCameraPreset('orbit', plan);
+    return;
+  }
+  if (e.code === 'Escape') {
+    closeCanvasContextMenu();
+    layerVisPop?.classList.remove('open');
+    smartCamPop?.classList.remove('open');
+    ioPop?.classList.remove('open');
+    if (editor2D.tool !== 'select') setTool2D('select');
+    else { editor2D.setSelected(null); syncUI(); }
+    return;
+  }
+  if (e.code === 'Delete' || e.code === 'Backspace') {
+    if (editor2D.selected) { e.preventDefault(); deleteSelected(); }
+    return;
+  }
+  if (e.code === 'KeyR' && editor2D.selected) { e.preventDefault(); rotateSelected(90); return; }
+  if (e.code === 'KeyL' && editor2D.selected) { e.preventDefault(); toggleLock(); return; }
+  if (e.code === 'KeyH' && editor2D.selected) { e.preventDefault(); hideSelected(); return; }
+  if (viewMode === '2d') {
+    if (e.code === 'KeyB') { e.preventDefault(); setTool2D('wall'); return; }
+    if (e.code === 'KeyM') { e.preventDefault(); setTool2D('measure'); return; }
+    if (e.code === 'KeyV') { e.preventDefault(); setTool2D('select'); return; }
+    if (editor2D.selected?.kind === 'item' && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+      e.preventDefault();
+      const step = e.shiftKey ? 0.5 : 0.05;
+      if (e.code === 'ArrowLeft') nudgeSelected(-step, 0);
+      if (e.code === 'ArrowRight') nudgeSelected(step, 0);
+      if (e.code === 'ArrowUp') nudgeSelected(0, -step);
+      if (e.code === 'ArrowDown') nudgeSelected(0, step);
+    }
+  } else if (viewMode === '3d') {
+    if (e.code === 'Digit1') { set3DStyle('material'); return; }
+    if (e.code === 'Digit2') { set3DStyle('white'); return; }
+    if (e.code === 'Digit3') { set3DStyle('wireframe'); return; }
+  }
+});
 
 async function boot() {
   if (window.lucide) window.lucide.createIcons();
