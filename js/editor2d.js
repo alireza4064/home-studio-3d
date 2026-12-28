@@ -142,12 +142,12 @@ export class Editor2D {
       ctx.fillRect(0, 0, lay.vw, lay.vh);
       const patKey = isDark ? 'dark-grid' : 'light-grid';
       if (!this._dotPat || this._dotPatKey !== patKey) {
-        const pc = document.createElement('canvas'); pc.width = 24; pc.height = 24;
+        const pc = document.createElement('canvas'); pc.width = 28; pc.height = 28;
         const pg = pc.getContext('2d');
-        pg.strokeStyle = isDark ? 'rgba(255,255,255,0.075)' : 'rgba(0,0,0,0.05)';
+        pg.strokeStyle = isDark ? 'rgba(255,255,255,0.038)' : 'rgba(0,0,0,0.032)';
         pg.lineWidth = 1;
-        pg.beginPath(); pg.moveTo(0.5, 0); pg.lineTo(0.5, 24); pg.moveTo(0, 0.5); pg.lineTo(24, 0.5); pg.stroke();
-        pg.fillStyle = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.10)';
+        pg.beginPath(); pg.moveTo(0.5, 0); pg.lineTo(0.5, 28); pg.moveTo(0, 0.5); pg.lineTo(28, 0.5); pg.stroke();
+        pg.fillStyle = isDark ? 'rgba(255,255,255,0.085)' : 'rgba(0,0,0,0.065)';
         pg.fillRect(0, 0, 1.5, 1.5);
         this._dotPat = ctx.createPattern(pc, 'repeat');
         this._dotPatKey = patKey;
