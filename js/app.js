@@ -834,27 +834,107 @@ document.getElementById('btnSignOut').onclick = async () => {
   showToast('از حساب خارج شدید');
 };
 
-// === MULTI-PROJECT MANAGER ===
+// === MULTI-PROJECT MANAGER (Visual Floor-Plan Thumbnail Cards + Whole-Card Click!) ===
+function drawProjectThumb(cv, p) {
+  const g = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const dark = document.body.classList.contains('dark');
+  const isGarden = p.spaceType === 'garden' || Boolean(p.groundImage);
+
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = isGarden ? (dark ? '#1c2b20' : '#dfebd5') : (dark ? '#252528' : '#f5f4f0');
+  g.fillRect(0, 0, W, H);
+
+  // Subtle architectural grid
+  g.strokeStyle = dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.045)';
+  g.lineWidth = 1;
+  for (let gx = 0; gx < W; gx += 18) { g.beginPath(); g.moveTo(gx, 0); g.lineTo(gx, H); g.stroke(); }
+  for (let gy = 0; gy < H; gy += 18) { g.beginPath(); g.moveTo(0, gy); g.lineTo(W, gy); g.stroke(); }
+
+  const rw = p.room?.w || 5, rh = p.room?.h || 10;
+  let minX = 0, minY = 0, maxX = rw, maxY = rh;
+  for (const w of (p.walls || [])) {
+    minX = Math.min(minX, w.x1, w.x2); maxX = Math.max(maxX, w.x1, w.x2);
+    minY = Math.min(minY, w.y1, w.y2); maxY = Math.max(maxY, w.y1, w.y2);
+  }
+  const pad = 16;
+  const sc = Math.min((W - pad * 2) / Math.max(1, maxX - minX), (H - pad * 2) / Math.max(1, maxY - minY));
+  const ox = (W - (maxX - minX) * sc) / 2 - minX * sc;
+  const oy = (H - (maxY - minY) * sc) / 2 - minY * sc;
+
+  // Main floor + room zones
+  g.fillStyle = isGarden ? (dark ? 'rgba(65,120,75,0.38)' : 'rgba(130,185,120,0.35)') : (dark ? 'rgba(255,255,255,0.08)' : '#ffffff');
+  g.fillRect(ox, oy, rw * sc, rh * sc);
+  for (const it of (p.items || [])) {
+    if (it.visible === false || !it.type.startsWith('zone-')) continue;
+    g.fillStyle = dark ? 'rgba(255,255,255,0.07)' : 'rgba(220,212,198,0.48)';
+    g.fillRect(ox + (it.x - it.w / 2) * sc, oy + (it.y - it.h / 2) * sc, it.w * sc, it.h * sc);
+  }
+
+  // Rugs & Key Furniture silhouettes
+  for (const it of (p.items || [])) {
+    if (it.visible === false || it.type.startsWith('zone-') || it.type === 'label') continue;
+    const x = ox + (it.x - it.w / 2) * sc, y = oy + (it.y - it.h / 2) * sc;
+    const iw = Math.max(2, it.w * sc), ih = Math.max(2, it.h * sc);
+    if (it.type === 'rug') {
+      g.fillStyle = dark ? 'rgba(217,119,87,0.32)' : 'rgba(217,93,57,0.22)';
+      g.fillRect(x, y, iw, ih);
+    } else if (it.type === 'pool') {
+      g.fillStyle = '#38bdf8'; g.fillRect(x, y, iw, ih);
+    } else if (it.type === 'tree') {
+      g.fillStyle = '#2f6f44'; g.beginPath(); g.arc(ox + it.x * sc, oy + it.y * sc, Math.max(2.5, iw / 2), 0, Math.PI * 2); g.fill();
+    } else if (!it.type.startsWith('window') && it.type !== 'door') {
+      g.fillStyle = dark ? 'rgba(235,228,215,0.42)' : 'rgba(140,120,96,0.45)';
+      g.fillRect(x, y, iw, ih);
+    }
+  }
+
+  // Crisp Architectural Walls
+  g.strokeStyle = dark ? '#f0f0f0' : '#18181b';
+  g.lineWidth = 2.2;
+  g.lineCap = 'round';
+  for (const w of (p.walls || [])) {
+    g.beginPath();
+    g.moveTo(ox + w.x1 * sc, oy + w.y1 * sc);
+    g.lineTo(ox + w.x2 * sc, oy + w.y2 * sc);
+    g.stroke();
+  }
+}
+
 async function renderProjectsList() {
   projects = await cloud.listProjects();
   document.getElementById('inRenameProj').value = plan.name;
   const list = document.getElementById('projectsList');
   list.innerHTML = '';
   for (const p of projects) {
-    const row = document.createElement('div');
-    row.className = 'item-row' + (p.id === plan.id ? ' selected' : '');
-    row.innerHTML = `
-      <div style="min-width:0;">
-        <div style="font-weight:700;">${p.name}</div>
-        <div class="hint">${p.room.w}×${p.room.h} متر • ${(p.items || []).length} وسیله</div>
+    const isActive = p.id === plan.id;
+    const card = document.createElement('div');
+    card.className = 'proj-card' + (isActive ? ' active' : '');
+    const typeLbl = (p.spaceType === 'garden' || p.groundImage) ? 'باغ و محوطه' : 'فضای داخلی';
+    card.innerHTML = `
+      <div class="proj-thumb-wrap">
+        <canvas width="260" height="162"></canvas>
+        ${isActive ? '<span class="proj-active-badge">فعال</span>' : ''}
+        ${projects.length > 1 ? '<button type="button" class="proj-del-btn" title="حذف نقشه"><i data-lucide="trash-2" class="ico-xs"></i></button>' : ''}
       </div>
-      <div style="display:flex;gap:4px;">
-        <button class="open-btn" style="padding:4px 8px;">باز کردن</button>
-        ${projects.length > 1 ? '<button class="del-btn danger" style="padding:4px 8px;">🗑️</button>' : ''}
+      <div class="proj-card-meta">
+        <div class="proj-card-title">${p.name}</div>
+        <div class="proj-card-sub">
+          <span>${p.room?.w || 5}×${p.room?.h || 10} متر</span>
+          <span>${typeLbl}</span>
+        </div>
       </div>
     `;
-    row.querySelector('.open-btn').onclick = () => { loadPlanIntoWorkspace(p); closeModal('modalProjects'); showToast(`نقشه «${p.name}» باز شد`); };
-    const delBtn = row.querySelector('.del-btn');
+    const thumbCv = card.querySelector('canvas');
+    drawProjectThumb(thumbCv, p);
+
+    // Whole card click opens the project immediately!
+    card.onclick = () => {
+      loadPlanIntoWorkspace(p);
+      closeModal('modalProjects');
+      showToast(`نقشه «${p.name}» باز شد`);
+    };
+    const delBtn = card.querySelector('.proj-del-btn');
     if (delBtn) delBtn.onclick = async e => {
       e.stopPropagation();
       await cloud.deleteProject(p.id);
@@ -862,8 +942,9 @@ async function renderProjectsList() {
       if (plan.id === p.id) loadPlanIntoWorkspace(projects[0]);
       renderProjectsList();
     };
-    list.appendChild(row);
+    list.appendChild(card);
   }
+  if (window.lucide) window.lucide.createIcons();
 }
 document.getElementById('btnOpenProjects').onclick = () => { renderProjectsList(); openModal('modalProjects'); };
 document.getElementById('btnNewDefaultProj').onclick = async () => {

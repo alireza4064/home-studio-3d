@@ -525,28 +525,56 @@
     </div>
   </div>
 
-  <!-- MODAL 2: MULTI-PROJECT MANAGER -->
+  <!-- MODAL 2: MULTI-PROJECT MANAGER (Figma Visual Card Grid + Live Thumbnails!) -->
   <div class="modal-backdrop" id="modalProjects">
-    <div class="modal">
+    <div class="modal modal-wide">
       <div class="modal-head">
-        <span>📂 پروژه‌ها و نقشه‌های من</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <i data-lucide="folder-kanban" class="ico-sm"></i>
+          <span>پروژه‌ها و نقشه‌های من</span>
+        </div>
         <button data-close="modalProjects">✕</button>
       </div>
-      <div class="modal-body">
-        <div class="pill-row-2">
-          <button id="btnNewBlankProj" class="primary">✨ طراحی فضای جدید</button>
-          <button id="btnNewDefaultProj">🏠 نمونه پذیرایی آماده</button>
-        </div>
-        <button id="btnNewSketchProj" style="width:100%;"><i data-lucide="pen-tool" class="ico-xs"></i> رسم آزاد نقشه با قلم (تبدیل به ۲بعدی و ۳بعدی)</button>
-        <button id="btnCadImportProj" style="width:100%;"><i data-lucide="file-code-2" class="ico-xs"></i> ورود نقشه از AutoCAD (.DXF)</button>
-        <div class="field">
-          <label>نام این پروژه:</label>
-          <div style="display:flex;gap:6px;">
-            <input type="text" id="inRenameProj" />
-            <button id="btnRenameProj">ذخیره نام</button>
+      <div class="modal-body" style="gap:12px;">
+        <!-- Create New Plan Cards -->
+        <div>
+          <div class="proj-sec-title">ایجاد نقشه جدید</div>
+          <div class="new-proj-grid">
+            <button type="button" id="btnNewBlankProj" class="new-proj-card primary-card">
+              <div class="npc-ico"><i data-lucide="compass" class="ico-sm"></i></div>
+              <b>شروع نقشه / باغ</b>
+              <small>آپارتمان، ویلا یا نقشه ماهواره‌ای</small>
+            </button>
+            <button type="button" id="btnNewSketchProj" class="new-proj-card">
+              <div class="npc-ico"><i data-lucide="pen-tool" class="ico-sm"></i></div>
+              <b>اسکچ با قلم</b>
+              <small>رسم آزاد و تبدیل به ۳بعدی</small>
+            </button>
+            <button type="button" id="btnCadImportProj" class="new-proj-card">
+              <div class="npc-ico"><i data-lucide="file-code-2" class="ico-sm"></i></div>
+              <b>ورود AutoCAD</b>
+              <small>تبدیل فایل DXF به ۳بعدی</small>
+            </button>
+            <button type="button" id="btnNewDefaultProj" class="new-proj-card">
+              <div class="npc-ico"><i data-lucide="home" class="ico-sm"></i></div>
+              <b>نمونه آماده</b>
+              <small>آپارتمان کامل مبله ۳ خوابه</small>
+            </button>
           </div>
         </div>
-        <div class="item-list" id="projectsList"></div>
+
+        <!-- Compact Active Project Rename -->
+        <div class="proj-rename-row">
+          <span class="hint" style="white-space:nowrap;">نام پروژه فعلی:</span>
+          <input type="text" id="inRenameProj" />
+          <button id="btnRenameProj" class="primary" style="padding:6px 14px;">ذخیره</button>
+        </div>
+
+        <!-- Saved Projects Visual Thumbnail Grid -->
+        <div>
+          <div class="proj-sec-title">نقشه‌های ذخیره‌شده (برای باز کردن روی کارت کلیک کنید)</div>
+          <div class="projects-grid" id="projectsList"></div>
+        </div>
       </div>
     </div>
   </div>
