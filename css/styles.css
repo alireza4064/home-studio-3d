@@ -19,7 +19,7 @@
   --accent: #1ea64a;
   --accent-grad: #1ea64a;
   --accent-soft: #c8e6cd;
-  --accent-magenta: #0284c7;
+  --accent-magenta: #1d4ed8;
   --block-lime: #dceeb1;
   --block-lilac: #c5b0f4;
   --block-cream: #f4ecd6;
@@ -1084,12 +1084,12 @@ body.dark .tile-btn:hover {
 .io-menu-wrap { position: relative; }
 .io-trigger-btn { gap: 4px; }
 .cam-jump-btn {
-  background: rgba(2, 132, 199, 0.12) !important;
-  border-color: rgba(2, 132, 199, 0.35) !important;
-  color: #0284c7 !important;
+  background: rgba(29, 78, 216, 0.10) !important;
+  border-color: rgba(29, 78, 216, 0.32) !important;
+  color: #1d4ed8 !important;
   gap: 4px;
 }
-body.dark .cam-jump-btn { color: #38bdf8 !important; background: rgba(56, 189, 248, 0.16) !important; }
+body.dark .cam-jump-btn { color: #60a5fa !important; background: rgba(96, 165, 250, 0.16) !important; }
 .io-popover {
   display: none;
   position: absolute;
